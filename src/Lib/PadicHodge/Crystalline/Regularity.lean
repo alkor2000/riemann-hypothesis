@@ -126,6 +126,16 @@ lemma map_eq_zero_of_roots {K A : Type*} [Field K] [Ring A]
   rw [Multiset.le_iff_subset (nodup_roots hG_sep)]
   exact fun y hy ↦ (mem_roots hP).mpr (h_roots y ((isRoot_of_mem_roots hy).dvd hQ))
 
+/-- When the image of `X` has finite order, the root test uses the split separable
+polynomial `X ^ n - 1`. -/
+lemma map_eq_zero_of_roots_of_pow_eq_one {K A : Type*} [Field K] [IsAlgClosed K] [CharZero K]
+    [Ring A] (φ : K[X] →+* A) {P Q : K[X]} {n : ℕ} (hn : n ≠ 0)
+    (h_order : φ X ^ n = 1) (hQ : φ Q = 0)
+    (h_roots : ∀ x : K, Q.IsRoot x → P.IsRoot x) : φ P = 0 := by
+  have h_sep : (X ^ n - 1 : K[X]).Separable :=
+    X_pow_sub_one_separable_iff.mpr (by exact_mod_cast hn)
+  exact map_eq_zero_of_roots φ (by simp [h_order]) h_sep (IsAlgClosed.splits _) hQ h_roots
+
 /-- If `(toGp s, 0)` is a Weil pair, that is, `toGp s` lies in inertia, then so is
 `(toGp s⁻¹, 0)`. -/
 lemma IsWeilPair.inv : IsWeilPair (toGp s) 0 → IsWeilPair (toGp s⁻¹) 0 := by

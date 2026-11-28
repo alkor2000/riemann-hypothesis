@@ -174,11 +174,9 @@ lemma QuadField.exists_map_eq_and_map_star_eq_pow {k : Type*} [Field k] [CharP k
       ((frobenius k p).comp φ).toIntAlgHom :=
     AlgHom.ext_of_adjoin_eq_top (different_eq_span_and_adjoin_betaK d).2
       (Set.eqOn_singleton.2 (by simp [he, starRingEnd_apply]))
-  refine ⟨m + n * betaK d, ?_, ?_⟩
-  · simp [hm]
-  · have ha : φ (m + n * betaK d) = z := by simp [hm]
-    rw [← ha]
-    exact DFunLike.congr_fun h_maps (m + n * betaK d)
+  let a := (m : 𝓞 (QuadField d)) + n * betaK d
+  have ha : φ a = z := by simp [a, hm]
+  exact ⟨a, ha, (DFunLike.congr_fun h_maps a).trans (congrArg (frobenius k p) ha)⟩
 
 variable [PadicPlace p]
 

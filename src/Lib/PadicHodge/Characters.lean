@@ -235,6 +235,7 @@ lemma IsFiniteTypeAt.aeval_eq_zero_of_roots (hr : IsFiniteTypeAt r A) (hA : A.va
   -- Powers of `s` come arbitrarily close to `1` and stay in inertia, so `r s` has finite order.
   obtain ⟨n, hn, h_one⟩ : ∃ n ≥ 1, s ^ n ∈ inertiaGroup Gal(Ω/E) A → r (s ^ n) = 1 :=
     ((mapClusterPt_one_atTop_pow s).frequently (hr.1 hA)).forall_exists_of_atTop 1
+  -- Hence a polynomial kills `r s` as soon as it vanishes at the roots of one that does.
   refine map_eq_zero_of_roots_of_pow_eq_one _ (show n ≠ 0 by omega) ?_ (hP.1 hA) h_roots
   simpa [Units.ext_iff] using h_one (pow_mem hs n)
 

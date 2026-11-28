@@ -126,8 +126,9 @@ lemma map_eq_zero_of_roots {K A : Type*} [Field K] [Ring A]
   rw [Multiset.le_iff_subset (nodup_roots hG_sep)]
   exact fun y hy ↦ (mem_roots hP).mpr (h_roots y ((isRoot_of_mem_roots hy).dvd hQ))
 
-/-- When the image of `X` has finite order, the root test uses the split separable
-polynomial `X ^ n - 1`. -/
+/-- Over an algebraically closed field of characteristic zero, suppose `φ X ^ n = 1` for some
+nonzero `n`. If `φ` kills `Q` and `P` vanishes at every root of `Q`, then `φ` kills `P`.
+The split separable polynomial used for the root test is `X ^ n - 1`. -/
 lemma map_eq_zero_of_roots_of_pow_eq_one {K A : Type*} [Field K] [IsAlgClosed K] [CharZero K]
     [Ring A] (φ : K[X] →+* A) {P Q : K[X]} {n : ℕ} (hn : n ≠ 0)
     (h_order : φ X ^ n = 1) (hQ : φ Q = 0)

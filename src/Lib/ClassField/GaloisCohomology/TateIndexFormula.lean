@@ -1,22 +1,16 @@
 module
 
 public import Mathlib.RepresentationTheory.Invariants
-import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.GroupTheory.IndexNSmul
-import Mathlib.GroupTheory.Nilpotent
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
-import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.Speed
-import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.ProfiniteGalois
+import TauCeti.Algebra.Module.Torsion.EulerQuotient
+import TauCeti.GroupTheory.Index.Exact
 
 /-!
 # Coker/ker indices and Tate's index formula for cyclic actions of prime order
@@ -29,6 +23,8 @@ tools for this index and for equivariant maps into finite projective `𝔽_l[Δ]
 
 * `New.cokerKerIndex`: the rational number `#coker f / #ker f`; it is `0` if either group is
   infinite, so `cokerKerIndex f ≠ 0` says that both are finite.
+* `New.cokerKerIndex_mul_of_exact_endomorphisms`: multiplicativity for commuting
+  endomorphisms of a short exact sequence when either outer index is nonzero.
 * `New.cokerKerIndex_natCast_eq_of_ne_zero`: the index of `l` is unchanged under maps with finite
   kernel and cokernel.
 * `New.card_hom_lattice_eq_card_equivariant`: `A / torsion` and a finite `Δ`-set `Z` have equally
@@ -101,9 +97,22 @@ lemma cokerKerIndex_comp :
     have t_ne : (t : ℚ) ≠ 0 := fun ht0 ↦ by simp [ht0] at h_ne
     field_simp
 
+open scoped Pointwise in
+/-- The index of multiplication by `l` is the Euler quotient of `l`-torsion. -/
+private lemma cokerKerIndex_natCast (M : Type) [AddCommGroup M] :
+    cokerKerIndex (l : End ℤ M) =
+      (Nat.card (QuotSMulTop (l : ℤ) M) : ℚ) / Nat.card (torsionBy ℤ M (l : ℤ)) := by
+  have h_mul : (l : End ℤ M) = DistribSMul.toLinearMap ℤ M (l : ℤ) := by
+    ext m
+    simp [natCast_zsmul]
+  have h_ker := (TauCeti.exact_subtype_torsionBy (l : ℤ) M).linearMap_ker_eq
+  have h_range : range (DistribSMul.toLinearMap ℤ M (l : ℤ)) = (l : ℤ) • (⊤ : Submodule ℤ M) := by
+    rw [Submodule.pointwise_smul_def, Submodule.map_top]
+  rw [cokerKerIndex, h_mul, h_ker, Submodule.range_subtype, h_range]
+
 /-- The cokernel-over-kernel index is multiplicative for commuting endomorphisms of a short
 exact sequence. It suffices that either outer endomorphism have finite kernel and cokernel. -/
-lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f g)
+lemma cokerKerIndex_mul_of_exact_endomorphisms (hf : Function.Injective f) (h_exact : Exact f g)
     (hg : Surjective g) {a : End ℤ A} {b : End ℤ B} {c : End ℤ C}
     (h_comm_left : b ∘ₗ f = f ∘ₗ a) (h_comm_right : g ∘ₗ b = c ∘ₗ g)
     (h_indices : cokerKerIndex a ≠ 0 ∨ cokerKerIndex c ≠ 0) :
@@ -148,18 +157,39 @@ lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f 
   rw [h_factor, idx_i, idx_q]
   exact (cokerKerIndex_comp i q).right h_finite
 
+/-- For a short exact sequence `0 → A → B → C → 0` of abelian groups given by `f` and `g`, let
+q_X = #(X/lX) / #X[l] be the rational cokernel-over-kernel index of multiplication by `l` on X,
+taken to be 0 if either group is infinite. If q_A ≠ 0, meaning A/lA and A[l] are both finite, then
+q_B = q_A · q_C. -/
+lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f g)
+    (hg : Surjective g) (hA : cokerKerIndex (l : End ℤ A) ≠ 0) :
+    cokerKerIndex (l : End ℤ B) = cokerKerIndex (l : End ℤ A) * cokerKerIndex (l : End ℤ C) := by
+  rw [cokerKerIndex_natCast] at hA
+  have hA_finite :
+      Nat.card (QuotSMulTop (l : ℤ) A) ≠ 0 ∧ Nat.card (torsionBy ℤ A (l : ℤ)) ≠ 0 := by
+    simpa only [div_ne_zero_iff, Nat.cast_ne_zero] using hA
+  have : Finite (torsionBy ℤ A (l : ℤ)) := Nat.finite_of_card_ne_zero hA_finite.2
+  have : Finite (QuotSMulTop (l : ℤ) A) := Nat.finite_of_card_ne_zero hA_finite.1
+  simp only [cokerKerIndex_natCast]
+  by_cases hC : Finite (torsionBy ℤ C (l : ℤ))
+  · exact TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_of_exact _ h_exact hf hg
+  · -- The connecting map to the finite quotient of `A` shows that `B[l]` is infinite too.
+    have hB : ¬ Finite (torsionBy ℤ B (l : ℤ)) := fun h_fin ↦
+      hC (TauCeti.exact_torsionByMap_torsionByδ (r := (l : ℤ)) h_exact hf hg).finite
+    have : Infinite (torsionBy ℤ B (l : ℤ)) := not_finite_iff_infinite.mp hB
+    have : Infinite (torsionBy ℤ C (l : ℤ)) := not_finite_iff_infinite.mp hC
+    simp only [Nat.card_eq_zero_of_infinite, Nat.cast_zero, div_zero, mul_zero]
+
 /-- If `f : A → B` has finite kernel and cokernel, then `#(A/lA) / #A[l] = #(B/lB) / #B[l]`, each
 side read as `0` when one of its groups is infinite. -/
 lemma cokerKerIndex_natCast_eq_of_ne_zero (h : cokerKerIndex f ≠ 0) :
     cokerKerIndex (l : End ℤ A) = cokerKerIndex (l : End ℤ B) := by
-  -- Take indices in `f ∘ l = l ∘ f` and cancel the nonzero index of `f`.
-  have h_comm : f ∘ₗ (l : End ℤ A) = (l : End ℤ B) ∘ₗ f := by aesop
-  apply mul_right_cancel₀ h
-  calc cokerKerIndex (l : End ℤ A) * cokerKerIndex f
-    _ = cokerKerIndex (f ∘ₗ (l : End ℤ A)) :=
-      ((cokerKerIndex_comp (l : End ℤ A) f).right (.inr h)).symm
-    _ = cokerKerIndex (l : End ℤ B) * cokerKerIndex f := by
-      rw [h_comm, (cokerKerIndex_comp f (l : End ℤ B)).right (.inl h), mul_comm]
+  have h_finite : Nat.card (B ⧸ range f) ≠ 0 ∧ Nat.card (ker f) ≠ 0 := by
+    simpa only [cokerKerIndex, div_ne_zero_iff, Nat.cast_ne_zero] using h
+  have : Finite (ker f) := Nat.finite_of_card_ne_zero h_finite.2
+  have : Finite (B ⧸ range f) := Nat.finite_of_card_ne_zero h_finite.1
+  simpa only [cokerKerIndex_natCast] using
+    TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_eq_of_finite_ker_of_finite_coker (l : ℤ) f
 
 variable [NeZero l] [Module.Finite ℤ A]
 
@@ -357,7 +387,10 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
   let N : Submodule ℤ B := (σ - 1).range
   let σN : End ℤ N := σ.restrict (show ∀ x ∈ N, σ x ∈ N by simp [N])
   let t : End ℤ N := (σ - 1).rangeRestrict ∘ₗ N.subtype
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : cycloField l, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
+  have : NeZero (l : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)⟩
+  have : IsCyclotomicExtension {l} ℚ (CyclotomicField l ℚ) :=
+    CyclotomicField.isCyclotomicExtension l ℚ
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField l ℚ, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
   -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`. This is
   -- the minimal polynomial of `ζ`, so `N` is a `ℤ[ζ]`-module with `ζ` acting as `σ`.
   have minpoly_eq : cyclotomic l ℤ = minpoly ℤ hζ.toInteger := by
@@ -395,9 +428,7 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
   have index_B :
       cokerKerIndex (l : End ℤ B) = cokerKerIndex (l : End ℤ C) * cokerKerIndex (l : End ℤ N) :=
     cokerKerIndex_mul_of_exact j _ hj (by simpa [exact_iff] using exact_j)
-      (σ - 1).surjective_rangeRestrict
-      (LinearMap.ext fun x ↦ (map_nsmul j l x).symm)
-      (LinearMap.ext fun x ↦ map_nsmul (σ - 1).rangeRestrict l x) (.inl hC)
+      (σ - 1).surjective_rangeRestrict hC
   rw [index_B, index_N, mul_left_comm, ← mul_pow, ← index_C, mul_pow_sub_one NeZero.out]
 
 end TateIndex

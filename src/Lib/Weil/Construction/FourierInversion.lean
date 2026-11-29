@@ -91,12 +91,17 @@ lemma exists_mem_iff_eq (hy : IsRepresentativeSystem y K H) :
   obtain ⟨i₀, hi₀, h_unique⟩ : ∃! i, y i ∈ H := by simpa using hy.existsUnique 0 (zero_mem K)
   exact ⟨i₀, fun i ↦ ⟨h_unique i, fun h ↦ by rwa [h]⟩⟩
 
-/-- A system of representatives of `K` modulo `H` has `[K : H ⊓ K]` elements. -/
-lemma card_eq_relIndex (hy : IsRepresentativeSystem y K H) : Nat.card ι = H.relIndex K := by
-  refine Nat.card_eq_of_bijective (fun i ↦ ((⟨y i, hy.mem i⟩ : K) : K ⧸ H.addSubgroupOf K))
+/-- Taking the class of a representative identifies the indices with the quotient. -/
+noncomputable def quotientEquiv (hy : IsRepresentativeSystem y K H) :
+    ι ≃ K ⧸ H.addSubgroupOf K := by
+  refine Equiv.ofBijective (fun i ↦ ((⟨y i, hy.mem i⟩ : K) : K ⧸ H.addSubgroupOf K))
     ⟨fun i j h ↦ hy.eq_of_sub_mem (mk_eq_mk_iff_sub_mem.1 h), fun q ↦ ?_⟩
   obtain ⟨i, (hi : (q.out : A) - y i ∈ H), -⟩ := hy.existsUnique q.out q.out.property
   exact ⟨i, (mk_eq_mk_iff_sub_mem.2 hi).symm.trans q.out_eq'⟩
+
+/-- A system of representatives of `K` modulo `H` has `[K : H ⊓ K]` elements. -/
+lemma card_eq_relIndex (hy : IsRepresentativeSystem y K H) : Nat.card ι = H.relIndex K :=
+  Nat.card_congr hy.quotientEquiv
 
 /-- If `f` is constant on the classes of `K` modulo `H`, its sum over the representatives is
 unchanged by translation by an element of `K`. -/
@@ -115,14 +120,22 @@ of `K` modulo `H` is their number if `ψ` is trivial on `K`, and `0` otherwise. 
 lemma sum_character (hy : IsRepresentativeSystem y K H) [Fintype ι] {ψ : A → ℂ}
     (h_add : ∀ x x' : A, ψ (x + x') = ψ x * ψ x') (h_triv : ∀ x ∈ H, ψ x = 1) :
     ∑ i : ι, ψ (y i) = if ∀ x ∈ K, ψ x = 1 then (Fintype.card ι : ℂ) else 0 := by
-  split_ifs with h
-  · simp [h _ (hy.mem _)]
-  · obtain ⟨a, ha, ha_ne⟩ : ∃ a ∈ K, ψ a ≠ 1 := by simpa using h
-    have h_congr : ∀ x ∈ K, ∀ x' ∈ K, x - x' ∈ H → ψ x = ψ x' := fun x _ x' _ h_sub ↦ by
-      rw [← sub_add_cancel x x', h_add, h_triv _ h_sub, one_mul]
-    have h_shift : ψ a * ∑ i : ι, ψ (y i) = ∑ i : ι, ψ (y i) := by
-      simpa only [h_add, ← Finset.mul_sum] using hy.sum_add_left h_congr ha
-    exact (mul_left_eq_self₀.1 h_shift).resolve_left ha_ne
+  let χK : AddChar K ℂ :=
+    ⟨fun x ↦ ψ x.val, h_triv 0 (zero_mem H), fun x z ↦ h_add x.val z.val⟩
+  let χ : AddChar (K ⧸ H.addSubgroupOf K) ℂ :=
+    AddChar.toAddMonoidHomEquiv.symm <|
+      QuotientAddGroup.lift _ χK.toAddMonoidHom fun x hx ↦ h_triv x.val hx
+  have hχ (x : K) : χ (x : K ⧸ H.addSubgroupOf K) = ψ x.val := rfl
+  -- Surjectivity of the quotient map lets us test triviality of χ on K.
+  have h_zero : χ = 0 ↔ ∀ x ∈ K, ψ x = 1 := by
+    rw [AddChar.eq_zero_iff]
+    simpa only [QuotientAddGroup.mk'_apply, hχ, Subtype.forall] using
+      (QuotientAddGroup.mk'_surjective (H.addSubgroupOf K)).forall (p := fun q ↦ χ q = 1)
+  let : Fintype (K ⧸ H.addSubgroupOf K) := Fintype.ofEquiv ι hy.quotientEquiv
+  calc
+    ∑ i : ι, ψ (y i) = ∑ q, χ q :=
+      Fintype.sum_equiv hy.quotientEquiv _ _ fun i ↦ (hχ ⟨y i, hy.mem i⟩).symm
+    _ = _ := by simp [AddChar.sum_eq_ite, h_zero, ← Fintype.card_congr hy.quotientEquiv]
 
 /-- If `[K : H ⊓ K]` is finite, `K` has a finite system of representatives modulo `H`. -/
 lemma exists_of_relIndex_ne_zero (h_index : H.relIndex K ≠ 0) :

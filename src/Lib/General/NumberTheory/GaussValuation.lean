@@ -400,11 +400,12 @@ lemma exists_one_add_pow_eq {m j : ℕ} (hj : j ∈ Set.Icc 1 m) {x : intQpBar �
     simpa [g] using ((isMonicOfDegree_X_add_one 1).pow j).sub (q := C (1 + x)) (by simpa)
   have h_splits : g.Splits := TauCeti.IsAbsolutelyIntegrallyClosed.splits hg.monic
   have h_card : g.roots.card = j := h_splits.natDegree_eq_card_roots.symm.trans hg.natDegree_eq
-  have h_prod : -x = (g.roots.map fun α ↦ -α).prod := by
-    simpa [g] using h_splits.eval_eq_prod_roots_of_monic hg.monic 0
+  have h_gauss : gaussVal 0 g = 0 := by
+    simpa [hg.monic.coeff_natDegree, ellVal] using gaussVal_le_coeff (ρ := 0) g g.natDegree
+  have h_eval : g.eval 0 = -x := by simp [g]
   have h_sum : ellVal x.val = (g.roots.map fun α ↦ ellVal α.val).sum := by
-    simp only [← ellVal_neg x, h_prod, ellVal_multiset_prod, Multiset.map_map, Function.comp_def,
-      ellVal_neg]
+    simpa only [h_eval, h_gauss, zero_add, zero_sub, ellVal_neg] using
+      ellVal_eval_eq_add_sum_roots g 0
   -- take a root of largest valuation
   obtain ⟨x', hx', h_max⟩ := g.roots.exists_max_image (fun α : intQpBar ℓ ↦ ellVal α.val)
     (Multiset.card_pos.1 (hj_pos.trans_eq h_card.symm))

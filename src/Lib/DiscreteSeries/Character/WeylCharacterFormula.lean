@@ -99,6 +99,13 @@ lemma torusEval_eq_sum (x : n → Circle) (P : ℂ[n → ℤ]) :
     torusEval x P = P.coeff.sum fun (γ : n → ℤ) (c : ℂ) ↦ c * ∏ a : n, (x a : ℂ) ^ γ a := by
   simp [torusEval, lift_apply']
 
+omit [DecidableEq n] in
+/-- The Fourier expansion with a Laurent polynomial's coefficients agrees with its evaluation
+on the corresponding tuple of points of the circle. -/
+private lemma linearCombination_mFourier_eq_torusEval (P : ℂ[n → ℤ]) (t : UnitAddTorus n) :
+    Finsupp.linearCombination ℂ mFourier P.coeff t = torusEval (fun a ↦ (t a).toCircle) P := by
+  simp [torusEval_eq_sum, Finsupp.sum, Finsupp.linearCombination, mFourier, toCircle_zsmul]
+
 /-- The finite set of pairs of indices `(a, b)` with `ε a = 1` and `ε b = -1`. -/
 def oppositePairs (ε : n → ℤˣ) : Finset (n × n) :=
   univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
@@ -244,10 +251,8 @@ lemma eq_of_torusEval_eq (h_eval : ∀ x : n → Circle, torusEval x P = torusEv
   -- hence linearly independent.
   have h_indep : LinearIndependent ℂ (mFourier (d := n)) :=
     orthonormal_mFourier.linearIndependent.of_comp _
-  have h_value (R : ℂ[n → ℤ]) (t : UnitAddTorus n) :
-      Finsupp.linearCombination ℂ mFourier R.coeff t = torusEval (fun a ↦ (t a).toCircle) R := by
-    simp [torusEval_eq_sum, Finsupp.sum, Finsupp.linearCombination, mFourier, toCircle_zsmul]
-  exact ext (h_indep (ContinuousMap.ext fun t ↦ by rw [h_value, h_value, h_eval]))
+  exact ext (h_indep (ContinuousMap.ext fun t ↦ by
+    simp only [linearCombination_mFourier_eq_torusEval, h_eval]))
 
 /-- Weierstrass approximation on a torus: Laurent polynomials are uniformly dense in the
 continuous complex functions on (S¹)ⁿ. -/
@@ -265,8 +270,10 @@ lemma denseRange_torusEval :
   refine ⟨⟨c⟩, ContinuousMap.ext fun x ↦ ?_⟩
   obtain ⟨t, rfl⟩ := φ.surjective x
   have h_apply (g : C(UnitAddTorus n, ℂ)) : Φ g (φ t) = g t := by simp [Φ, Homeomorph.arrowCongr]
-  rw [h_apply]
-  simp [φ, homeomorphCircle_apply, torusEval_eq_sum, Finsupp.sum, mFourier, toCircle_zsmul]
+  have h_t : φ t = fun a ↦ (t a).toCircle :=
+    funext fun a ↦ homeomorphCircle_apply _ _
+  rw [h_apply, h_t]
+  exact (linearCombination_mFourier_eq_torusEval (⟨c⟩ : ℂ[n → ℤ]) t).symm
 
 /-- Permuting the coordinates of the point is the same as permuting the exponents of `P`. -/
 lemma torusEval_comp_perm (x : n → Circle) :

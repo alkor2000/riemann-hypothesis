@@ -3,8 +3,10 @@ module
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import Aesop.BuiltinRules
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.Data.Matrix.ColumnRowPartitioned
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 public import Lib.Shimura.AbelianScheme.Basic
@@ -86,6 +88,16 @@ class IsSqZeroExt (ψ : C ⟶ C') where
   /-- The product of two elements of ker ψ is zero. -/
   mul_eq_zero : ∀ {a b : C}, ψ a = 0 → ψ b = 0 → a * b = 0
 
+/-- A surjection whose kernel ideal squares to zero is a square-zero extension. -/
+lemma IsSqZeroExt.of_surjective_of_ker_sq_eq_bot {ψ : C ⟶ C'}
+    (h_surj : Function.Surjective ψ) (h_sq : RingHom.ker ψ.hom ^ 2 = ⊥) :
+    IsSqZeroExt ψ := by
+  refine ⟨h_surj, fun {a b} ha hb ↦ ?_⟩
+  have h_mem : a * b ∈ RingHom.ker ψ.hom ^ 2 := by
+    rw [sq]
+    exact Ideal.mul_mem_mul ha hb
+  simpa [h_sq] using h_mem
+
 /-- For ψ : C → C', the C-point y of the group scheme A becomes 0 in A(C'). -/
 def IsInfinitesimal : Prop := (homMk (Spec.map ψ) : mk (Spec.map ψ ≫ t) ⟶ mk t) ≫ y = 0
 
@@ -110,9 +122,8 @@ abbrev Variety.sqZeroReduction :
   specMap (fstHom R R M).toRingHom
 
 /-- The projection R ⊕ M → R of the trivial square-zero extension is a square-zero extension. -/
-instance isSqZeroExt_fstHom : IsSqZeroExt (ofHom (fstHom R R M).toRingHom) where
-  coe_surjective := fst_surjective
-  mul_eq_zero := by aesop
+instance isSqZeroExt_fstHom : IsSqZeroExt (ofHom (fstHom R R M).toRingHom) :=
+  IsSqZeroExt.of_surjective_of_ker_sq_eq_bot fst_surjective (kerIdeal_sq R M)
 
 variable (A) in
 /-- The functions z are coordinates at 0 over s : Spec B → S in which O acts by the matrices m:
@@ -595,10 +606,10 @@ lemma New.Variety.eq_zero_of_nsmul_eq_zero_of_comp_eq_zero {R K : Type} {g : ℕ
   have h_fg : I.FG := hI_fg (locallyOfFinitePresentation_of_comp ζ[B].left B.hom)
   -- `R ⧸ I² → R ⧸ I` is onto, and its kernel `I / I²` has square zero.
   have h_sq : IsSqZeroExt (CommRingCat.ofHom (factor (mul_le_right : I * I ≤ I))) := by
-    refine ⟨factor_surjective mul_le_right, fun {a b} ↦ ?_⟩
-    obtain ⟨a, rfl⟩ := mk_surjective a
-    obtain ⟨b, rfl⟩ := mk_surjective b
-    simpa [eq_zero_iff_mem, ← map_mul] using mul_mem_mul
+    refine IsSqZeroExt.of_surjective_of_ker_sq_eq_bot (factor_surjective mul_le_right) ?_
+    change RingHom.ker (factor (mul_le_right : I * I ≤ I)) ^ 2 = ⊥
+    rw [factor_ker, ← Ideal.map_pow, sq]
+    exact map_mk_eq_bot_of_le le_rfl
   have h_inf : IsInfinitesimal (CommRingCat.ofHom (factor (mul_le_right : I * I ≤ I)))
       (toUnit (specOver R (R ⧸ I * I)) ≫ x) := by
     -- `using!`: the composite of the two quotient maps is `mk I` only up to unfolding.

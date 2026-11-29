@@ -116,9 +116,11 @@ lemma exists_isReductionModEps {C : CommRingCat} (s : Spec C ⟶ Spec (of (TrivS
   -- `B` is `C` modulo the image of `ε`, and `π` is the quotient map.
   let π := ofHom (mk (Ideal.span {preimage s ε}))
   have h_sq : IsSqZeroExt π := by
-    refine ⟨mk_surjective, ?_⟩
-    -- A product of two multiples of `ε` is a multiple of `ε * ε = 0`.
-    simp +contextual [π, eq_zero_iff_dvd, dvd_def, mul_mul_mul_comm _ _ (preimage s ε), ← map_mul]
+    refine IsSqZeroExt.of_surjective_of_ker_sq_eq_bot mk_surjective ?_
+    change RingHom.ker (mk (Ideal.span {preimage s ε})) ^ 2 = ⊥
+    -- The generator is the image of ε, whose square is zero.
+    rw [Ideal.mk_ker, Ideal.span_singleton_pow, ← map_pow]
+    simp
   refine ⟨_, π, map (ofHom (algebraMap k _) ≫ preimage s ≫ π), ?_, h_sq, eq_zero_iff_dvd _,
     fun {B' t b'} h_t ↦ ?_⟩
   · -- Compare the two ring maps out of `k[ε]`.

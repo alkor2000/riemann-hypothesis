@@ -9,6 +9,7 @@ import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Witt.WittTheorem
 import Lib.ClassField.HeckeL.EulerProduct
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 
 /-!
 # Masses of definite hermitian lattices and ideal zeta bounds for adelic Gauss sums
@@ -417,6 +418,7 @@ end GaussSums
 
 open Ideal Nat Real Complex
 
+open IsDedekindDomain in
 /-- For a number field `E` and natural numbers `u, v, n` with `n · [E : ℚ] ≤ 2^v`, the `n`-th power
 of the ideal zeta sum `idealZeta (Ô E) (u + v + 4) = Σ_I [Ô : I]^(−(u+v+4))` is at most
 `1 + 2^(−u)`. The sum runs over the ideals `I` of finite index in the integral finite adeles `Ô` of
@@ -425,8 +427,15 @@ lemma idealZeta_intAdeles_pow_le (u : ℕ) {v n : ℕ} (h_le : n * Module.finran
     idealZeta (Ô E) (u + v + 4) ^ n ≤ ENNReal.ofReal (1 + 2⁻¹ ^ u) := by
   -- Contraction to `𝓞 E` is injective on ideals of finite index and keeps the index, so `idealZeta`
   -- is at most the Dedekind zeta value, an Euler product whose logarithm is small.
-  have index_mem (I : Ideal (Ô E)) : ↑I.cardQuot ∈ I.under (𝓞 E) := by
-    simpa [Ideal.mem_comap, Submodule.cardQuot] using nsmul_index_mem I.toAddSubgroup 1
+  have completed (I : Ideal (Ô E)) (hI : I.cardQuot ≠ 0) :
+      I.under (𝓞 E) ≠ ⊥ ∧ FiniteAdeleRing.completedIdeal E (I.under (𝓞 E)) = I := by
+    obtain ⟨J, hJ, h_completed⟩ :=
+      FiniteAdeleRing.exists_eq_completedIdeal_of_cardQuot_ne_zero (K := E) hI
+    have h_contract : I.under (𝓞 E) = J :=
+      (congrArg (fun J' : Ideal (Ô E) ↦ J'.under (𝓞 E)) h_completed).trans
+        (FiniteAdeleRing.comap_completedIdeal E hJ)
+    rw [h_contract]
+    exact ⟨hJ, h_completed.symm⟩
   set σ : ℕ := u + v + 4
   let term (J : Ideal (𝓞 E)) : ℝ := (J.absNorm : ℝ)⁻¹ ^ σ
   let P : ℂ := eulerProd (K := E) (fun _ ↦ 1) σ
@@ -435,12 +444,13 @@ lemma idealZeta_intAdeles_pow_le (u : ℕ) {v n : ℕ} (h_le : n * Module.finran
       (ofReal_re (term J)).symm.trans (by simp [term, cpow_neg])
   let contract (I : {I : Ideal (Ô E) // I.cardQuot ≠ 0}) : Ideal (𝓞 E) := I.val.under (𝓞 E)
   have inj : contract.Injective :=
-    (LeftInvOn.injOn (show LeftInvOn (fun J : Ideal (𝓞 E) ↦ J.map (algebraMap (𝓞 E) (Ô E)))
+    (LeftInvOn.injOn (show LeftInvOn (FiniteAdeleRing.completedIdeal E)
       (fun I : Ideal (Ô E) ↦ I.under (𝓞 E)) {I | I.cardQuot ≠ 0} from
-      fun I hI ↦ map_under_Ô (by simpa) (index_mem I))).injective
-  have same_index (I) : absNorm (contract I) = I.val.cardQuot :=
-    (Ideal.absNorm_eq_natCard _).trans
-      (card_eq_of_bijective _ (bijective_quot_Ô (by aesop) rfl (index_mem I)))
+      fun I hI ↦ (completed I hI).2)).injective
+  have same_index (I) : absNorm (contract I) = I.val.cardQuot := by
+    obtain ⟨hJ, h_completed⟩ := completed I.val I.property
+    rw [Ideal.absNorm_eq_natCard, ← h_completed]
+    exact Nat.card_congr (FiniteAdeleRing.quotientEquivQuotientCompletedIdeal E hJ).toEquiv
   have zeta_le_euler : idealZeta (Ô E) σ ≤ ENNReal.ofReal P.re := calc
       _ = ∑' I, ENNReal.ofReal (term (contract I)) := tsum_congr fun I ↦ by
         simp [term, same_index, ofReal_inv_of_pos, I.property.pos, ENNReal.inv_pow]

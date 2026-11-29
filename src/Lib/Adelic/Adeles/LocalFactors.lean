@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt -- shake: keep (needed public by an exposed definition)
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.Analysis.FiniteFourier
 public import Lib.General.LinearAlgebra.IntegralLattices
@@ -136,8 +137,8 @@ lemma exists_reduction_and_idele_generator {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
          ∀ x : Ô E, ρ x = 0 ↔ t⁻¹.val * x ∈ Ô E) ∧
         (∀ w : HeightOneSpectrum (𝓞 E), v (t.val w) = .exp (-multiplicity w.asIdeal I)) ∧
         ∀ y : 𝔸f E, (∀ c ∈ I, c • y ∈ Ô E) ↔ t.val * y ∈ Ô E := by
-  -- The ideal `T = t Ô` contracts to `I`, so `I Ô = T` and `𝓞 / I → Ô / T` is bijective; `ρ` is
-  -- the reduction modulo `T` followed by the inverse.
+  -- The ideal `T = t Ô` contracts to `I`, so `I Ô = T`. The reduction `ρ` is the quotient map
+  -- modulo `I Ô` followed by the inverse of the diagonal isomorphism.
   obtain ⟨t, h_val, h_one⟩ := exists_idele_v_eq_exp_neg_multiplicity hI
   obtain ⟨a, ha_mem, ha_ne⟩ := I.ne_bot_iff.1 hI
   have h_int : t.val ∈ Ô E := by simp [mem_Ô, h_val, ← log_le_log]
@@ -145,14 +146,23 @@ lemma exists_reduction_and_idele_generator {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
   have h_under : T.under (𝓞 E) = I := under_span_singleton_of_v_eq (t := ⟨t, h_int⟩) hI h_val
   have h_map : I.map (algebraMap (𝓞 E) (Ô E)) = T := by
     rw [← map_under_Ô (I := T) ha_ne (h_under.ge ha_mem), h_under]
-  let e : (𝓞 E ⧸ I) ≃+* Ô E ⧸ T := ofBijective _ (bijective_quot_Ô ha_ne h_under ha_mem)
-  have h_extends (c : 𝓞 E) : e.symm (mk T (algebraMap (𝓞 E) (Ô E) c)) = mk I c := by
-    simp [e, symm_apply_eq]
-  have h_ker {x : Ô E} : e.symm (mk T x) = 0 ↔ x ∈ T := by simp [eq_zero_iff_mem]
-  have h_mem_T (x : Ô E) : x ∈ T ↔ t⁻¹.val * x ∈ Ô E := by
+  let e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal E hI
+  let ρ : Ô E →+* 𝓞 E ⧸ I := e.symm.toRingHom.comp
+    (Ideal.Quotient.mk (FiniteAdeleRing.completedIdeal E I))
+  have h_extends (c : 𝓞 E) : ρ (algebraMap (𝓞 E) (Ô E) c) = mk I c :=
+    e.symm_apply_eq.mpr (FiniteAdeleRing.quotientEquivQuotientCompletedIdeal_mk hI c).symm
+  have h_ker_eq : RingHom.ker ρ = I.map (algebraMap (𝓞 E) (Ô E)) := by
+    change RingHom.ker (e.symm.toRingHom.comp (Ideal.Quotient.mk _)) = _
+    rw [RingHom.ker_comp_of_injective _ e.symm.injective, Ideal.mk_ker,
+      FiniteAdeleRing.completedIdeal_def]
+    rfl
+  have h_ker {x : Ô E} : ρ x = 0 ↔ x ∈ I.map (algebraMap (𝓞 E) (Ô E)) := by
+    rw [← RingHom.mem_ker, h_ker_eq]
+  have h_mem_completed (x : Ô E) : x ∈ I.map (algebraMap (𝓞 E) (Ô E)) ↔ t⁻¹.val * x ∈ Ô E := by
+    rw [h_map]
     simp [T, Subtype.ext_iff, ← t.inv_mul_eq_iff_eq_mul, mem_span_singleton, dvd_def]
-  exact ⟨e.symm.toRingHom.comp (mk T), h_extends, h_ker.trans (by rw [h_map]), t,
-    ⟨h_int, h_one, fun x ↦ h_ker.trans (h_mem_T x)⟩, h_val,
+  exact ⟨ρ, h_extends, h_ker, t,
+    ⟨h_int, h_one, fun x ↦ h_ker.trans (h_mem_completed x)⟩, h_val,
     forall_smul_mem_Ô_iff_of_map_eq_span h_int h_map⟩
 
 variable (E) in

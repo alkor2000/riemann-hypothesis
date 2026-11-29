@@ -584,6 +584,22 @@ lemma HasBoundedIncrements.two_le_card_mul_frobPower_mul_slope [NeZero N] {T : F
   have h_step : (2⁻¹ : ℝ) ≤ D.card * D.slope c := (hc D.letter).1.trans_eq card_mul_slope.symm
   nlinarith
 
+/-- Away from the root letter, the pole-order contribution to the weight of `X_s` puts it
+at least `1 / 20` above the weight of `Y_s`. -/
+private lemma HasBoundedIncrements.weight_varY_add_le_weight_varX_add_pole [NeZero N]
+    {T : FrobeniusCycle N W R} {D : T.RootAt k} {s : ZMod N} {c : Fin k × ZMod N → ℝ}
+    (hc : D.HasBoundedIncrements c) (hs : s ≠ D.letter) :
+    c (D.varY s) + 20⁻¹ ≤ c (D.varX s) + D.card * D.frobPower s * D.slope c := by
+  linarith [(hc s).2, hc.two_le_card_mul_frobPower_mul_slope hs]
+
+/-- The weight of `Y_s` still exceeds the weight of `X_s` by at least `1 / 20` after
+subtracting `P_s` times the slope. -/
+private lemma HasBoundedIncrements.weight_varX_add_le_weight_varY_sub_slope [NeZero N]
+    {T : FrobeniusCycle N W R} {D : T.RootAt k} {c : Fin k × ZMod N → ℝ}
+    (hc : D.HasBoundedIncrements c) (s : ZMod N) :
+    c (D.varX s) + 20⁻¹ ≤ c (D.varY s) - D.frobPower s * D.slope c := by
+  linarith [(hc s).1, hc.frobPower_mul_slope_le s]
+
 /-! ### The auxiliary polynomial -/
 
 /-- The main part of the substitution, with a new variable `t = X ()`: `Y_i ↦ X_i`,
@@ -666,12 +682,12 @@ lemma HasBoundedIncrements.aeval_mem_and_sub_mem_iteratedGaussFiltration [NeZero
       suffices c (D.varY s) + 20⁻¹ ≤ c (D.varX s) + D.card * D.frobPower s * D.slope c by
         simpa only [swapVar_varY, poleOrder_varX, cast_mul, mul_neg, sub_neg_eq_add,
           zeroOrder_varX, cast_zero, zero_mul, neg_zero, add_zero, ge_iff_le]
-      linarith [(hc s).2, hc.two_le_card_mul_frobPower_mul_slope hs]
+      exact hc.weight_varY_add_le_weight_varX_add_pole hs
     · -- `t ^ P_s Y_s` weighs `c Y_s - P_s * D.slope c ≥ c X_s + 1 / 2 - 1 / 5`
       suffices c (D.varX s) + 20⁻¹ ≤ c (D.varY s) + -(D.frobPower s * D.slope c) by
         simpa only [swapVar_varX, poleOrder_varY, cast_zero, mul_neg, zero_mul, neg_zero,
           sub_zero, zeroOrder_varY, hs, ↓reduceIte, le_add_neg_iff_add_le, ge_iff_le]
-      linarith [(hc s).1, hc.frobPower_mul_slope_le s]
+      simpa only [sub_eq_add_neg] using hc.weight_varX_add_le_weight_varY_sub_slope s
     · exact absurd hz.crossSign_eq_zero h_sign
   exact algHom_sub_mem_of_mem_gaussFiltration (aeval D.mainSubst) _ hf
     (by simpa only [aeval_X, Prod.forall] using h_main) _
@@ -786,11 +802,11 @@ lemma HasBoundedIncrements.subst_swapVar_mem_iteratedGaussFiltration [NeZero N]
   · suffices c (D.varY s) ≤ c (D.varX s) + D.card * D.frobPower s * D.slope c by
       simpa only [swapVar_varY, merge_varX, zeroOrder_varX, cast_zero, zero_mul, sub_zero,
         poleOrder_varX, cast_mul, ge_iff_le]
-    linarith [(hc s).2, hc.two_le_card_mul_frobPower_mul_slope hs]
+    linarith [hc.weight_varY_add_le_weight_varX_add_pole hs]
   · suffices c (D.varX s) + D.frobPower s * D.slope c ≤ c (D.varY s) by
       simpa only [swapVar_varX, merge_varY, hs, ↓reduceIte, zeroOrder_varY, poleOrder_varY,
         cast_zero, zero_mul, add_zero, le_sub_iff_add_le, ge_iff_le]
-    linarith [(hc s).1, hc.frobPower_mul_slope_le s]
+    linarith [hc.weight_varX_add_le_weight_varY_sub_slope s]
   · simp only [hz.swapVar_merge_eq_self_and_weights_eq_zero, cast_zero, zero_mul, sub_zero,
       add_zero, Std.le_refl]
 
@@ -819,7 +835,8 @@ lemma HasBoundedIncrements.add_le_sub_zeroOrder_mul_slope_add_two [NeZero N]
         (20⁻¹ : ℝ) ≤ 2 by
       simpa only [swapVar_varX, zeroOrder_varY, hs, ↓reduceIte, zeroOrder_varX, cast_zero,
         zero_mul, sub_zero, add_le_add_iff_left]
-    constructor <;> linarith [(hc s).1, hc.frobPower_mul_slope_le s]
+    exact ⟨(hc.weight_varX_add_le_weight_varY_sub_slope s).trans (le_add_of_nonneg_right two_pos.le),
+      by norm_num⟩
   · norm_num [hz.swapVar_merge_eq_self_and_weights_eq_zero]
 
 /-- Expansion at the finite point `ι_i(r)`, where `i = D.letter` and `ι_i = T.embedding i : W → R`.

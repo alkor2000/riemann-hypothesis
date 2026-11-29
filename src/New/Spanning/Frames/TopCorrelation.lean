@@ -235,9 +235,7 @@ lemma IntegralPlace.modulus_eq_of_inv_mul_mem_units {A : Type} [SemilocalField A
     [P : IntegralPlace A] {a b : Aˣ} (hab : a⁻¹ * b ∈ (O : Subring A).units) :
     P.modulus b = P.modulus a := by
   obtain ⟨h_int, h_inv_int⟩ := (Submonoid.mem_units_iff _ _).1 hab
-  have h_one : P.modulus (a⁻¹ * b : Aˣ) = 1 :=
-    (modulus_le_one _ h_int).antisymm <| ENNReal.inv_le_one.1 <|
-      (P.modulus_inv (a⁻¹ * b)).symm.trans_le (modulus_le_one _ h_inv_int)
+  have h_one : P.modulus (a⁻¹ * b : Aˣ) = 1 := (modulus_eq_one_iff_inv_mem h_int).2 h_inv_int
   rw [← mul_one (P.modulus a), ← h_one, ← map_mul, ← Units.val_mul, mul_inv_cancel_left]
 
 section Correlation

@@ -177,6 +177,22 @@ theorem modulus_le_volume {u : Aˣ} {S : Set A} (h_mul_mem : ∀ r ∈ P.integer
   calc P.modulus u = volume {x | u⁻¹.val * x ∈ P.integers} := by simp [modulus_inv]
     _ ≤ volume S := measure_mono fun x hx ↦ by simpa using h_mul_mem _ hx
 
+/-- An integral unit of the ambient semilocal field has modulus one exactly when its inverse
+is also integral. -/
+lemma modulus_eq_one_iff_inv_mem {u : Aˣ} (hu : u.val ∈ integers) :
+    P.modulus u = 1 ↔ u⁻¹.val ∈ integers := by
+  -- The quotient of the integers by the principal ideal has one element exactly for a unit.
+  rw [modulus_eq_inv_genIndex, ENNReal.inv_eq_one, ENNReal.ofReal_eq_one,
+    genIndex_eq_card isOpen_O isCompact_O hu u.isUnit, ← Nat.cast_one, Nat.cast_inj,
+    Nat.card_eq_one_iff_unique, and_iff_left (inferInstance : Nonempty _),
+    Ideal.Quotient.subsingleton_iff, Ideal.span_singleton_eq_top]
+  refine ⟨?_, fun h ↦ .of_mul_eq_one ⟨u⁻¹.val, h⟩ (Subtype.ext u.mul_inv)⟩
+  rintro ⟨v, h_eq⟩
+  have hv : Units.map (Subring.subtype (integers (A := A))).toMonoidHom v = u :=
+    Units.ext (congrArg Subtype.val h_eq)
+  rw [← hv, ← map_inv]
+  exact (v⁻¹ : (integers (A := A))ˣ).val.property
+
 /-- A unit of `A` that lies in `R` has modulus at most `1`. -/
 theorem modulus_le_one (u : Aˣ) (hu_mem : u.val ∈ integers) : P.modulus u ≤ 1 := by
   simp [modulus_eq_inv_genIndex, one_le_genIndex hu_mem]

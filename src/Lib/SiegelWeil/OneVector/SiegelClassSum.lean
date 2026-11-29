@@ -807,13 +807,12 @@ lemma New.mass_eq_mass_succ_mul_normDensity (E : Type) [Field E] [CMType E] [Wei
   simpa [L, classSum_stdRatPoints_eq_mass, abs_discr_eq_rootDiscr_pow, div_pow] using formula
 
 /-- The density of the indicator of `L = Ôⁿ` at `1` (`New.normDensity`) is close to
-`vol L = volÔ E ^ n`, with `volÔ E` the measure of `Ô`: if it is `x · vol L ≠ 0`, then
+`vol L = volÔ E ^ n`, with `volÔ E` the measure of `Ô`: if it is `x · vol L`, then
 `|x - 1| ≤ 2^(-u-1)`, for `n ≥ 4 u + 12` and `8 f ≤ 2^u`, with `f` the number of infinite
 places. -/
 lemma New.norm_sub_one_le_of_normDensity_eq {E n : Type} [Field E] [CMType E] [WeilData E]
     [Fintype n] {u : ℕ} (hu : 8 * Core.numInfPlaces E ≤ 2 ^ u) (hn : 4 * u + 12 ≤ Fintype.card n)
-    {x : ℂ} (x_ne : x ≠ 0)
-    (hx : normDensity ((stdLattice E n : Set (n → 𝔸f E)).indicator 1) 1 =
+    {x : ℂ} (hx : normDensity ((stdLattice E n : Set (n → 𝔸f E)).indicator 1) 1 =
       x * volÔ E ^ Fintype.card n) :
     ‖x - 1‖ ≤ (2 ^ (u + 1))⁻¹ := by
   -- The density is `∫ F`, where `F z` is the Gauss sum of `L` at `z`.
@@ -826,7 +825,6 @@ lemma New.norm_sub_one_le_of_normDensity_eq {E n : Type} [Field E] [CMType E] [W
         (stdLattice E n : Set (n → 𝔸f E)).indicator 1 :=
       funext (ENNReal.coe_indicator _ _)
     rw [h_density, withDensity_indicator_one isOpen_stdLattice.measurableSet]
-  have F_int : Integrable F := .of_integral_ne_zero (by simp [h_integral, x_ne])
   let C : Set (selfAdjoint (𝔸f E)) := selfAdjointCodifferent E 1
   have meas : MeasurableSet C := (isOpen_selfAdjointCodifferent E 1).measurableSet
   -- The Gauss sum bound `∫ ‖F‖ ≤ ζ(2u + 5) vol L`, where `ζ(2u + 5) ≤ 1 + 2⁻¹ ^ (u + 1)` by `hu`.
@@ -834,6 +832,13 @@ lemma New.norm_sub_one_le_of_normDensity_eq {E n : Type} [Field E] [CMType E] [W
     idealZeta_intAdeles_pow_le (u + 1) (by grind [finrank_eq_two_mul_card_infinitePlace])
   have gauss : ∫⁻ z, ‖F z‖ₑ ≤ idealZeta (Ô E) (u + 1 + u + 4) * volÔ E ^ Fintype.card n :=
     lintegral_gauss_sum_le_idealZeta (le_two_of_pow_le_ofReal zeta) (by omega) 1
+  have F_meas : StronglyMeasurable F := by
+    dsimp only [F]
+    apply StronglyMeasurable.integral_prod_right
+    exact (continuous_ψf.subtypeVal.comp (by fun_prop)).measurable.stronglyMeasurable
+  have F_int : Integrable F :=
+    ⟨F_meas.aestronglyMeasurable, gauss.trans_lt <|
+      ENNReal.mul_lt_top ((le_two_of_pow_le_ofReal zeta).trans_lt (by norm_num)) (by finiteness)⟩
   -- On `C`, of measure `1`, the character is trivial on `L`, so `F = vol L` there:
   -- `y* y - 1 = t + t̄` with `t = (y* y - 1) * traceOneAdele` integral, and
   -- `ψf E ((w + w̄) / 2) = ψf E w` (`ψf_inv_two_mul_add_star`) for `w = z t`.
@@ -872,17 +877,20 @@ lemma New.abs_log_mass_ratio_sub_le (E : Type) [Field E] [CMType E] [WeilData E]
       2 / 2 ^ u := by
   have rd_pos : 0 < rootDiscr E := rootDiscr_pos E
   have mass_succ : 0 < mass E (j + 1) := mass_pos E (j + 1)
-  -- Write the density as `x · vol L`; it is not zero, as `mass E j ≠ 0`.
+  -- Write the density as `x · vol L` and bound the distance from `x` to `1`.
   obtain ⟨x, hx⟩ : ∃ x : ℂ, x * volÔ E ^ Fintype.card (Fin j ⊕ Unit) =
       normDensity ((stdLattice E (Fin j ⊕ Unit) : Set (Fin j ⊕ Unit → 𝔸f E)).indicator 1) 1 :=
     mul_right_surjective₀ (by simp) _
+  have near : ‖x - 1‖ ≤ (2 ^ (u + 1))⁻¹ :=
+    norm_sub_one_le_of_normDensity_eq hu (by simpa using hj.trans j.le_succ) hx.symm
+  have half : ‖x - 1‖ ≤ 1 / 2 := near.trans (by simp [field, pow_succ, one_le_pow₀])
+  have x_ne : x ≠ 0 := by
+    intro h
+    norm_num [h] at half
   have siegel : (mass E j : ℂ) = mass E (j + 1) * √√((rootDiscr E ^ Core.numInfPlaces E) ^ 2) *
       (π ^ (j + 1) / j.factorial) ^ Core.numInfPlaces E *
       (x * volÔ E ^ Fintype.card (Fin j ⊕ Unit)) := by
     rw [hx, mass_eq_mass_succ_mul_normDensity E (by omega : 2 ≤ j)]
-  have x_ne : x ≠ 0 := fun h ↦ (mass_pos E j).ne' (by simpa [h] using siegel)
-  have near : ‖x - 1‖ ≤ (2 ^ (u + 1))⁻¹ :=
-    norm_sub_one_le_of_normDensity_eq hu (by simpa using hj.trans j.le_succ) x_ne hx.symm
   -- Take logarithms in Siegel's formula, with `vol L = ((rootDiscr E / 2) ^ f)⁻¹ ^ (j + 1)`: the
   -- difference in the claim is `-log ‖x‖`.
   have h_diff : log (mass E (j + 1)) - log (mass E j) - Core.numInfPlaces E *
@@ -891,7 +899,6 @@ lemma New.abs_log_mass_ratio_sub_le (E : Type) [Field E] [CMType E] [WeilData E]
     simp (disch := positivity) [volÔ_eq, abs_of_pos, log_mul, log_div, log_sqrt] at h_log ⊢
     linarith
   -- Finally `|log ‖x‖| ≤ 3 / 2 * ‖x - 1‖`, as `‖x - 1‖ ≤ 1 / 2`.
-  have half : ‖x - 1‖ ≤ 1 / 2 := near.trans (by simp [field, pow_succ, one_le_pow₀])
   rw [h_diff, abs_neg]
   calc |log ‖x‖| = |(Complex.log (1 + (x - 1))).re| := by rw [add_sub_cancel, Complex.log_re]
     _ ≤ 3 / 2 * ‖x - 1‖ :=

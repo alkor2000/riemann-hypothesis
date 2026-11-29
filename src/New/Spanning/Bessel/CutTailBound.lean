@@ -385,8 +385,9 @@ lemma IsDecayMajorant.lintegral_sq_besselCut_sub_le {f : ℕ} [NeZero f] {w : �
       (Nat.le_mul_of_pos_right _ (NeZero.pos f))
   have h_power : b ^ (400 * 𝔰.r ^ 2) ≤ (b ^ (3 * 𝔰.r ^ 3 * f) * b⁻¹ ^ (𝔰.r ^ 3 * f)) ^ 2 := by
     have h_split : b ^ (3 * 𝔰.r ^ 3 * f) * b⁻¹ ^ (𝔰.r ^ 3 * f) = b ^ (2 * (𝔰.r ^ 3 * f)) := by
-      rw [mul_assoc 3, show 3 * (𝔰.r ^ 3 * f) = 2 * (𝔰.r ^ 3 * f) + 𝔰.r ^ 3 * f by omega, pow_add,
-        mul_assoc, ← mul_pow, mul_inv_cancel₀ hb_pos.ne', one_pow, mul_one]
+      have h_sub : 3 * (𝔰.r ^ 3 * f) - 𝔰.r ^ 3 * f = 2 * (𝔰.r ^ 3 * f) := by omega
+      rw [mul_assoc 3, inv_pow, ← pow_sub₀ b hb_pos.ne', h_sub]
+      omega
     rw [h_split, ← pow_mul]
     exact pow_le_pow_right₀ (one_le_two.trans hb) (by omega)
   rw [← ENNReal.mul_le_mul_iff_right (a := .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2)

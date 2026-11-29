@@ -361,27 +361,40 @@ lemma norm_holomorphicCoord (y : ι → ℂ) : ‖holomorphicCoord ε y‖ = ‖
   simp [norm, apply_ite, holomorphicCoord_eq]
 
 omit [DecidableEq ι] in
-/-- A complex polynomial P in the variables ι grows at most exponentially: there are k in ℕ and C
-in ℝ with ‖P(l)‖ ≤ |C| exp(k ‖l‖) for every l in ℂ^ι, where ‖l‖ is the maximum norm. -/
-lemma exists_norm_eval_le_exp (P : MvPolynomial ι ℂ) :
-    ∃ (k : ℕ) (C : ℝ), ∀ l : ι → ℂ, ‖eval l P‖ ≤ |C| * Real.exp (k * ‖l‖) := by
-  -- Take `k` the sum of the degrees in the variables, `C` the sum of the norms of the coefficients.
-  refine ⟨∑ i, P.degreeOf i, ∑ d ∈ P.support, ‖P.coeff d‖, fun l ↦ ?_⟩
-  -- Each monomial is at most `exp ‖l‖ ^ k`, as `‖l i‖ ≤ exp ‖l‖` and `1 ≤ exp ‖l‖`.
-  have h_coord (i : ι) : ‖l i‖ ≤ Real.exp ‖l‖ := by
-    grw [norm_le_pi_norm l, lt_add_one ‖l‖, Real.add_one_le_exp]
-  have h_mono (d : ι →₀ ℕ) (hd_support : d ∈ P.support) :
-      ∏ i, ‖l i‖ ^ d i ≤ Real.exp ‖l‖ ^ ∑ i, P.degreeOf i := by
-    grw [← prod_pow_eq_pow_sum, h_coord, P.monomial_le_degreeOf _ hd_support]
-    simp
+/-- A complex polynomial grows at most as the maximum of the input norm and one, raised to its
+total degree and multiplied by the sum of the norms of the coefficients. -/
+lemma norm_eval_le_sum_norm_coeff_mul_pow_totalDegree (P : MvPolynomial ι ℂ) (l : ι → ℂ) :
+    ‖eval l P‖ ≤ (∑ d ∈ P.support, ‖P.coeff d‖) * (max 1 ‖l‖) ^ P.totalDegree := by
+  have h_mono (d : ι →₀ ℕ) (hd : d ∈ P.support) :
+      ∏ i, ‖l i‖ ^ d i ≤ (max 1 ‖l‖) ^ P.totalDegree := by
+    have h_degree : ∑ i, d i ≤ P.totalDegree := by
+      simpa [Finsupp.sum_fintype] using P.le_totalDegree hd
+    calc
+      ∏ i, ‖l i‖ ^ d i ≤ ∏ i, (max 1 ‖l‖) ^ d i := by
+        gcongr with i
+        exact (norm_le_pi_norm l i).trans (le_max_right _ _)
+      _ = (max 1 ‖l‖) ^ ∑ i, d i := prod_pow_eq_pow_sum _ _ _
+      _ ≤ _ := pow_le_pow_right₀ (le_max_left _ _) h_degree
   calc
     ‖eval l P‖ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ * ∏ i, ‖l i‖ ^ d i := by
       simpa [eval_eq', norm_prod] using
         norm_sum_le P.support fun d ↦ P.coeff d * ∏ i, l i ^ d i
-    _ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ * Real.exp ‖l‖ ^ ∑ i, P.degreeOf i := by
-      gcongr with d hd_support
-      exact h_mono d hd_support
-    _ ≤ _ := by grw [← sum_mul, ← le_abs_self, Real.exp_natCast_mul]
+    _ ≤ _ := by
+      rw [Finset.sum_mul]
+      gcongr with d hd
+      exact h_mono d hd
+
+omit [DecidableEq ι] in
+/-- A complex polynomial P in the variables ι grows at most exponentially: there are k in ℕ and C
+in ℝ with ‖P(l)‖ ≤ |C| exp(k ‖l‖) for every l in ℂ^ι, where ‖l‖ is the maximum norm. -/
+lemma exists_norm_eval_le_exp (P : MvPolynomial ι ℂ) :
+    ∃ (k : ℕ) (C : ℝ), ∀ l : ι → ℂ, ‖eval l P‖ ≤ |C| * Real.exp (k * ‖l‖) := by
+  refine ⟨P.totalDegree, ∑ d ∈ P.support, ‖P.coeff d‖, fun l ↦
+    (norm_eval_le_sum_norm_coeff_mul_pow_totalDegree P l).trans ?_⟩
+  rw [abs_of_nonneg (by positivity), Real.exp_natCast_mul]
+  gcongr
+  exact max_le (Real.one_le_exp (norm_nonneg l))
+    ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp ‖l‖))
 
 end New.Fock
 

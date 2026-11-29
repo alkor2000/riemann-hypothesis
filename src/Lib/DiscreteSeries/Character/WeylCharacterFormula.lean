@@ -99,13 +99,6 @@ lemma torusEval_eq_sum (x : n → Circle) (P : ℂ[n → ℤ]) :
     torusEval x P = P.coeff.sum fun (γ : n → ℤ) (c : ℂ) ↦ c * ∏ a : n, (x a : ℂ) ^ γ a := by
   simp [torusEval, lift_apply']
 
-omit [DecidableEq n] in
-/-- The Fourier expansion with a Laurent polynomial's coefficients agrees with its evaluation
-on the corresponding tuple of points of the circle. -/
-private lemma linearCombination_mFourier_eq_torusEval (P : ℂ[n → ℤ]) (t : UnitAddTorus n) :
-    Finsupp.linearCombination ℂ mFourier P.coeff t = torusEval (fun a ↦ (t a).toCircle) P := by
-  simp [torusEval_eq_sum, Finsupp.sum, Finsupp.linearCombination, mFourier, toCircle_zsmul]
-
 /-- The finite set of pairs of indices `(a, b)` with `ε a = 1` and `ε b = -1`. -/
 def oppositePairs (ε : n → ℤˣ) : Finset (n × n) :=
   univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
@@ -245,14 +238,32 @@ omit [DecidableEq n]
 @[fun_prop]
 lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by continuity
 
+/-- Identify the additive torus with a product of unit circles, coordinate by coordinate. -/
+private def torusCircleHomeomorph : UnitAddTorus n ≃ₜ (n → Circle) :=
+  .piCongrRight fun _ ↦ homeomorphCircle (by simp)
+
+/-- Transporting the Fourier expansion of a Laurent polynomial to the circle torus gives its
+evaluation as a continuous function. -/
+private lemma linearCombination_mFourier_eq_torusEval (R : ℂ[n → ℤ]) :
+    (torusCircleHomeomorph.arrowCongr (.refl ℂ)) (Finsupp.linearCombination ℂ mFourier R.coeff) =
+      (⟨fun x ↦ torusEval x R, continuous_torusEval⟩ : C(n → Circle, ℂ)) := by
+  ext x
+  obtain ⟨t, rfl⟩ := torusCircleHomeomorph.surjective x
+  have h_t : torusCircleHomeomorph t = fun a ↦ (t a).toCircle :=
+    funext fun a ↦ homeomorphCircle_apply _ _
+  simp [Homeomorph.arrowCongr]
+  rw [h_t]
+  simp [torusEval_eq_sum, Finsupp.sum, Finsupp.linearCombination, mFourier, toCircle_zsmul]
+
 /-- A Laurent polynomial is determined by its values on the torus. -/
 lemma eq_of_torusEval_eq (h_eval : ∀ x : n → Circle, torusEval x P = torusEval x Q) : P = Q := by
   -- On the unit torus the monomials are the characters `mFourier`, which are orthonormal in `L²`,
   -- hence linearly independent.
   have h_indep : LinearIndependent ℂ (mFourier (d := n)) :=
     orthonormal_mFourier.linearIndependent.of_comp _
-  exact ext (h_indep (ContinuousMap.ext fun t ↦ by
-    simp only [linearCombination_mFourier_eq_torusEval, h_eval]))
+  refine ext (h_indep ((torusCircleHomeomorph.arrowCongr (.refl ℂ)).injective ?_))
+  simp only [linearCombination_mFourier_eq_torusEval]
+  exact ContinuousMap.ext h_eval
 
 /-- Weierstrass approximation on a torus: Laurent polynomials are uniformly dense in the
 continuous complex functions on (S¹)ⁿ. -/
@@ -260,20 +271,13 @@ lemma denseRange_torusEval :
     DenseRange fun P : ℂ[n → ℤ] ↦ ContinuousMap.mk fun x : n → Circle ↦ torusEval x P := by
   -- Transport the density of the span of the characters `mFourier` on `UnitAddTorus n` along
   -- the homeomorphism with `n → Circle`.
-  let φ : UnitAddTorus n ≃ₜ (n → Circle) := .piCongrRight fun _ ↦ homeomorphCircle (by simp)
-  let Φ : C(UnitAddTorus n, ℂ) ≃ₜ C(n → Circle, ℂ) := φ.arrowCongr (.refl ℂ)
+  let Φ := (torusCircleHomeomorph (n := n)).arrowCongr (.refl ℂ)
   -- The characters `mFourier` span a dense subspace.
   refine (Φ.isDenseEmbedding.dense_image.2 fun _ ↦ span_mFourier_closure_eq_top.ge ⟨⟩).mono ?_
   rintro _ ⟨f, hf, rfl⟩
   obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hf
   -- The combination of characters with coefficients `c` becomes the Laurent polynomial `⟨c⟩`.
-  refine ⟨⟨c⟩, ContinuousMap.ext fun x ↦ ?_⟩
-  obtain ⟨t, rfl⟩ := φ.surjective x
-  have h_apply (g : C(UnitAddTorus n, ℂ)) : Φ g (φ t) = g t := by simp [Φ, Homeomorph.arrowCongr]
-  have h_t : φ t = fun a ↦ (t a).toCircle :=
-    funext fun a ↦ homeomorphCircle_apply _ _
-  rw [h_apply, h_t]
-  exact (linearCombination_mFourier_eq_torusEval (⟨c⟩ : ℂ[n → ℤ]) t).symm
+  exact ⟨⟨c⟩, (linearCombination_mFourier_eq_torusEval (⟨c⟩ : ℂ[n → ℤ])).symm⟩
 
 /-- Permuting the coordinates of the point is the same as permuting the exponents of `P`. -/
 lemma torusEval_comp_perm (x : n → Circle) :

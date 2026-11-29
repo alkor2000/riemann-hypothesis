@@ -388,13 +388,21 @@ lemma Parameters.q₂_sq_le (P : Parameters) {s n : ℕ} {y W : ℝ} (hy : 2 ≤
   push_cast
   nlinarith only [mul_le_mul_of_nonneg_right hs h_prod, mul_le_mul_of_nonneg_right hy h_prod]
 
+/-- Increasing a positive real by at most a factor of two increases its logarithm by at most one. -/
+private lemma log_le_log_add_one_of_le_two_mul {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hab : a ≤ 2 * b) : log a ≤ log b + 1 := by
+  calc
+    log a ≤ log (2 * b) := log_le_log ha hab
+    _ = log 2 + log b := log_mul two_ne_zero hb.ne'
+    _ ≤ log b + 1 := by linarith [log_two_lt_d9]
+
 /-- For `0 ≤ W`, the logarithm of the integer `⌊exp W⌋` lies in `[W - 1, W]`. -/
 lemma log_floor_exp_mem_Icc {W : ℝ} (hW : 0 ≤ W) : log ⌊exp W⌋₊ ∈ Set.Icc (W - 1) W := by
   have h_one : (1 : ℝ) ≤ ⌊exp W⌋₊ := mod_cast Nat.floor_pos.2 (one_le_exp hW)
-  rw [Set.mem_Icc, le_log_iff_exp_le (by linarith), log_le_iff_le_exp (by linarith), exp_sub,
-    div_le_iff₀ (exp_pos 1)]
-  -- `exp W ≤ ⌊exp W⌋ e`, since `exp W < ⌊exp W⌋ + 1 ≤ 2 ⌊exp W⌋` and `2 ≤ e`
-  exact ⟨by nlinarith [Nat.lt_floor_add_one (exp W), add_one_le_exp 1], Nat.floor_le (exp_pos W).le⟩
+  have h_pos := zero_lt_one.trans_le h_one
+  have h_round : exp W ≤ 2 * ⌊exp W⌋₊ := by linarith [Nat.lt_floor_add_one (exp W)]
+  refine ⟨sub_le_iff_le_add.2 ?_, (log_le_iff_le_exp h_pos).2 (Nat.floor_le (exp_pos W).le)⟩
+  simpa using log_le_log_add_one_of_le_two_mul (exp_pos W) h_pos h_round
 
 /-- The least multiple of `q` that exceeds `exp U` has logarithm in `[U, U + 1]` if `q ≤ exp U`. -/
 lemma exists_isLeast_dvd_and_exp_lt {q : ℕ} {U : ℝ} (hq : 0 < q) (h_le : q ≤ exp U) :
@@ -407,8 +415,10 @@ lemma exists_isLeast_dvd_and_exp_lt {q : ℕ} {U : ℝ} (hq : 0 < q) (h_le : q �
   · rintro _ ⟨⟨c, rfl⟩, hc⟩
     exact Nat.mul_le_mul_left q ((h_lt_iff c).1 hc)
   · have h_floor : q * ⌊exp U / q⌋₊ ≤ exp U := (le_div_iff₀' hq').1 (Nat.floor_le (by positivity))
-    rw [log_le_iff_le_exp (by positivity), exp_add, Nat.cast_mul, Nat.cast_succ]
-    nlinarith [add_one_le_exp 1, exp_pos U]
+    have h_round : ((q * (⌊exp U / q⌋₊ + 1) : ℕ) : ℝ) ≤ 2 * exp U := by
+      rw [Nat.cast_mul, Nat.cast_succ, mul_add, mul_one]
+      linarith
+    simpa using log_le_log_add_one_of_le_two_mul (by positivity) (exp_pos U) h_round
 
 /-- `W ^ n exp W ≤ exp (W ^ 6)` if `1 ≤ W` and `n + 1 ≤ W`. -/
 lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hW : 1 ≤ W) (hn : n + 1 ≤ W) :
@@ -433,8 +443,8 @@ lemma exists_isLeast_dvd_log_log_mem_Icc {q n : ℕ} {W : ℝ} (hq : 0 < q) (hW 
     (mul_pos hq (Nat.floor_pos.2 (one_le_exp (by linarith)))) h_step_le
   have h_log_pow : log (W ^ 6) = 6 * log W := by simp
   refine ⟨b, hb, ⟨h_lower, h_upper⟩, h_log_pow.ge.trans (log_le_log (by linarith) h_lower), ?_⟩
-  rw [← h_log_pow, log_le_iff_le_exp (by linarith), exp_add, exp_log (by linarith)]
-  nlinarith [add_one_le_exp 1]
+  rw [← h_log_pow]
+  exact log_le_log_add_one_of_le_two_mul (by linarith) (by positivity) (by linarith)
 
 /-- Let `2 ≤ y`, `0 < n`, `10⁶ y ≤ W ≤ exp (y / 2) ≤ m`, `r ≤ 3 exp (5 y)`,
 `2 ^ s = m ^ 22 ≤ W ^ n`, `s ≤ 32 y`, `(5184 y) ^ n ≤ W` and `7776 y n 2 ^ n ≤ W`. At least

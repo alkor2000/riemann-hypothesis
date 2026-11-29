@@ -7,6 +7,7 @@ import New.Reduction.Data.Magnitudes
 import New.Reduction.MainInequality
 import New.Reduction.Zeros.Criterion
 import New.Reduction.Zeros.PrimeNumberTheorem
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.ZeroReflection -- shake: keep (`New.Main` uses it)
 
 /-!
@@ -277,8 +278,9 @@ theorem grh : DirichletLNonvanishingRightOfHalf := by
   have h_induced_nonvanishing : (χ.changeLevel (dvd_mul_left q 18480)).LFunction ρ ≠ 0 :=
     LFunction_ne_zero_of_primeRemainder_le (by omega) (by omega) hd₀_cop hβ
       h_criterion_bound _ hρ_ne hβρ
-  -- Inducing multiplies `L(s, χ)` by finitely many factors `1 - χ(p) p ^ (-s)`.
-  rw [LFunction_changeLevel _ χ h_pole] at h_induced_nonvanishing
-  exact left_ne_zero_of_mul h_induced_nonvanishing
+  -- Raising the level preserves zeros in the open right half-plane.
+  have h_re_pos : 0 < ρ.re := by linarith
+  exact (χ.LFunction_changeLevel_eq_zero_iff (dvd_mul_left q 18480) h_re_pos h_pole).not.mp
+    h_induced_nonvanishing
 
 end New

@@ -803,8 +803,8 @@ lemma mem_homogeneousBall_of_norm_le {t : ℝ} {u : (𝔰.middleGram (1 : ℂ)).
   -- Up to sign, ω and μ are blocks of the matrix of `u`; and `t ≤ t ^ 2`, as `1 ≤ ‖u‖ ≤ t`.
   have h_block {m : Type} [Fintype m] [DecidableEq m] {e : m → 𝔰.BesselIndex} (he : Injective e) :
       ‖-((inclMatrix ℂ e)ᴴ * (u : 𝔰.G₁).val.val * 𝔰.dualCols)‖ ≤ t := by
-    grw [norm_neg, l2_opNorm_mul, l2_opNorm_mul, l2_opNorm_conjTranspose, norm_inclMatrix_le_one he,
-      norm_inclMatrix_le_one (by simp [Injective]), one_mul, mul_one, hu]
+    rw [norm_neg, conjTranspose_inclMatrix_mul_mul_inclMatrix]
+    exact (Matrix.l2_opNorm_submatrix_le _ he (by simp [Injective])).trans hu
   exact ⟨h_block (by simp [Injective]), (h_block Sum.inl_injective).trans
     (le_self_pow₀ ((U.one_le_norm _).trans hu) two_ne_zero)⟩
 

@@ -462,22 +462,16 @@ lemma tripleKernel_ratEmbed_mul (φ : Gf E n → ℂ) {γ t : U V.J} (ht : Commu
   have hφ : Measurable φ.val := φ.property.1.continuous.measurable
   fun_prop [tripleKernel]
 
-/-- The trace property: for a rational point `γ`, composing with the rotation `V.tripleRotate γ` of
-triples does not change the integral for `V.tripleMeasure γ` of a measurable integrable function
-`f`, integrable also after the rotation, that is left invariant in `x` under the rational
-centraliser of `γ`. Here `V.tripleMeasure γ` lives on triples `(x, y, u)` in `G × G_∞ × G_∞`, with
-`x` taken modulo that centraliser, and `V.tripleRotate γ` sends the points `x, x y, x y u` to
-`x y, x y u, x ((x⁻¹ γ x)_∞, 1)`. -/
-lemma integral_comp_tripleRotate {γ : U V.J} {f : G E s × GInf E s × GInf E s → ℂ}
-    (hf_meas : Measurable f) (hf : Integrable f (V.tripleMeasure γ))
-    (hf_rotate : Integrable (fun p : G E s × GInf E s × GInf E s ↦ f (V.tripleRotate γ p))
-      (V.tripleMeasure γ))
+/-- The rotation of triples preserves the distribution of a measurable function invariant under
+the rational centraliser in the first coordinate. -/
+lemma identDistrib_tripleRotate {γ : U V.J} {Z : Type*} [MeasurableSpace Z]
+    {f : G E s × GInf E s × GInf E s → Z} (hf : Measurable f)
     (hf_inv : ∀ t : U V.J, Commute γ t → ∀ (x : G E s) (q : GInf E s × GInf E s),
       f (V.ratEmbed t * x, q) = f (x, q)) :
-    ∫ p : G E s × GInf E s × GInf E s, f (V.tripleRotate γ p) ∂V.tripleMeasure γ =
-      ∫ p : G E s × GInf E s × GInf E s, f p ∂V.tripleMeasure γ := by
-  -- The rotation translates `x` by `y` and then, at the translated point `x'`, applies to `(y, u)`
-  -- a substitution `T x'` that preserves Haar measure.
+    ProbabilityTheory.IdentDistrib (fun p ↦ f (V.tripleRotate γ p)) f
+      (V.tripleMeasure γ) (V.tripleMeasure γ) := by
+  -- First translate the adelic coordinate by the first real coordinate, then exchange the real
+  -- coordinates by a Haar-preserving substitution at the translated adelic point.
   let ν : Measure (G E s) := ((centralizer {γ}).map V.ratEmbed).quotMeasure
   let μ : Measure (GInf E s × GInf E s) := volume.prod volume
   let T (x : G E s) (q : GInf E s × GInf E s) : GInf E s × GInf E s :=
@@ -492,15 +486,26 @@ lemma integral_comp_tripleRotate {γ : U V.J} {f : G E s × GInf E s × GInf E s
     obtain ⟨_, τ, hτ, rfl⟩ := t
     simp only [T, Subgroup.smul_def, smul_eq_mul, V.conj_ratEmbed_mul (hτ γ rfl),
       hf_inv τ (hτ γ rfl)]
-  calc ∫ p, f (V.tripleRotate γ p) ∂V.tripleMeasure γ
-      = ∫ q, ∫ x, f (x * (q.1, 1), T (x * (q.1, 1)) q) ∂ν ∂μ := by
-        simpa only [h_rotate] using integral_prod_symm _ hf_rotate
-    _ = ∫ q, ∫ x, f (x, T x q) ∂ν ∂μ := by
-        congr with q
-        exact (identDistrib_orbitMeasure_mul_right (F := fun x ↦ f (x, T x q)) (q.1, 1)
-          (h_fix q) (by fun_prop)).integral_eq
-    _ = ∫ x, ∫ q, f (x, q) ∂μ ∂ν := integral_integral_skew_product hT hf (by fun_prop)
-    _ = ∫ p, f p ∂V.tripleMeasure γ := (integral_prod _ hf).symm
+  let twist (p : G E s × GInf E s × GInf E s) := (p.1, T p.1 p.2)
+  have h_twist : MeasurePreserving twist (ν.prod μ) (ν.prod μ) :=
+    (MeasurePreserving.id ν).skew_product (by fun_prop) (.of_forall hT)
+  have h_meas : Measurable (fun p ↦ f (V.tripleRotate γ p)) := by fun_prop [tripleRotate]
+  have h_meas_twist : Measurable (f ∘ twist) := hf.comp h_twist.measurable
+  refine ⟨h_meas.aemeasurable, hf.aemeasurable, ?_⟩
+  change (ν.prod μ).map (fun p ↦ f (V.tripleRotate γ p)) = (ν.prod μ).map f
+  calc
+    _ = (ν.prod μ).map (f ∘ twist) := by
+      ext S hS
+      rw [map_apply h_meas hS, map_apply h_meas_twist hS,
+        Measure.prod_apply_symm (h_meas hS), Measure.prod_apply_symm (h_meas_twist hS)]
+      refine lintegral_congr fun q ↦ ?_
+      have h_right := identDistrib_orbitMeasure_mul_right (ν := Measure.count) (μ := volume)
+        (F := fun x ↦ f (x, T x q)) (q.1, 1) (h_fix q) (by fun_prop)
+      have h_sections := congrArg (fun ρ : Measure Z ↦ ρ S) h_right.map_eq
+      rw [map_apply_of_aemeasurable h_right.aemeasurable_fst hS,
+        map_apply_of_aemeasurable h_right.aemeasurable_snd hS] at h_sections
+      simpa only [Set.preimage_preimage, Function.comp_def, twist, h_rotate] using h_sections
+    _ = _ := by rw [← Measure.map_map hf h_twist.measurable, h_twist.map_eq]
 
 /-- Let `e` be a cusp kernel of order `B ≥ 13 (card n)^3`, `φ` a test function on `G_f`, and `γ` a
 rational point of `U V.J` with irreducible characteristic polynomial. Let `a` be a measurable weight

@@ -97,27 +97,20 @@ variable {s : n → ℤˣ} (V : Space E n s) {B : ℕ} {k e : GInf E s → ℂ}
 
 /-! ### The Selberg principle -/
 
-/-- The trace property for the triple kernel of `e ⊗ φ` at the rational point `γ`. Let `a` be a
-weight on triples that is invariant under left translation by the rational centraliser of `γ`, and
-let `b` be `a` composed with the rotation of triples. Then the kernel has the same integral against
-`a` and against `b`, if both converge. -/
-lemma integral_mul_tripleKernel_tripleRotate (φ : TestFunction (Gf E n)) (he : Measurable e)
+/-- The triple kernel with a centraliser-invariant weight has the same distribution as the triple
+kernel with the rotated weight. -/
+lemma identDistrib_mul_tripleKernel_tripleRotate (φ : TestFunction (Gf E n)) (he : Measurable e)
     {γ : U V.J} {a b : G E s × GInf E s × GInf E s → ℝ} (ha_meas : Measurable a)
-    (ha : Integrable (fun p : G E s × GInf E s × GInf E s ↦ a p * V.tripleKernel e φ γ p)
-      (V.tripleMeasure γ))
-    (hb : Integrable (fun p : G E s × GInf E s × GInf E s ↦ b p * V.tripleKernel e φ γ p)
-      (V.tripleMeasure γ))
     (hab : ∀ p : G E s × GInf E s × GInf E s, a (V.tripleRotate γ p) = b p)
     (ha_inv : ∀ t : U V.J, Commute γ t → ∀ (x : G E s) (q : GInf E s × GInf E s),
       a (V.ratEmbed t * x, q) = a (x, q)) :
-    ∫ p : G E s × GInf E s × GInf E s, b p * V.tripleKernel e φ γ p ∂V.tripleMeasure γ =
-      ∫ p : G E s × GInf E s × GInf E s, a p * V.tripleKernel e φ γ p ∂V.tripleMeasure γ := by
+    ProbabilityTheory.IdentDistrib (fun p ↦ b p * V.tripleKernel e φ γ p)
+      (fun p ↦ a p * V.tripleKernel e φ γ p) (V.tripleMeasure γ) (V.tripleMeasure γ) := by
   let f (p : G E s × GInf E s × GInf E s) : ℂ := a p * V.tripleKernel e φ γ p
   have h_comp (p : G E s × GInf E s × GInf E s) :
       f (V.tripleRotate γ p) = b p * V.tripleKernel e φ γ p := by
     simp only [f, hab, V.tripleKernel_tripleRotate]
-  simpa only [h_comp] using V.integral_comp_tripleRotate (f := f) (by fun_prop) ha
-    (by simpa only [h_comp] using hb)
+  simpa only [h_comp] using V.identDistrib_tripleRotate (γ := γ) (f := f) (by fun_prop)
     fun t ht x q ↦ by simp only [f, ha_inv t ht, V.tripleKernel_ratEmbed_mul φ ht]
 
 /-- Let `V` be a hermitian space with a frame, and let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`:
@@ -154,12 +147,22 @@ lemma mul_orbitalIntegral_eq_zero [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
   have h₁ : Integrable (fun p ↦ a₁ p * P p) m :=
     V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
       (h_lip x.1 y).trans (le_mul_of_one_le_right (by positivity) (one_le u))
-  have h₂ : Integrable (fun p ↦ a₂ p * P p) m :=
-    V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
-      (h_lip (x.1 * y) u).trans (le_mul_of_one_le_left (by positivity) (one_le y))
+  -- Rotation sends `a₁` to `a₂` and `a₂` to `a₃`, so the three weighted kernels are
+  -- identically distributed. In particular the latter two are integrable.
+  have h_incr {t : U V.J} (ht : Commute γ t) (a b : GInf E s) :
+      H ((V.ratEmbed t).1 * a) - H ((V.ratEmbed t).1 * b) = H a - H b := by
+    obtain ⟨r, hr⟩ := h_cent t ht
+    simp [hr]
+  have h₂₁ : ProbabilityTheory.IdentDistrib (fun p ↦ a₂ p * P p) (fun p ↦ a₁ p * P p) m m :=
+    V.identDistrib_mul_tripleKernel_tripleRotate φ h_meas (by fun_prop) (fun p ↦ rfl)
+      fun t ht x q ↦ by simp only [a₁, Prod.fst_mul, mul_assoc, h_incr ht]
+  have h₃₂ : ProbabilityTheory.IdentDistrib (fun p ↦ a₃ p * P p) (fun p ↦ a₂ p * P p) m m :=
+    V.identDistrib_mul_tripleKernel_tripleRotate φ h_meas (by fun_prop)
+      (fun p ↦ by simp [a₂, a₃, tripleRotate, mul_assoc, h_shift])
+      fun t ht x q ↦ by simp only [a₂, Prod.fst_mul, mul_assoc, h_incr ht]
+  have h₂ := h₂₁.integrable_iff.2 h₁
+  have h₃ := h₃₂.integrable_iff.2 h₂
   have h₁₂ : Integrable (fun p ↦ a₁ p * P p + a₂ p * P p) m := h₁.add h₂
-  have h₃ : Integrable (fun p ↦ a₃ p * P p) m :=
-    ((h₀.const_mul ℓ).sub h₁₂).congr (.of_forall fun p ↦ sub_eq_of_eq_add' (h_sum p))
   -- As `e ⋆ e = e`, the integral of `P` is `I_γ`, and that of `(a₁ + a₂) P` is that of `a₁ P`.
   have h_orb : ∫ p, P p ∂m = V.orbitalIntegral e φ γ := by
     rw [V.integral_tripleMeasure h₀ (.id _)]
@@ -172,22 +175,11 @@ lemma mul_orbitalIntegral_eq_zero [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     rw [← add_eq_left (a := ∫ p, a₁ p * P p ∂m), ← integral_add h₁ h₂]
     simp only [h_add] at h₁₂ ⊢
     exact V.integral_mul_tripleKernel_mul φ he (b := fun x y ↦ H (x.1 * y) - H x.1) h₁₂ h₁
-  -- The rotation carries `a₁` to `a₂` and `a₂` to `a₃`, so the three integrals agree.
-  have h_incr {t : U V.J} (ht : Commute γ t) (a b : GInf E s) :
-      H ((V.ratEmbed t).1 * a) - H ((V.ratEmbed t).1 * b) = H a - H b := by
-    obtain ⟨r, hr⟩ := h_cent t ht
-    simp [hr]
-  have h₂₁ : ∫ p, a₂ p * P p ∂m = ∫ p, a₁ p * P p ∂m :=
-    V.integral_mul_tripleKernel_tripleRotate φ h_meas (by fun_prop) h₁ h₂ (fun p ↦ rfl)
-      fun t ht x q ↦ by simp only [a₁, Prod.fst_mul, mul_assoc, h_incr ht]
-  have h₃₂ : ∫ p, a₃ p * P p ∂m = ∫ p, a₂ p * P p ∂m :=
-    V.integral_mul_tripleKernel_tripleRotate φ h_meas (by fun_prop) h₂ h₃
-      (fun p ↦ by simp [a₂, a₃, tripleRotate, mul_assoc, h_shift])
-      fun t ht x q ↦ by simp only [a₂, Prod.fst_mul, mul_assoc, h_incr ht]
   calc ℓ * V.orbitalIntegral e φ γ
       = ∫ p, a₁ p * P p + a₂ p * P p + a₃ p * P p ∂m := by
         simp only [← h_orb, ← integral_const_mul, h_sum]
-    _ = 0 := by rw [integral_add h₁₂ h₃, integral_add h₁ h₂, h₃₂, ← h₂₁, h_zero, add_zero, add_zero]
+    _ = 0 := by rw [integral_add h₁₂ h₃, integral_add h₁ h₂, h₃₂.integral_eq, ← h₂₁.integral_eq,
+      h_zero, add_zero, add_zero]
 
 /-- The Selberg principle: let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`. If the characteristic
 polynomial of the rational point `γ` is irreducible and its `i`-th complex root (`numberedRoots`)

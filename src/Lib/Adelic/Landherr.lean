@@ -235,7 +235,7 @@ private lemma exists_finAdele_norm_eq_norm_one_add_mul (x : 𝔸f E) :
   · -- The second bracket minus `x` times the first is `d`.
     linear_combination (-1 : 𝔸f E) * hz + z * hd
   · -- Both brackets have norm `x x̄ (1 - e) (1 - ē) + e ē`, because `e` and `ē` are idempotent.
-    have he_star : star e * star e = star e := by rw [← star_mul, he]
+    have he_star : star e * star e = star e := IsIdempotentElem.star he
     simp only [star_mul', star_sub, star_add, star_one, star_star]
     linear_combination star z * z * (x + star x) * (he_star + he)
 

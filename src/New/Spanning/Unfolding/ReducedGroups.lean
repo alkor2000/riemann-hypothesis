@@ -133,7 +133,7 @@ lemma conjTranspose_one_add_smul_sub_one_mul_mul_eq {J u u' : Matrix n n R} {e :
     (he : e * e = e) (he_star : e * star e = 0) (h_adj : uᴴ * J * u' = J) :
     (1 + e • (u - 1) + star e • (u' - 1))ᴴ * J * (1 + e • (u - 1) + star e • (u' - 1)) = J := by
   have h_adj' : u'ᴴ * J * u = J := by simpa [hJ, mul_assoc] using congrArg conjTranspose h_adj
-  have he' : star e * star e = star e := by rw [← star_mul, he]
+  have he' : star e * star e = star e := IsIdempotentElem.star he
   -- Expand; the terms with the factor `e ē` vanish.
   calc _ = J + e • (u'ᴴ * J * u - J) + star e • (uᴴ * J * u' - J) := by
         simp only [conjTranspose_add, conjTranspose_smul, conjTranspose_sub, conjTranspose_one,

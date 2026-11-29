@@ -462,8 +462,11 @@ lemma tripleKernel_ratEmbed_mul (φ : Gf E n → ℂ) {γ t : U V.J} (ht : Commu
   have hφ : Measurable φ.val := φ.property.1.continuous.measurable
   fun_prop [tripleKernel]
 
-/-- The rotation of triples preserves the distribution of a measurable function invariant under
-the rational centraliser in the first coordinate. -/
+/-- The trace property for a rational point `γ` states that `V.tripleRotate γ` preserves the
+distribution of a measurable function invariant under left translation by the rational
+centraliser of `γ` in the first coordinate. The measure `V.tripleMeasure γ` is on triples
+`(x, y, u)` in `G × G_∞ × G_∞`, with `x` taken modulo that centraliser. The rotation sends the
+points `x, x y, x y u` to `x y, x y u, x ((x⁻¹ γ x)_∞, 1)`. -/
 lemma identDistrib_tripleRotate {γ : U V.J} {Z : Type*} [MeasurableSpace Z]
     {f : G E s × GInf E s × GInf E s → Z} (hf : Measurable f)
     (hf_inv : ∀ t : U V.J, Commute γ t → ∀ (x : G E s) (q : GInf E s × GInf E s),

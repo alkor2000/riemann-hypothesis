@@ -294,7 +294,7 @@ lemma hasSum_adelicTent_mul_range
     exact ⟨⟨_, .mk0 y hy_ne_zero, rfl⟩, rfl⟩
   -- Only finitely many points of the discrete `j.range` lie in the compact support of `f`.
   have h_fin_supp : Function.HasFiniteSupport fun y : j.range ↦ f y := by
-    let : DiscreteTopology j.range := h_disc
+    have : DiscreteTopology j.range := h_disc
     exact (j.range.finite_preimage_coe_of_isCompact
         (hasCompactSupport_adelicTent_mul ρ d (b * γ))).subset (preimage_mono (subset_tsupport f))
   rw [(summable_of_hasFiniteSupport h_fin_supp).hasSum_iff]

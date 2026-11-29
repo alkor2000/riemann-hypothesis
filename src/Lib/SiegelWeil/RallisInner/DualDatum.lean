@@ -136,8 +136,9 @@ lemma star_frame_dotProduct {R : Type*} [CommRing R] [StarRing R] (u : n ↪ m)
     (M : Matrix m n R) :
     star (matrixToVec (of fun r k ↦ if r = u k then (1 : R) else 0)) ⬝ᵥ matrixToVec M =
       ∑ k, M (u k) k := by
-  rw [dotProduct, Fintype.sum_prod_type, Finset.sum_comm]
-  simp [matrixToVec, apply_ite star]
+  -- The frame is an inclusion matrix, whose adjoint selects rows before taking the trace.
+  exact (star_matrixToVec_dotProduct_matrixToVec (inclMatrix R u) M).trans
+    (congrArg Matrix.trace (conjTranspose_inclMatrix_mul u M))
 
 omit [WeilData E] in
 /-- The points of `G_f` whose inverse has integral entries at every place of `A` and its conjugate

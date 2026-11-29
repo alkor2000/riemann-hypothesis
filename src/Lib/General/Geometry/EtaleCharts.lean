@@ -536,6 +536,14 @@ lemma map_aeval_of_forall_eq {x : Fin d → R} {b : Fin d → A} (φ : R ⟶ A)
   rw [← funext hφ]
   exact comp_aeval_apply _ φ.hom p
 
+/-- A map preserving the chosen coordinates is a map over the polynomial ring with those
+coordinates as the images of the variables. -/
+private abbrev algHomOverCoordinates {x : Fin d → R} {b : Fin d → A} (φ : R ⟶ A)
+    (hφ : ∀ i, φ (x i) = b i) :=
+  letI := (polyEval x).toAlgebra
+  letI := (polyEval b).toAlgebra
+  (⟨φ.hom, map_aeval_of_forall_eq φ hφ⟩ : R →ₐ[MvPolynomial (Fin d) k] A)
+
 variable {x} [IsNoetherianRing k]
 
 omit [IsNoetherianRing k] in
@@ -549,14 +557,14 @@ lemma existsUnique_lift_of_etale_polyEval (h_et : (polyEval x).Etale) {π : B �
   -- View `R`, `B`, `A` as algebras over the polynomial ring through `x`, `b`, `ζ ∘ x`. Then `ζ`
   -- and `π` are algebra maps, and so is a map `t : R ⟶ B` exactly when it sends `x` to `b`.
   algebraize [polyEval x, polyEval b, polyEval (ζ ∘ x)]
-  let ζ' : R →ₐ[MvPolynomial (Fin d) k] A := ⟨ζ.hom, map_aeval_of_forall_eq ζ fun i ↦ rfl⟩
-  let π' : B →ₐ[MvPolynomial (Fin d) k] A := ⟨π.hom, map_aeval_of_forall_eq π hb⟩
+  let ζ' : R →ₐ[MvPolynomial (Fin d) k] A := algHomOverCoordinates ζ (fun i ↦ rfl)
+  let π' : B →ₐ[MvPolynomial (Fin d) k] A := algHomOverCoordinates π hb
   have : FormallyEtale (MvPolynomial (Fin d) k) R := h_et.formallyEtale
   obtain ⟨s, hs, h_unique⟩ := existsUnique_algHom_lift ζ' π' h_surj ⟨2, h_sq⟩
   refine ⟨ofHom (s.restrictScalars k), ⟨hom_ext (ext fun r ↦ AlgHom.congr_fun hs r), fun i ↦ ?_⟩,
     fun t ⟨ht, htb⟩ ↦ ?_⟩
   · simpa [RingHom.algebraMap_toAlgebra] using! s.commutes (X i)
-  · let t' : R →ₐ[MvPolynomial (Fin d) k] B := ⟨t.hom, map_aeval_of_forall_eq t htb⟩
+  · let t' : R →ₐ[MvPolynomial (Fin d) k] B := algHomOverCoordinates t htb
     have h_eq : t' = s := h_unique t' (AlgHom.ext fun r ↦ ConcreteCategory.congr_hom ht r)
     exact hom_ext (ext fun r ↦ DFunLike.congr_fun h_eq r)
 
@@ -895,9 +903,9 @@ lemma EtaleChart.exists_eq_iff_coordinate_eq (a : EtaleChart d X) :
     -- `a.coordRing ⊗[P] a.coordRing`; it turns the property of `elem` into `q s * ∑ = p s * ∑`.
     let : Algebra (MvPolynomial (Fin d) k) C := (polyEval (p ∘ a.coordinate)).toAlgebra
     let p' : a.coordRing →ₐ[MvPolynomial (Fin d) k] C :=
-      ⟨p.hom, map_aeval_of_forall_eq p fun i ↦ rfl⟩
+      algHomOverCoordinates p (fun i ↦ rfl)
     let q' : a.coordRing →ₐ[MvPolynomial (Fin d) k] C :=
-      ⟨q.hom, map_aeval_of_forall_eq q fun i ↦ (h_eq i).symm⟩
+      algHomOverCoordinates q (fun i ↦ (h_eq i).symm)
     have h_elem : productMap p' q' (elem (MvPolynomial (Fin d) k) a.coordRing) =
         ∑ j ∈ T, p j.1 * q j.2 := by
       simp [hT]

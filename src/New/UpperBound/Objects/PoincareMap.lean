@@ -223,7 +223,7 @@ theorem integral_mul_poincareAt (g : GInf D.E (D.signsY 0))
     Space.Form.hasLevel_levelTrace D.chosenLevel hz_level
   let y : D.principalForms (D.spaceY 0) :=
     ⟨conjForm (star_star _).symm (z.levelTrace J D.chosenLevel),
-      Space.mem_levelSpace_formRep_iff.2 fun k hk x ↦ congrArg star (h_trace k hk x)⟩
+      (conjForm_mem_levelSpace_iff _).2 (Space.mem_levelSpace_formRep_iff.2 h_trace)⟩
   have hy (x : New.G D.E (D.signsY 0)) : conj (y.val x) = z.levelTrace J D.chosenLevel x :=
     Complex.conj_conj _
   have h_level : HasLevel (D.poincareAt g t φ).val D.chosenLevel :=

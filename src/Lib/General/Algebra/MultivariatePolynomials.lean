@@ -17,6 +17,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Henselian.Section
+import TauCeti.RingTheory.MvPolynomial.FirstJet
 public import Lib.Cohomology.Etale.Basic
 
 /-!
@@ -118,11 +119,12 @@ lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
     (hΓ : ∀ γ ∈ Γ, γ.degree < d) (y : S × Γ → K) :
     ∃ p : MvPolynomial ι K, ∀ (t : S) (γ : Γ), (aeval (X + C ∘ z t) p).coeff γ = y (t, γ) := by
   classical
-  have h_ideal_inj : Function.Injective fun w : ι → K ↦ vanishingIdeal K {w} := fun w w' h_eq ↦ by
-    funext u
-    simpa [sub_eq_zero] using h_eq.ge (show X u - C (w' u) ∈ vanishingIdeal K {w'} by simp)
+  have h_ideal (w : ι → K) : vanishingIdeal K {w} = RingHom.ker (eval w) := by
+    ext p
+    exact mem_vanishingIdeal_singleton_iff w p
   have h_coprime : Pairwise (Function.onFun IsCoprime fun t : S ↦ vanishingIdeal K {z t} ^ d) :=
-    fun t t' h_ne ↦ .pow (isCoprime_of_isMaximal ((h_ideal_inj.comp hz_inj).ne h_ne))
+    fun t t' h_ne ↦ .pow (by
+      simpa only [h_ideal] using TauCeti.isCoprime_ker_eval (hz_inj.ne h_ne))
   -- The polynomial `q t` has the prescribed jet at `z t`.
   let q (t : S) : MvPolynomial ι K := aeval (X + C ∘ (-z t)) (∑ γ : Γ, monomial γ (y (t, γ)))
   obtain ⟨p, hp⟩ := exists_forall_sub_mem_ideal h_coprime q

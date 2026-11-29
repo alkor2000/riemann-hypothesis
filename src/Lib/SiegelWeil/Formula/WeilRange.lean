@@ -335,8 +335,8 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- `K⁻¹ * K`, and on rational hermitian matrices in a scaled compact set.
   obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
   obtain ⟨F, hF⟩ : ∃ F : ℕ, (S.ratEmbed ⁻¹' (K⁻¹ * K)).encard = F :=
-    (tendsto_cofinite_cocompact_iff.1 (tendsto_coe_cofinite_of_isDiscrete S.ratEmbed_injective
-      ⟨S.discreteTopology_Gamma⟩) _ (hK.inv.mul hK)).exists_encard_eq_coe
+    (S.ratEmbed.finite_preimage_of_discreteTopology_range S.ratEmbed_injective
+      S.discreteTopology_Gamma (hK.inv.mul hK)).exists_encard_eq_coe
   obtain ⟨C, hC, herm_le⟩ := encard_hermitian_le <|
     ((isCompact_closedBall_prod_integral (E := E)).matrix.prod (hN.prod hΩ)).image_of_continuous
     fun (a, u, v, _) ↦ a * (u + uᴴ) * aᴴ - (v + vᴴ)

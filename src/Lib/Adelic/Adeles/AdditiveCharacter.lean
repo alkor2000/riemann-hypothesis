@@ -440,6 +440,17 @@ lemma exists_hasFundDomain_toAdele :
   let ⟨e, he, h_emb⟩ := exists_mixedEquiv (E := E)
   exact exists_hasFundDomain (RingHom.pi Φ : E →+* (InfinitePlace E → ℂ)) e he h_emb
 
+/-- An injective homomorphism with discrete range has finite preimage of every compact set. -/
+@[to_additive
+  /-- An injective additive homomorphism with discrete range has finite preimage of every
+  compact set. -/]
+lemma _root_.MonoidHom.finite_preimage_of_discreteTopology_range {B I : Type*} [Group B]
+    [Group I] [TopologicalSpace B] [IsTopologicalGroup B] (f : I →* B) {C : Set B}
+    (hf_inj : Function.Injective f) (h_disc : DiscreteTopology f.range) (hC : IsCompact C) :
+    (f ⁻¹' C).Finite := by
+  -- `f` tends to infinity along the cofinite filter.
+  exact tendsto_cofinite_cocompact_iff.mp (f.tendsto_coe_cofinite_of_isDiscrete hf_inj ⟨h_disc⟩) C hC
+
 /-- For totally complex `E` the rational points `New.ratAdeles E` form a lattice of covolume one in
 the adeles of `E`: a discrete subgroup whose compact quotient has measure one. -/
 instance isCovolOneLattice_ratAdeles : IsCovolOneLattice (ratAdeles E) := by
@@ -464,9 +475,8 @@ only finitely many points into a given compact set. -/
 lemma finite_preimage_of_discreteTopology_range {B I : Type*} [AddCommGroup B] [AddCommGroup I]
     [TopologicalSpace B] [IsTopologicalAddGroup B] {f : I →+ B} {C : Set B}
     (hf_inj : Function.Injective f) (h_disc : DiscreteTopology f.range) (hC : IsCompact C) :
-    (f ⁻¹' C).Finite := by
-  -- `f` tends to infinity along the cofinite filter
-  simpa using f.tendsto_coe_cofinite_of_isDiscrete hf_inj ⟨h_disc⟩ hC.compl_mem_cocompact
+    (f ⁻¹' C).Finite :=
+  f.finite_preimage_of_discreteTopology_range hf_inj h_disc hC
 
 omit [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
     [T2Space B] in

@@ -89,14 +89,18 @@ private lemma sum_smallNonsplitPrimes_union_level {A : Type*} [AddCommMonoid A] 
 weight `b = D.b`, which is `exp D.logB`. It bounds the loss from rounding the exponents `g_l` down
 to integers. -/
 lemma sum_log_smallNonsplitPrimes_union_le : ∑ l ∈ D.smallNonsplitPrimes ∪ {D.N}, log l ≤ D.b := by
-  have h_term : ∀ l ∈ D.smallNonsplitPrimes, log l ≤ D.x₁ := by
-    intro l hl
-    have h_lt : l < ⌈D.x₁⌉₊ := mem_range.1 (mem_of_mem_filter l hl)
-    exact (log_le_self l.cast_nonneg).trans (Nat.lt_ceil.1 h_lt).le
-  have h_card : #D.smallNonsplitPrimes ≤ ⌈D.x₁⌉₊ := (card_filter_le _ _).trans_eq (card_range _)
+  have h_primes : D.smallNonsplitPrimes ⊆ Nat.primesLE ⌊D.x₁⌋₊ := by
+    intro p hp
+    obtain ⟨hp_range, hp_prime, -⟩ := mem_filter.1 hp
+    have hp_lt : (p : ℝ) < D.x₁ := Nat.lt_ceil.1 (mem_range.1 hp_range)
+    exact Nat.mem_primesLE.2 ⟨Nat.le_floor hp_lt.le, hp_prime⟩
+  have h_theta : ∑ l ∈ D.smallNonsplitPrimes, log l ≤ Chebyshev.theta D.x₁ := by
+    rw [Chebyshev.theta_eq_sum_primesLE]
+    exact sum_le_sum_of_subset_of_nonneg h_primes fun l _ _ ↦ log_natCast_nonneg l
   calc ∑ l ∈ D.smallNonsplitPrimes ∪ {D.N}, log l
       = ∑ l ∈ D.smallNonsplitPrimes, log l + log D.N := D.sum_smallNonsplitPrimes_union_level _
-    _ ≤ ⌈D.x₁⌉₊ * D.x₁ + log D.N := by grw [sum_le_card_nsmul _ _ _ h_term, nsmul_eq_mul, h_card]
+    _ ≤ log 4 * D.x₁ + log D.N :=
+      add_le_add (h_theta.trans (Chebyshev.theta_le_log4_mul_x (exp_nonneg _))) le_rfl
     _ ≤ D.b := D.le_of_hasLogBound
 
 /-- The number `c_B = D.invGainFactor` satisfies `log c_B ≤ -∑ gain_l log l + f a log³ b + b`, the

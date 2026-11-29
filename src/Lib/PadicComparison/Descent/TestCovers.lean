@@ -512,12 +512,19 @@ lemma HasFlatBaseChange.isClosedClass : IsClosedClass (D := C) HasFlatBaseChange
   simp_all [IsClosedClass, HasFlatBaseChange, AllBijective, devissage.isClosedClass.1,
     devissage.isClosedClass.2]
 
+/-- Two tuples of algebra maps agree after base change exactly where the ideal of their
+coordinate differences is killed. -/
+private lemma exists_ideal_forall_comp_eq {J : Type} {B R : CommAlg A} (x y : J → (B ⟶ R)) :
+    ∃ I : Ideal R, ∀ (S : CommAlg A) (φ : R ⟶ S),
+      (∀ j, x j ≫ φ = y j ≫ φ) ↔ I ≤ RingHom.ker φ.hom := by
+  refine ⟨⨆ (j) (a), span {(x j).hom a - (y j).hom a}, fun S φ ↦ ?_⟩
+  simp [ConcreteCategory.hom_ext_iff, sub_eq_zero]
+
 /-- The functor of points of an A-algebra B in the algebras ι(c) is affinely covered. -/
 lemma isAffinelyCovered_reprBy (B : CommAlg A) : IsAffinelyCovered ι (reprBy B) := by
   refine ⟨⟨fun R x y ↦ ?_⟩, B, ⟨𝟙 B⟩, by tauto⟩
-  -- a map equalises two points `x y : B ⟶ R` if and only if it kills all differences `x a - y a`
-  refine ⟨⨆ a, span {x.down.hom a - y.down.hom a}, fun _ _ ↦ ULift.up_inj.trans ?_⟩
-  simp [ConcreteCategory.hom_ext_iff, sub_eq_zero]
+  obtain ⟨I, hI⟩ := exists_ideal_forall_comp_eq (fun _ : Unit ↦ x.down) (fun _ ↦ y.down)
+  exact ⟨I, fun S φ ↦ ULift.up_inj.trans (by simpa using hI S φ)⟩
 
 variable [ι.Full] [ι.Faithful] [HasCoveringPoints ι] {Y : CommAlg A ⥤ Type 1}
 
@@ -535,9 +542,9 @@ lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor
     (η : B ⟶ T) (y : X.obj B) (m : ℕ) :
     IsAffinelyCovered ι (cech (reprMap η ≫ pointMap y) m) := by
   constructor
-  · -- two tuples agree exactly where the differences of their coordinates vanish
-    refine ⟨fun _ x x' ↦ ⟨⨆ (i) (a), span {(x.val i).down.hom a - (x'.val i).down.hom a}, ?_⟩⟩
-    simp +instances [cech, funext_iff, reprFunctor, ConcreteCategory.hom_ext_iff, sub_eq_zero]
+  · refine ⟨fun R x x' ↦ ?_⟩
+    simpa +instances [cech, funext_iff, reprFunctor] using
+      (exists_ideal_forall_comp_eq (fun i ↦ (x.val i).down) (fun i ↦ (x'.val i).down))
   -- On the tensor power of `T`, with coprojections `e i`, the images of `y` along `e i` and `e j`
   -- become equal exactly when an ideal `J i j` is killed, because `X` is separated.
   let e : Fin (m + 1) → (T ⟶ ∐ fun _ ↦ T) := Sigma.ι fun _ ↦ T

@@ -6,6 +6,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.NumberTheory.LSeries.SumCoeff
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Lipschitz
 public import Lib.Analytic.EntireLFunction
 
 /-!
@@ -245,18 +246,19 @@ lemma primeRemainder_eq_sum_posPart {A : ℕ} {z : ℝ} (hz_pos : 0 < z) (hz_le 
     primeRemainder d q z = ∑ n ∈ Icc 1 A,
       lambdaKResidueClass d q n * (1 / n - 1 / z)⁺ - z.log / φ q -
       re (logDerivMean d q 1) := by
+  -- Extend the cutoff to a real number at least `z` with the same floor `A`.
+  let Y : ℝ := max z A
+  have hzY : z ≤ Y := le_max_left _ _
+  have h_floor : ⌊Y⌋₊ = A := by
+    change ⌊max z (A : ℝ)⌋₊ = A
+    rw [Nat.floor_mono.map_max, Nat.floor_natCast, max_eq_right hz_le]
+  have h_riesz := TauCeti.mul_rieszSum_div_eq_sum_max
+    (fun n ↦ (lambdaKResidueClass d q n : ℂ)) (a := 1) (w := Y⁻¹) (w' := z⁻¹)
+    (inv_pos.2 (hz_pos.trans_le hzY)) (inv_anti₀ hz_pos hzY)
+  simp only [one_div, inv_inv, h_floor, ← posPart_def] at h_riesz
   apply Complex.ofReal_injective
-  rw [primeRemainder_eq_normalized_rieszSum hz_pos, TauCeti.rieszSum_eq_sum_max_of_floor_le _ hz_le]
-  simp only [ofReal_sub, ofReal_div, ofReal_sum, ofReal_mul, ofReal_natCast]
-  rw [div_eq_inv_mul (Real.log z : ℂ), sub_left_inj, sub_left_inj, sum_div]
-  apply sum_congr rfl
-  intro n _
-  have ramp : max (z / (n : ℝ) - 1) 0 = z * (1 / n - 1 / z)⁺ := by
-    rw [posPart_def, mul_max_of_nonneg _ _ hz_pos.le, mul_zero]
-    congr 1
-    field
-  rw [ramp, Complex.ofReal_mul]
-  field_simp [Complex.ofReal_ne_zero.2 hz_pos.ne']
+  rw [primeRemainder_eq_normalized_rieszSum hz_pos, div_eq_inv_mul, ← ofReal_inv, h_riesz]
+  simp [div_eq_inv_mul]
 
 /-- In the remainder `primeRemainder d q z = ∑_{1 ≤ n ≤ z} λ(n) (1/n - 1/z) - log z / φ(q) - re
 G_q(1)` with `z > 0`, the sum equals `A⁻¹ ∑_{1 ≤ n ≤ A} λ(n) (A/n - A/z)⁺` for any integer

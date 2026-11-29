@@ -6,6 +6,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Order.Interval.Finset.Box
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Instances.Matrix
@@ -351,9 +352,12 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- Three uniform bounds: on the operators attached to points of `K`, on rational points of
   -- `K⁻¹ * K`, and on rational hermitian matrices in a scaled compact set.
   obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
-  obtain ⟨F, hF⟩ : ∃ F : ℕ, (S.ratEmbed ⁻¹' (K⁻¹ * K)).encard = F :=
-    (tendsto_cofinite_cocompact_iff.1 (tendsto_coe_cofinite_of_isDiscrete S.ratEmbed_injective
-      ⟨S.discreteTopology_Gamma⟩) _ (hK.inv.mul hK)).exists_encard_eq_coe
+  have h_rational_finite : (S.ratEmbed ⁻¹' (K⁻¹ * K)).Finite := by
+    have h_inj : Function.Injective S.ratEmbed.rangeRestrict :=
+      MonoidHom.rangeRestrict_injective_iff.2 S.ratEmbed_injective
+    exact (S.Γ.finite_preimage_coe_of_isCompact (hK.inv.mul hK)).preimage
+      (f := S.ratEmbed.rangeRestrict) h_inj.injOn
+  obtain ⟨F, hF⟩ := h_rational_finite.exists_encard_eq_coe
   obtain ⟨C, hC, herm_le⟩ := encard_hermitian_le <|
     ((isCompact_closedBall_prod_integral (E := E)).matrix.prod (hN.prod hΩ)).image_of_continuous
     fun (a, u, v, _) ↦ a * (u + uᴴ) * aᴴ - (v + vᴴ)

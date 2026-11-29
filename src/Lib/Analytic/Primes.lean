@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.NumberTheory.LSeries.GaussianCutoff
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
@@ -116,14 +117,16 @@ lemma New.eventually_norm_logDeriv_entireL_le_near_one (A : ℕ) {M : ℕ} [NeZe
   have h_exp : rexp l = X ^ A * X := by
     rw [l_def, Real.exp_natCast_mul, Real.exp_log hX_pos, pow_succ]
   have h_one : 1 ≤ X ^ A := one_le_pow₀ (by linarith)
+  have hs_disc : s ∈ Metric.closedBall (1 : ℂ) X⁻¹ := mem_closedBall_iff_norm.mpr hs
   have h_re_lower : 1 - 1 / l ^ 25 ≤ s.re := by
     have h_inv_le : X⁻¹ ≤ 1 / l ^ 25 := by
       simpa using inv_anti₀ hl_pow (show l ^ 25 ≤ X by linarith)
-    have h_re : |s.re - 1| ≤ X⁻¹ := by simpa using (abs_re_le_norm (s - 1)).trans hs
+    have h_re : |s.re - 1| ≤ X⁻¹ := by
+      simpa using RCLike.abs_re_sub_le_of_mem_closedBall hs_disc
     linarith [abs_le.1 h_re]
   have h_norm : ‖s‖ ≤ 2 := by
-    linarith [norm_le_norm_sub_add s 1, norm_one (α := ℂ),
-      inv_le_one_of_one_le₀ (show 1 ≤ X by linarith)]
+    have h_disc_norm : ‖s‖ ≤ 1 + X⁻¹ := by simpa using norm_le_of_mem_closedBall hs_disc
+    linarith [inv_le_one_of_one_le₀ (show 1 ≤ X by linarith)]
   have h_level : ((M ^ k : ℕ) : ℝ) ≤ rexp l := by push_cast; nlinarith
   have h_not_small : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖ := fun hχ ↦ by
     obtain ⟨χ₀, h_eq⟩ := exists_regularL_eq_of_sq_eq_one hM hk hχ

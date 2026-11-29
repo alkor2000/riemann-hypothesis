@@ -57,9 +57,8 @@ lemma Data.primeRemainder_le {P : Parameters} (D : Data P) :
   have h_aPlaces_pos : (0 : ℝ) < #D.aPlaces := by
     rw [D.card_aPlaces]
     exact Data.HasLogBound.pos D
-  have h_card : (#D.aPlaces : ℝ) ≤ #D.bPlaces * D.logB := by
-    rw [D.card_aPlaces]
-    exact D.towerDeg_le_card_bPlaces_mul
+  have h_card : (#D.aPlaces : ℝ) ≤ #D.bPlaces * D.logB :=
+    D.card_aPlaces_le_card_bPlaces_mul_logB
   have h_bPlaces_pos : (0 : ℝ) < #D.bPlaces :=
     (mul_pos_iff_of_pos_right h_logB_pos).1 (h_aPlaces_pos.trans_le h_card)
   have h_ratio : (#D.aPlaces : ℝ) / #D.bPlaces ≤ D.logB := (div_le_iff₀' h_bPlaces_pos).2 h_card

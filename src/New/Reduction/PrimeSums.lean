@@ -85,6 +85,12 @@ over `K`. -/
 lemma card_aPlaces : #D.aPlaces = towerDeg D.towerExp :=
   card_placeClass_eq_one_eq_towerDeg (P.q₀.dvd_mul_right (towerDeg D.towerExp))
 
+/-- The number of `a`-places is at most the number of `b`-places times `log b`. -/
+lemma card_aPlaces_le_card_bPlaces_mul_logB :
+    (#D.aPlaces : ℝ) ≤ #D.bPlaces * D.logB := by
+  rw [D.card_aPlaces]
+  exact D.towerDeg_le_card_bPlaces_mul
+
 /-- The number `f` of all places is the number of `a`-places times `φ(q₀)`. -/
 lemma f_eq_card_aPlaces_mul : D.f = #D.aPlaces * P.q₀.totient := by
   rw [card_aPlaces]
@@ -276,7 +282,7 @@ lemma directionAmount_mem_Icc :
   constructor
   · -- On the `b`-places `κ = b`, and there are at least `#Φ_a / log b` of them.
     calc D.b * #D.aPlaces ≤ D.b * (#D.bPlaces * D.logB) := by
-          grw [card_aPlaces, D.towerDeg_le_card_bPlaces_mul]
+          grw [D.card_aPlaces_le_card_bPlaces_mul_logB]
       _ = ∑ τ ∈ D.bPlaces, D.weight τ * D.logB := by
         simp +contextual [D.weight_eq, ← D.exp_logB, mul_left_comm]
       _ ≤ ∑ τ : D.Φ, D.weight τ * D.logB := sum_le_univ_sum_of_nonneg fun τ ↦ by positivity

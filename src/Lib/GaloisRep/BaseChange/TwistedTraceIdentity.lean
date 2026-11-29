@@ -698,8 +698,10 @@ private lemma New.isBaseChangeMaps (μ : (𝔸f E)ˣ →* ℂˣ) [IsStep (E := E
         (map_one (algebraMap E' (𝔸f E')).mapMatrix)
     New.IsBaseChangeMaps σ j ω e := by
   intro j ω e
-  have hσ_alg : (σ : E' →+* E').comp (algebraMap E E') = algebraMap E E' :=
-    RingHom.ext σ.commutes
+  have h_fixed (g : Gf E n) : galoisGf σ (baseChangeGf g) = baseChangeGf g := by
+    refine Subtype.ext (Units.ext (Matrix.ext fun a b ↦ ?_))
+    exact (mem_range_finAdeleIncl_iff (K := E) (L := E')).1
+      ⟨(g : Matrix n n (𝔸f E)) a b, rfl⟩ σ
   refine ⟨fun γ₁ γ₂ h ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
       (algebraMap E E').injective
         (congr_fun₂ (congrArg (fun u : U (1 : Matrix n n E') ↦ (u : Matrix n n E')) h) a b))),
@@ -714,9 +716,7 @@ private lemma New.isBaseChangeMaps (μ : (𝔸f E)ˣ →* ℂˣ) [IsStep (E := E
       rw [stdSpace_embFin]
       exact (adeleMap_algebraMap (algebraMap E E') _).symm)),
     fun γ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦ σ.commutes ((γ : Matrix n n E) a b))),
-    fun g ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
-      (adeleMap_adeleMap _ _ _).trans (congrArg (fun f ↦ adeleMap f _) hσ_alg))),
-    fun g hg ↦ ?_, fun δ hδ ↦ ?_,
+    h_fixed, fun g hg ↦ ?_, fun δ hδ ↦ ?_,
     fun s u hs hN ↦ hasse_principle_coboundary hσ u hs hN⟩
   · -- Galois descent for adelic points, entry by entry.
     have h_entry (a b : n) : adeleMap (σ : E' →+* E') ((g : Matrix n n (𝔸f E')) a b) =

@@ -434,6 +434,47 @@ private lemma UniversalFamily.GraphClosure.exists_deck_towerPairs
     rfl
 
 open scoped Classical in
+/-- Let `U` be a universal family over `R` for PEL data `D` over `E`, let `ν : ℕ`, let `M` be a
+non-zero-divisor of `𝓞 E`, and let `i` be a finite set of pairs in
+`nonZeroDivisors (𝓞 E) × GUPlus E D.Index`. Suppose that for every
+`x ∈ insert (M, 1) (insert 1 i)` and every `k ∈ levelGU D.Index (M : 𝓞 E)`, the conjugate
+`(x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2` lies in `levelGU D.Index D.level ⊓ levelGU D.Index x.1`.
+Then on a cover `C : U.GraphClosure (towerPairs D M i) ν` there is a group homomorphism
+`deck : TowerQuot D M →* End C.scheme` such that for every `κ : levelGU D.Index D.level` and every
+moduli point `a : ModuliPoint E D.Index ν`,
+`C.point a ≫ (deck ⟦κ⟧).asHom = C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩)`. -/
+private lemma UniversalFamily.GraphClosure.exists_deckHom_towerPairs
+    {M : nonZeroDivisors (𝓞 E)} {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index)}
+    (hM : ∀ x ∈ insert (M, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M : 𝓞 E),
+      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (C : U.GraphClosure (towerPairs D M i) ν) :
+    ∃ deck : TowerQuot D M →* End C.scheme,
+      ∀ (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
+        C.point a ≫ (deck ⟦κ⟧).asHom =
+          C.point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩) := by
+  -- `κ` acts on `C` by permuting the factors: this is the deck transformation `p κ`.
+  choose p p_proj pt_p using C.exists_deck_towerPairs hM
+  -- `p` is a homomorphism, trivial on the normal core, so the finite group `TowerQuot D M` acts
+  let deck : TowerQuot D M →* End C.scheme := QuotientGroup.lift _
+    ⟨⟨fun κ ↦ .of (p κ), End.ext <| C.isSeparatingFamily.hom_ext fun a ↦ by
+        change C.point a ≫ p 1 = C.point a ≫ 𝟙 _
+        rw [Category.comp_id, pt_p]
+        exact congrArg C.point (act_eq_self a (by simp only [inv_one, Subgroup.coe_one]))⟩,
+      fun κ₁ κ₂ ↦
+        have hg : (⟨↑(κ₁ * κ₂)⁻¹, mem_GUPlus_of_mem_levelGU (κ₁ * κ₂)⁻¹.2⟩ : GUPlus E D.Index) =
+            ⟨↑κ₂⁻¹, mem_GUPlus_of_mem_levelGU κ₂⁻¹.property⟩ *
+              ⟨↑κ₁⁻¹, mem_GUPlus_of_mem_levelGU κ₁⁻¹.property⟩ :=
+          Subtype.ext (by simp only [Submonoid.coe_mul, Subgroup.coe_inv, Subgroup.coe_mul,
+            mul_inv_rev])
+        End.ext <| C.isSeparatingFamily.hom_ext fun a ↦ by
+          change C.point a ≫ p (κ₁ * κ₂) = C.point a ≫ (p κ₂ ≫ p κ₁)
+          rw [pt_p, ← assoc, pt_p, pt_p, act_mul, hg]⟩
+    fun κ hκ ↦ End.ext <| C.hom_ext fun j ↦ by
+      change p κ ≫ C.proj j = 𝟙 _ ≫ C.proj j
+      rw [p_proj, Category.id_comp, (QuotientGroup.eq_one_iff κ⁻¹).2 (inv_mem hκ), one_mul]
+  exact ⟨deck, pt_p⟩
+
+open scoped Classical in
 /-- The deck maps `p κ` act freely on complex points: if `p κ` and `p κ'` agree at the point of `x`,
 then `κ` and `κ'` have the same class in `New.Variety.TowerQuot D M`. Compare the factors
 `(⟦κ * q⁻¹⟧, (M, 1))`: the isomorphism between the two translates is an automorphism of level
@@ -534,8 +575,8 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
   -- multiplies the marked points by `α`.
   obtain ⟨smooth, dense, m, hm⟩ := U.smooth_and_isDenseFamily_and_exists_comp_eq_act ν
   obtain ⟨C⟩ : Nonempty (∀ i, U.GraphClosure (towerPairs D (M i) i) ν) := inferInstance
-  -- `κ` acts on `C i` by permuting the factors: this is the deck transformation `p κ`
-  choose p p_proj pt_p using fun {i} ↦ (C i).exists_deck_towerPairs (hM i)
+  -- `TowerQuot D (M i)` acts on `C i` as the deck group `deck i` via `exists_deckHom_towerPairs`.
+  choose deck pt_deck using fun i ↦ (C i).exists_deckHom_towerPairs (hM i)
   -- the legs `u i`, and the set `s i` of the `g` for which `u i ⟦g⟧` translates points by `g`
   have pt_base (i) (a : ModuliPoint E D.Index ν) :
       (C i).point a ≫ (C i).proj ⟨⟦1⟧, 1, by simp⟩ = U.datumPoint 1 a := by
@@ -558,24 +599,6 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
     eq_u i (mul_mem hg hq.1) fun a ↦ by
       rw [← assoc, h, hq.2, act_mul]
       rfl
-  -- `p` is a homomorphism, trivial on the normal core, so the finite group `TowerQuot D (M i)` acts
-  let deck i : TowerQuot D (M i) →* End (C i).scheme := QuotientGroup.lift _
-    ⟨⟨fun κ ↦ .of (p κ), End.ext <| (C i).isSeparatingFamily.hom_ext fun a ↦ by
-        change (C i).point a ≫ p 1 = (C i).point a ≫ 𝟙 _
-        rw [Category.comp_id, pt_p]
-        exact congrArg (C i).point (act_eq_self a (by simp only [inv_one, Subgroup.coe_one]))⟩,
-      fun κ₁ κ₂ ↦
-        have hg : (⟨↑(κ₁ * κ₂)⁻¹, mem_GUPlus_of_mem_levelGU (κ₁ * κ₂)⁻¹.2⟩ : GUPlus E D.Index) =
-            ⟨↑κ₂⁻¹, mem_GUPlus_of_mem_levelGU κ₂⁻¹.property⟩ *
-              ⟨↑κ₁⁻¹, mem_GUPlus_of_mem_levelGU κ₁⁻¹.property⟩ :=
-          Subtype.ext (by simp only [Submonoid.coe_mul, Subgroup.coe_inv, Subgroup.coe_mul,
-            mul_inv_rev])
-        End.ext <| (C i).isSeparatingFamily.hom_ext fun a ↦ by
-          change (C i).point a ≫ p (κ₁ * κ₂) = (C i).point a ≫ (p κ₂ ≫ p κ₁)
-          rw [pt_p, ← assoc, pt_p, pt_p, act_mul, hg]⟩
-    fun κ hκ ↦ End.ext <| (C i).hom_ext fun j ↦ by
-      change p κ ≫ (C i).proj j = 𝟙 _ ≫ (C i).proj j
-      rw [p_proj, Category.id_comp, (QuotientGroup.eq_one_iff κ⁻¹).2 (inv_mem hκ), one_mul]
   exact ⟨{ base := _
            cover i := (C i).scheme
            legIndices := s
@@ -596,7 +619,7 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
                comp_u hf⟩
            deckGroup i := .of (TowerQuot D (M i))
            deck := deck
-           deck_comp_leg i := Quot.ind fun κ ↦ ⟨κ⁻¹, comp_u (pt_p κ)⟩
+           deck_comp_leg i := Quot.ind fun κ ↦ ⟨κ⁻¹, comp_u (pt_deck i κ)⟩
            mulMap := m
            point i := (C i).point
            point_surjective i := (C i).point_surjective pt_u_one
@@ -605,10 +628,10 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
            point_leg g α a h := by rw [← assoc, h.2, hm, pt_u_one]
            dimension := _
            smooth := smooth
-           covering i := (C i).isGaloisCovering_towerCover hN (hM i) pt_p dense pt_u_one
+           covering i := (C i).isGaloisCovering_towerCover hN (hM i) (pt_deck i) dense pt_u_one
              fun κ ↦
                -- `u i ⟦1⟧` is invariant under the deck group.
-               (comp_u (pt_p κ) 1 (one_mem_s i)).trans (congrArg (u i) (QuotientGroup.eq.mpr
+               (comp_u (pt_deck i κ) 1 (one_mem_s i)).trans (congrArg (u i) (QuotientGroup.eq.mpr
                  (by rw [mul_one, mul_one, Subgroup.coe_inv, inv_inv]; exact κ.property)))
            tangent i g α a z μ h :=
              (C i).isTangentPoly_localTerm_of_translate pt_u_one fun a ↦ by

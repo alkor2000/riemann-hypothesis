@@ -10,6 +10,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.LinearAlgebra.Matrix.Block
 public import Lib.General.Groups.BesselGroups
+public import Lib.General.LinearAlgebra.TensorChains
 
 /-!
 # Lines and hyperplanes over a field
@@ -108,10 +109,6 @@ lemma diag_ne_zero_of_col (hg : ∀ j ≠ i, g j i = 0) : g i i ≠ 0 :=
 /-- If the `i`-th row of an invertible `g` vanishes off the diagonal, then `g i i ≠ 0`. -/
 lemma diag_ne_zero_of_row (hg : ∀ j ≠ i, g i j = 0) : g i i ≠ 0 :=
   diag_ne_zero_of_col (g := transposeGL g) hg
-
-/-- Replacing the `j`-th column of the identity matrix by `z` gives determinant `z j`. -/
-lemma det_updateCol_one (j : n) (z : n → F) : (updateCol 1 j z).det = z j := by
-  rw [← cramer_apply, cramer_one, one_apply_eq_self]
 
 /-- Every non-zero vector is the `i`-th column of an invertible matrix. -/
 lemma exists_col_eq (i : n) {z : n → F} (hz : z ≠ 0) :

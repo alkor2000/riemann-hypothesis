@@ -20,6 +20,7 @@ public import Lib.General.Topology
 import Lib.Adelic.Unitary.Defs
 import Lib.General.LinearAlgebra.HermiteForm
 import TauCeti.RepresentationTheory.Subrepresentation
+import Lib.General.LinearAlgebra.TensorChains
 
 /-!
 # Parahoric and pro-p Iwahori subgroups of GL_n over a local field and U_t operators
@@ -359,7 +360,7 @@ lemma exists_row_reduction (g : GL n F) (s : Finset n) :
       m.det_ne_zero (det_eq_zero_of_row_eq_zero a fun l ↦ by simpa [h_zero] using h_max l)
     -- The row operation e subtracts multiples of row a from the rows above it, clearing column j.
     let col (r : n) : F := if r < a then -m r j / m a j else if r = a then 1 else 0
-    have h_det_unit : IsUnit (updateCol 1 a col).det := by simp [col, ← cramer_apply]
+    have h_det_unit : IsUnit (updateCol 1 a col).det := by simp [col, det_updateCol_one]
     let e : GL n F := .mk'' (updateCol 1 a col) h_det_unit
     have he_tri : e ∈ unitriangular id F := by
       simp [e, col, updateCol_apply, Matrix.one_apply]

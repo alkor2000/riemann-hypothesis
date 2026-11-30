@@ -5,6 +5,7 @@ import Mathlib.LinearAlgebra.Matrix.Module
 import TauCeti.RingTheory.Valuation.FinsetDvd
 public import Lib.Speed
 import Lib.General.LinearAlgebra.HermiteForm
+import Lib.General.LinearAlgebra.TensorChains
 
 /-!
 # Colength of modules, and endomorphisms surjective up to a bounded colength
@@ -151,7 +152,7 @@ lemma colengthDvd_inf_comap_span [PreValuationRing O] (M : Submodule O V) (f : V
   obtain ⟨p, hp⟩ := TauCeti.PreValuationRing.exists_forall_dvd (fun k ↦ f (Φ k))
   choose c hc using hp
   let m : Matrix (Fin n) (Fin n) O := updateCol 1 p fun i ↦ if i = p then a else -c i
-  have h_det : m.det = a := by simp [m, ← cramer_apply, cramer_one]
+  have h_det : m.det = a := by simp [m, det_updateCol_one]
   have h_comb (i : Fin n) : ∑ k, m i k • Φ k = if i = p then a • Φ p else Φ i - c i • Φ p := by
     obtain rfl | hip := eq_or_ne i p
     · rw [Fintype.sum_eq_single i] <;> simp +contextual [m, eq_comm]

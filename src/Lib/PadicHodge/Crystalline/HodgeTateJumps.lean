@@ -15,6 +15,7 @@ import Lib.ClassField.Places.DecompositionCompletion
 import Lib.General.Measure.HaarModulus
 import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicHodge.Crystalline.HodgeTateForms
+import Lib.General.LinearAlgebra.TensorChains
 
 /-!
 # Hodge frames and Hodge–Tate jumps under operations on representations
@@ -287,7 +288,7 @@ lemma exists_isHodgeFrame (Γ : Type*) [Group Γ] [OverGp Γ p] {F : Filter Γ} 
   -- `W'` occurs in a factorisation: replace the column `i` of `Y` by `Y a` and `k i` by `k i + 1`.
   have h_supp (x : ι) : k x = k i ∨ a x = 0 := (a_supp x).imp_left fun h_neg ↦ neg_injective h_neg
   have h_mem : W.updateCol i V ∈ S := by
-    refine ⟨⟨Y * updateCol 1 i a, by simp [← cramer_apply, a_one]⟩, k + Pi.single i 1,
+    refine ⟨⟨Y * updateCol 1 i a, by simp [det_updateCol_one, a_one]⟩, k + Pi.single i 1,
       mul_mem Y_int fun x ↦ ?_, ?_, ?_⟩
     · simp [updateCol_apply, Matrix.one_apply, ite_mem, a_int]
     · filter_upwards [Y_fix, eventually_all.2 a_fix] with g hY (ha : ∀ l : ι, toGp g (a l) = a l)

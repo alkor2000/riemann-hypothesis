@@ -38,6 +38,12 @@ noncomputable section
 * `New.exists_GL_smul_single`: a vector with a unit entry is a column of an invertible matrix.
 -/
 
+open Matrix in
+/-- Replacing the `j`-th column of the identity matrix by `z` gives determinant `z j`. -/
+lemma New.det_updateCol_one {F n : Type*} [CommRing F] [Fintype n] [DecidableEq n]
+    (j : n) (z : n → F) : (updateCol 1 j z).det = z j := by
+  rw [← cramer_apply, cramer_one, one_apply_eq_self]
+
 section CompositionChain
 
 variable {R n : Type _} [CommRing R] [Fintype n] [DecidableEq n]
@@ -71,7 +77,7 @@ lemma New.exists_GL_smul_single {v : n → R} (hv : ∃ j : n, IsUnit (v j)) (i 
   -- Put `v` in the `j`-th column of the identity (determinant `v j`), then swap columns `i` and
   -- `j`.
   obtain ⟨j, hj⟩ := hv
-  have h_det : IsUnit (updateCol 1 j v).det := by simpa [← cramer_apply] using hj
+  have h_det : IsUnit (updateCol 1 j v).det := by simpa [New.det_updateCol_one] using hj
   exact ⟨.mk'' _ h_det * .swap R j i, funext fun _ ↦ by simp [Units.smul_def]⟩
 
 /-- Over a field `F`, the stabiliser in `GL n F` of a nonzero vector has index

@@ -359,6 +359,10 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
     (faithfulSMul_iff_algebraMap_injective Ω ℂ_[p]).mpr (algebraMap Ω ℂ_[p]).injective
   let D : ComparedTheory (genericTestOver Ω) :=
     ⟨tiltTheory Ω M ac, _, θ, hasLineFormula_tiltTheory _ ac, hasLineFormula_locallyConstant Ω⟩
+  have lh_iff {X : TestOver Ω ⥤ Type 1} {X' : PadicTest ⥤ Type 1}
+      (hX : HasFlatBaseChange (freeAb X)) (u : X' ≅ c.functor ⋙ X) :
+      IsLerayHirschBasis D.comparison (freeAb X) ↔ c.IsBijective (freeAbMap u.hom) :=
+    isLerayHirschBasis_of_basis_iff Ω b γ c hX u
   -- The point satisfies `D.IsFiniteLerayHirsch` (Leray–Hirsch and finiteness): `OFlat` and `Ω` are
   -- both initial, `ac` holds at `OFlat`, and the values of the two coefficients agree because the
   -- locally constant functions on `Spec Ω` are constant.
@@ -376,7 +380,7 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
       exact (congrArg (fun f ↦ F.map f x) h_hom).trans
         ((F.map_comp_apply _ _ x).trans (F.map_comp_apply _ _ _))
     -- The cohomology of the point with coefficients `L` consists of the constants `ZMod p`.
-    exact ⟨(isLerayHirschBasis_of_basis_iff Ω b γ c (hasFlatBaseChange_freeAb_reprBy _) u).2 h_bij,
+    exact ⟨(lh_iff (hasFlatBaseChange_freeAb_reprBy _) u).2 h_bij,
       .of_surjective _ ((sectionEquiv ..).surjective.comp
         (bijective_const_of_isDomain (B := .of Ω)).2)⟩
   -- So on the charted `Y` the Leray–Hirsch map is bijective and the mod `p` cohomology is finite.
@@ -393,7 +397,7 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
     exact (isBijective_algToBaseChange ..).finite_iff.2 h_fin_n
   · -- `toGenericPoints` is bijective by the valuative criterion.
     exact (isBijective_algToBaseChange Ω Y _).trans
-      ((isLerayHirschBasis_of_basis_iff Ω b γ c (hasFlatBaseChange_algPointsOf Ω Y)
+      ((lh_iff (hasFlatBaseChange_algPointsOf Ω Y)
         (isoOfAppBijective (toGenericPoints Ω he Y) (·.bijective_generic_points))).1 h_lh)
       (freeAb.hom_ext fun _ _ ↦ rfl)
 

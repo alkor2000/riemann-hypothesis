@@ -349,6 +349,59 @@ determinant that `κ` has at the place of `E` below it. -/
 noncomputable def New.Weight.baseChange (κ : Weight E) : Weight E' :=
   (fun u ↦ κ.1 (u.comap (algebraMap E E')), fun u ↦ κ.2 (u.comap (algebraMap E E')))
 
+/-- For a Galois extension `E'/E` of prime degree `finrank E E' = k + 1` (`k : ℕ`) with compatible
+CM types (`CMType E` and `CMTypeOver E E'`, with chosen embeddings `Φ` and complex conjugation
+`conj`), a nontrivial automorphism `σ : Gal(E'/E)` (`σ ≠ 1`), and a family
+`φ : InfinitePlace E → E' →+* ℂ` extending `(Φ v).comp conj` on `E` for every `v : InfinitePlace E`
+(`(φ v).comp (algebraMap E E') = (Φ v).comp conj`), there is a map
+`i : InfinitePlace E' → Fin (k + 1)` such that
+`(φ (u.comap (algebraMap E E'))).comp ((σ ^ (i u : ℕ) : Gal(E'/E)) : E' →+* E') = (Φ u).comp conj`
+for every `u : InfinitePlace E'` and `u ↦ ⟨i u, u.comap (algebraMap E E')⟩` is a bijection from
+`InfinitePlace E'` to `Σ _ : Fin (k + 1), InfinitePlace E`. -/
+private lemma New.exists_pow_index_infinitePlace_bijective {k : ℕ} (hσ : σ ≠ 1)
+    [hp : Fact (finrank E E').Prime] [CMType E] [hCM : CMTypeOver E E']
+    (hE : finrank E E' = k + 1) (φ : InfinitePlace E → E' →+* ℂ)
+    (hφ : ∀ v : InfinitePlace E, (φ v).comp (algebraMap E E') = (Φ v).comp conj) :
+    ∃ i : InfinitePlace E' → Fin (k + 1),
+      (∀ u : InfinitePlace E',
+        (φ (u.comap (algebraMap E E'))).comp ((σ ^ (i u : ℕ) : Gal(E'/E)) : E' →+* E') =
+          (Φ u).comp conj) ∧
+      Bijective fun u : InfinitePlace E' ↦
+        (⟨i u, u.comap (algebraMap E E')⟩ : Σ _ : Fin (k + 1), InfinitePlace E) := by
+  -- For `u` above `v`, `(Φ u).comp conj` also extends `(Φ v).comp conj` to `E'`.
+  have h_agree (u : InfinitePlace E') : (φ (u.comap (algebraMap E E'))).comp (algebraMap E E') =
+      ((Φ u).comp conj).comp (algebraMap E E') := by
+    have hΦ : ∀ x : E, Φ u (algebraMap E E' x) = Φ (u.comap (algebraMap E E')) x := by
+      simpa [RingHom.ext_iff] using hCM.eq_chosen_iff (Φ u)
+    ext x
+    simpa [hΦ, starRingEnd_apply (R := E), starRingEnd_apply (R := E')] using
+      RingHom.congr_fun (hφ (u.comap (algebraMap E E'))) x
+  -- Two embeddings that agree on `E` differ by a power of `σ`: `(Φ u).comp conj = φ v ∘ σ ^ i u`.
+  have h_pow_bij : Bijective fun l : Fin (k + 1) ↦ σ ^ (l : ℕ) := by
+    simpa [← hE] using bijective_pow_of_ne_one_of_prime_finrank hσ
+  have h_exists (u : InfinitePlace E') : ∃ l : Fin (k + 1),
+      (φ (u.comap (algebraMap E E'))).comp ((σ ^ (l : ℕ) : Gal(E'/E)) : E' →+* E') =
+        (Φ u).comp conj :=
+    (AlgEquiv.symm_bijective.comp h_pow_bij).surjective.exists.mp
+      (exists_comp_symm_eq_of_comp_eq _ _ (h_agree u))
+  choose i hi using h_exists
+  -- `u ↦ (i u, v)` is injective, so bijective by counting: the infinite places are unramified.
+  have h_unram : IsUnramifiedAtInfinitePlaces E E' := ⟨by simp [InfinitePlace.IsUnramified]⟩
+  have h_bij : Bijective fun u ↦
+      (⟨i u, u.comap (algebraMap E E')⟩ : Σ _ : Fin (k + 1), InfinitePlace E) := by
+    refine (Nat.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
+    · -- equal pairs give `(Φ u).comp conj = (Φ u').comp conj` by `hi`; cancel `conj`, then `mk_Φ`
+      intro u u' h_pair
+      have h1 : i u = i u' := congrArg Sigma.fst h_pair
+      have h2 : u.comap (algebraMap E E') = u'.comap (algebraMap E E') := congrArg Sigma.snd h_pair
+      have hΦ : (Φ u).comp conj = (Φ u').comp conj := by rw [← hi u, ← hi u', h1, h2]
+      rw [← mk_Φ u, ← mk_Φ u']
+      exact congrArg InfinitePlace.mk (RingHom.ext fun x ↦ by
+        have h := DFunLike.congr_fun hΦ (conj x)
+        simpa only [RingHom.comp_apply, starRingEnd_self_apply] using h)
+    · simp [mul_comm, hE, h_unram.card_infinitePlace]
+  exact ⟨i, hi, h_bij⟩
+
 /-- Twisted characters of a base changed weight. For `E'/E` Galois of prime degree `p` with
 compatible CM types and `σ ≠ 1` in its Galois group, let `ω` apply `σ` to entries and `ρ` be the
 representation of the base change of `κ`. Some `s` satisfies `s * ρ δ = ρ (ω δ) * s`, and when the
@@ -374,38 +427,10 @@ lemma New.exists_trace_mul_weightRep_eq_of_twistedNorm_eq [DecidableEq n] (hσ :
   -- of `s * ρ δ` is a sum over cycles, the trace of the product of the `G l δ`.
   obtain ⟨k, hE⟩ : ∃ k : ℕ, finrank E E' = k + 1 := Nat.exists_eq_add_one.2 hp.out.pos
   intro j ω ρ
-  -- `φ v` extends `(Φ v).comp conj` to `E'`; so does `(Φ u).comp conj` for `u` above `v`.
+  -- `φ v` extends `(Φ v).comp conj` to `E'`; index the places of `E'` by `Fin (k + 1)` and `E`.
   let φ (v : InfinitePlace E) : E' →+* ℂ := lift E' ((Φ v).comp conj)
-  have h_agree (u : InfinitePlace E') : (φ (u.comap (algebraMap E E'))).comp (algebraMap E E') =
-      ((Φ u).comp conj).comp (algebraMap E E') := by
-    have hΦ : ∀ x : E, Φ u (algebraMap E E' x) = Φ (u.comap (algebraMap E E')) x := by
-      simpa [RingHom.ext_iff] using hCM.eq_chosen_iff (Φ u)
-    ext x
-    simp [φ, hΦ, starRingEnd_apply (R := E), starRingEnd_apply (R := E')]
-  -- Two embeddings that agree on `E` differ by a power of `σ`: `(Φ u).comp conj = φ v ∘ σ ^ i u`.
-  have h_pow_bij : Bijective fun l : Fin (k + 1) ↦ σ ^ (l : ℕ) := by
-    simpa [← hE] using bijective_pow_of_ne_one_of_prime_finrank hσ
-  have h_exists (u : InfinitePlace E') : ∃ l : Fin (k + 1),
-      (φ (u.comap (algebraMap E E'))).comp ((σ ^ (l : ℕ) : Gal(E'/E)) : E' →+* E') =
-        (Φ u).comp conj :=
-    (AlgEquiv.symm_bijective.comp h_pow_bij).surjective.exists.mp
-      (exists_comp_symm_eq_of_comp_eq _ _ (h_agree u))
-  choose i hi using h_exists
-  -- `u ↦ (i u, v)` is injective, so bijective by counting: the infinite places are unramified.
-  have h_unram : IsUnramifiedAtInfinitePlaces E E' := ⟨by simp [InfinitePlace.IsUnramified]⟩
-  have h_bij : Bijective fun u ↦
-      (⟨i u, u.comap (algebraMap E E')⟩ : Σ _ : Fin (k + 1), InfinitePlace E) := by
-    refine (Nat.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
-    · -- equal pairs give `(Φ u).comp conj = (Φ u').comp conj` by `hi`; cancel `conj`, then `mk_Φ`
-      intro u u' h_pair
-      have h1 : i u = i u' := congrArg Sigma.fst h_pair
-      have h2 : u.comap (algebraMap E E') = u'.comap (algebraMap E E') := congrArg Sigma.snd h_pair
-      have hΦ : (Φ u).comp conj = (Φ u').comp conj := by rw [← hi u, ← hi u', h1, h2]
-      rw [← mk_Φ u, ← mk_Φ u']
-      exact congrArg InfinitePlace.mk (RingHom.ext fun x ↦ by
-        have h := DFunLike.congr_fun hΦ (conj x)
-        simpa only [RingHom.comp_apply, starRingEnd_self_apply] using h)
-    · simp [mul_comm, hE, h_unram.card_infinitePlace]
+  obtain ⟨i, hi, h_bij⟩ := exists_pow_index_infinitePlace_bijective hσ hE φ fun v ↦
+    RingHom.ext fun x ↦ lift_algebraMap_apply ..
   let e : InfinitePlace E' ≃ Σ _ : Fin (k + 1), InfinitePlace E := ofBijective _ h_bij
   -- A basis index of `ρ` is a family of `k + 1` basis indices of the weight `κ`.
   let A : WeylIndex n (κ.baseChange : Weight E').fst ≃ (Fin (k + 1) → WeylIndex n κ.fst) :=

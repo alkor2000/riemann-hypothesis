@@ -14,6 +14,8 @@ import Lib.CM.Integrality.IsogenyIntegrality
 import Lib.CM.KroneckerLimit
 import Lib.ClassField.Places.ValuationSubrings
 import Lib.General.NumberTheory.EmbeddingsAndDifferent
+import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Ambiguous.Ideal
+import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 
 /-!
 # Odd class number, ζ_K = ζ·L(s, χ), theta functions with CM and Chowla–Selberg
@@ -108,63 +110,61 @@ lemma eq_d_of_span_eq_sq {p : ℕ} (hp : Fact p.Prime) (C : Ideal (𝓞 (QuadFie
   exact (prime_dvd_prime_iff_eq hp.out Fact.out).1 <|
     (Nat.pow_dvd_pow_iff Module.finrank_pos.ne').1 h_pow
 
+open Polynomial in
+open scoped nonZeroDivisors in
 /-- The class number of `K = ℚ(√-d)` is odd for a prime `d ≡ 7 mod 8`: squaring permutes the class
-group.
-
-This is Gauss's genus theory in this case, but proved directly, without that theory, from
-`eq_d_of_span_eq_sq` (only `d` ramifies). -/
+group. The ramified prime ideals generate the 2-torsion, and here each of them is principal. -/
 lemma classGroup_sq_bijective :
     Function.Bijective fun c : ClassGroup (𝓞 (QuadField d)) ↦ c ^ 2 := by
-  -- Let `I ^ 2 = (α)`, `n = N I` and `J = (star α + n) * I`. Then `J ^ 2 = (N J)`. Write
-  -- `N J = s ^ 2 * r` with `r` squarefree: `(r)` is a square, so only the ramified prime `d` can
-  -- divide `r`. Hence `J`, and with it `I`, is principal.
   suffices h_kernel : ∀ c : ClassGroup (𝓞 (QuadField d)), c ^ 2 = 1 → c = 1 from
     ((injective_iff_map_eq_one
       (powMonoidHom (α := ClassGroup (𝓞 (QuadField d))) 2)).2 h_kernel).bijective_of_finite
-  refine mk0_surjective.forall.2 ?_
-  rintro ⟨I, hI⟩ h_sq
-  obtain ⟨α, hα : I ^ 2 = span {α}⟩ := (mk0_eq_one_iff _).1 ((map_pow mk0 _ 2).trans h_sq)
-  have hn : I.absNorm ≠ 0 := absNorm_ne_zero_of_nonZeroDivisors ⟨I, hI⟩
-  -- Choose the sign of `α` so that `J ≠ 0`: `star α + n = 0 = -star α + n` would give `n = 0`.
-  wlog h_ne : star α + I.absNorm ≠ 0 generalizing α with H
-  · exact H (-α) (by simp [hα]) (by grind [star_neg, Nat.cast_eq_zero])
-  set J : Ideal (𝓞 (QuadField d)) := span {star α + I.absNorm} * I with hJ_def
-  have hJ_ne : J.absNorm ≠ 0 := by simp [hJ_def, h_ne, hn]
-  obtain ⟨r, s, -, hs_pos : 0 < s, h_norm : s ^ 2 * r = J.absNorm, hr⟩ :=
-    sq_mul_squarefree_of_pos hJ_ne.bot_lt
-  have hs : s ≠ 0 := hs_pos.ne'
-  have hJ : J ^ 2 = span {(s : 𝓞 (QuadField d))} ^ 2 * span {(r : 𝓞 (QuadField d))} := by
-    have hα_norm : I.absNorm ^ 2 = α * star α := by simp [← absNorm_span_eq_mul_star, ← hα]
-    have hJ_norm : s ^ 2 * r = (star α + I.absNorm) * (α + I.absNorm) * I.absNorm := by
-      rw_mod_cast [h_norm]
-      simp [hJ_def, absNorm_span_eq_mul_star, -absNorm_span_singleton]
-    have hJ_gen : (star α + I.absNorm) ^ 2 * α = s ^ 2 * r := by
-      linear_combination -(star α + I.absNorm) * hα_norm - hJ_norm
-    simp [hJ_def, hα, span_mul_span, hJ_gen, mul_pow, span_singleton_pow]
-  obtain ⟨B, hB⟩ : span {(s : 𝓞 (QuadField d))} ∣ J :=
-    (UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).1 ⟨_, hJ⟩
-  -- `(r) = B ^ 2`; a prime factor `p` of `r` is prime to `r / p`, so `(p)` is a square and `p = d`.
-  have h_prime {p : ℕ} (hp : p.Prime) : p ∣ r → p = d := by
-    rintro ⟨k, rfl⟩
-    rw [hB, mul_pow, Nat.cast_mul, ← span_singleton_mul_span_singleton] at hJ
-    have h_mul : span {(p : 𝓞 (QuadField d))} * span {(k : 𝓞 (QuadField d))} = B ^ 2 :=
-      (mul_left_cancel₀ (pow_ne_zero 2 (by simpa using hs)) hJ).symm
-    obtain ⟨C, hC⟩ := exists_eq_pow_of_mul_eq_pow_of_coprime
-      ((isCoprime_span_singleton_iff _ _).2 (coprime_of_squarefree_mul hr).cast) h_mul
-    exact eq_d_of_span_eq_sq ⟨hp⟩ C hC
-  -- So `r` is a power `d ^ m`, and `(r)` is a square: take square roots in `hJ`.
-  set m : ℕ := r.primeFactorsList.length
-  have hr_span : span {(r : 𝓞 (QuadField d))} = span {sqrtNegDInt d ^ m} ^ 2 := by
-    rw [eq_prime_pow_of_unique_prime_dvd hr.ne_zero h_prime, span_singleton_pow, ← pow_mul']
-    simp [m, pow_mul, sqrtNegDInt_sq, ← span_singleton_pow]
-  have hJ_span : J = span {s * sqrtNegDInt d ^ m} := by
-    rwa [hr_span, ← mul_pow, pow_left_inj two_ne_zero, span_singleton_mul_span_singleton] at hJ
-  -- The generator of `J` is a multiple `(star α + n) * w`; cancel to get `I = (w)`.
-  obtain ⟨w, hw : s * sqrtNegDInt d ^ m = (star α + I.absNorm) * w⟩ :=
-    span_singleton_le_span_singleton.1 (hJ_span.ge.trans mul_le_left)
-  refine (mk0_eq_one_iff _).2 ⟨w, ?_⟩
-  change I = span {w}
-  simpa [hJ_def, hw, ← span_singleton_mul_span_singleton, h_ne] using hJ_span
+  intro c hc
+  -- The integral square root of `-d` generates the field and determines its quadratic conjugation.
+  have h_sqrt : ((sqrtNegDInt d : 𝓞 (QuadField d)) : QuadField d) = sqrtNegD d := by
+    change 2 * ((1 + sqrtNegD d) / 2) - 1 = sqrtNegD d
+    ring
+  have h_minpoly : minpoly ℤ (sqrtNegDInt d) = X ^ 2 - C (-(d : ℤ)) := by
+    apply Polynomial.map_injective (algebraMap ℤ ℚ) Int.cast_injective
+    rw [← minpoly.isIntegrallyClosed_eq_field_fractions ℚ (QuadField d) (sqrtNegDInt d).isIntegral]
+    have h_minpoly_Q : minpoly ℚ (sqrtNegD d) = X ^ 2 - C (-(d : ℚ)) :=
+      (IntermediateField.minpoly_gen ℚ _).trans (minpoly_I_mul_sqrt d).symm
+    simpa [h_sqrt] using h_minpoly_Q
+  have h_adjoin : Algebra.adjoin ℚ {((sqrtNegDInt d : 𝓞 (QuadField d)) : QuadField d)} = ⊤ := by
+    rw [h_sqrt]
+    exact (IntermediateField.adjoin.powerBasis (isIntegral_I_mul_sqrt d)).adjoin_gen_eq_top
+  -- For every ramified `p`, the prime above it is the principal ideal generated by this root.
+  have h_sqrt_ne : sqrtNegDInt d ≠ 0 := by
+    intro h_zero
+    simpa [h_zero, NeZero.ne] using sqrtNegDInt_sq d
+  let Q : (Ideal (𝓞 (QuadField d)))⁰ :=
+    ⟨span {sqrtNegDInt d}, mem_nonZeroDivisors_iff_ne_zero.mpr
+      (span_singleton_eq_bot.ne.mpr h_sqrt_ne)⟩
+  have hQ (p : ℕ) (hp : p ∈ ramifiedPrimes (QuadField d)) :
+      (Q : Ideal (𝓞 (QuadField d))).IsPrime ∧
+        (Q : Ideal (𝓞 (QuadField d))).LiesOver (span {(p : ℤ)}) := by
+    have h_prime := prime_of_mem_ramifiedPrimes hp
+    have h_span_prime : (span {(p : ℤ)} : Ideal ℤ).IsPrime :=
+      (span_singleton_prime (Int.natCast_ne_zero.mpr h_prime.ne_zero)).2
+        (Nat.prime_iff_prime_int.mp h_prime)
+    obtain ⟨P, hP_prime, hP_over⟩ : Nonempty ((span {(p : ℤ)}).primesOver (𝓞 (QuadField d))) :=
+      nonempty_primesOver _
+    have hP_sq : span {(p : 𝓞 (QuadField d))} = P ^ 2 := by
+      simpa [Ideal.map_span] using map_span_eq_sq_of_mem_ramifiedPrimes (finrank_eq_two d) hp P
+    have h_eq : p = d := eq_d_of_span_eq_sq ⟨h_prime⟩ P hP_sq
+    have hP_span : P = span {sqrtNegDInt d} := by
+      apply pow_left_inj two_ne_zero |>.mp
+      simpa [h_eq, span_singleton_pow, sqrtNegDInt_sq] using hP_sq.symm
+    change (span {sqrtNegDInt d}).IsPrime ∧ (span {sqrtNegDInt d}).LiesOver (span {(p : ℤ)})
+    exact hP_span ▸ ⟨hP_prime, hP_over⟩
+  have hQ_one : mk0 Q = 1 := (mk0_eq_one_iff _).2 ⟨sqrtNegDInt d, rfl⟩
+  -- Thus the subgroup generated by the ramified prime classes is trivial.
+  have h_gen : Subgroup.closure ((fun _ : ℕ ↦ mk0 Q) '' ramifiedPrimes (QuadField d)) ≤ ⊥ := by
+    refine (Subgroup.closure_le ⊥).mpr ?_
+    rintro _ ⟨p, -, rfl⟩
+    exact hQ_one
+  exact h_gen (mem_closure_of_sq_eq_one (Q := fun _ ↦ Q) h_minpoly h_adjoin
+    (fun p hp ↦ (hQ p hp).1) (fun p hp ↦ (hQ p hp).2) hc)
 
 open scoped Classical in
 /-- Let `w` and `J` be the primes of `K` above the prime number `p`, either equal and of norm

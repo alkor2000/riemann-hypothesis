@@ -237,6 +237,75 @@ noncomputable def oFlatLocConstOfSelfIso [IsAbsIntegrallyClosedLocal Ω] :
   CommAlgCat.isoMk (.ofBijective _ (Algebra.TensorProduct.includeLeft_bijective
     ((bijective_const_of_isDomain (B := .of Ω)).of_comp_left up_injective)))
 
+omit [Algebra R Ω] [Algebra Ω ℂ_[p]] in
+/-- Let `b` be a `ZMod p`-basis of `M`, `γ` an isomorphism from `M ⊗[ZMod p] L` (with `L` the
+locally constant `ZMod p`-valued functions on tests over `Ω`) to a coefficient functor `F`, and
+`c : Comparison F G` a comparison from a category `C` to `TestOver Ω`. Suppose `X` on tests over
+`Ω` has flat base change on `freeAb X` (`hX`), and `u : X' ≅ c.functor ⋙ X` is an isomorphism.
+Then the degree-zero classes `x ↦ c.coeffHom (γ (b i ⊗ x))` form a Leray–Hirsch basis on
+`freeAb X` iff `c` is bijective along `freeAbMap u.hom`. -/
+private lemma isLerayHirschBasis_of_basis_iff [Module (ZMod p) M] [IsScalarTower (ZMod p) OFlat M]
+    {I : Type} (b : Module.Basis I (ZMod p) M)
+    {C : Type 1} [Category.{0, 1} C] {F : AbFunctor (TestOver Ω)} {G : AbFunctor C}
+    (γ : moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙
+        tensorWith OFlat M) ≅ F)
+    (c : Comparison F G)
+    {X : TestOver Ω ⥤ Type 1} {X' : C ⥤ Type 1}
+    (hX : HasFlatBaseChange (freeAb X)) (u : X' ≅ c.functor ⋙ X) :
+    IsLerayHirschBasis (Φ := restrictAlong c.functor)
+        (G := moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg)))
+        (fun i ↦ mk₀
+          (X := restrictAlong c.functor
+            (moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg))))
+          (whiskerLeft c.functor (tensorWith.mk _ (b i) _ ≫ γ.hom) ≫ c.coeffHom))
+        (freeAb X) ↔
+      c.IsBijective (freeAbMap u.hom) := by
+  classical
+  -- By the basis `b`, flat base change and `γ`, the cohomology of `M ⊗ L` is a sum of copies
+  -- of that of `L`.
+  let E : (_ →₀ TotalH (freeAb X) _) ≃+ TotalH (freeAb X) _ :=
+    ((equivFinsuppOfBasisLeft b).symm ≪≫ₗ directSumRight ..).toAddEquiv.trans
+      (congrAddEquiv fun n ↦
+        .trans (.ofBijective _ (hX ..))
+          (.ofBijective _ (H.push_bijective_of_isIso γ.isIso_hom n)))
+  -- The `i`-th copy is mapped by pushing along `x ↦ b i ⊗ x` and `γ`.
+  have hE (i : I) (n : ℕ)
+      (x : H (freeAb X)
+        (moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg))) n) :
+      E (.single i (.of _ n x)) =
+        TotalH.comp (.comp (.of _ n x) (.homClass (tensorWith.mk _ (b i) _)))
+          (.homClass γ.hom) := by
+    simp [E, ← lof_eq_of (ZMod p)]
+    -- on the summand `n`: base change sends `b i ⊗ x` to the push of `x` along `x ↦ b i ⊗ x`,
+    -- and pushing along a map is composing with its class (`of_comp_homClass`)
+    simp only [lof_eq_of, of_comp_homClass, ← AddEquiv.coe_toAddMonoidHom, coe_congrAddEquiv,
+      DirectSum.map_of]
+    rfl
+  -- Under `E` the Leray–Hirsch map is restriction along `c.functor` followed by `c.coeffHom`.
+  have key : (lerayHirsch (Φ := restrictAlong c.functor)
+        (G := moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg)))
+        (fun i ↦ mk₀
+          (X := restrictAlong c.functor
+            (moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg))))
+          (whiskerLeft c.functor (tensorWith.mk _ (b i) _ ≫ γ.hom) ≫ c.coeffHom))
+        (freeAb X)).toAddMonoidHom =
+      (mapThenComp (restrictAlong c.functor) (.homClass c.coeffHom)).comp
+        E.toAddMonoidHom := by
+    ext i n x : 3
+    refine (lerayHirsch_single ..).trans (.trans ?_ congr(mapThenComp _ _ $(hE i n x)).symm)
+    -- unfold `mapThenComp`: restrict the composite along `c.functor`, then compose
+    simp only [mapThenComp, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.flip_apply]
+    rw [TotalH.map_comp_assoc, TotalH.map_comp_assoc]
+    simp_rw [map_homClass, ← homClass_comp]
+    rfl
+  -- Pull-back along the isomorphism `u` is bijective, and so is `E`.
+  have : IsIso (freeAbMap u.hom) := Functor.map_isIso freeAb u.hom
+  exact (Iff.of_eq (congrArg (fun f : _ →+ _ ↦ Bijective f) key)).trans <|
+    (E.bijective.of_comp_iff _).trans <|
+      ((IsCohomEquiv.of_isIso
+        (freeAbMap u.hom)).bijective_pullbackAlong.of_comp_iff' _).symm.trans
+        bijective_totalH_iff_isBijective
+
 /-- Primitive comparison. Let `Ω` be algebraically closed with a map to `ℂ_p`, `Y` proper over `R`
 and charted over `Ω` (`IsCharted`), and `M` an `O^♭`-module. Assume `ac`: for each perfect
 `O^♭`-algebra `b`, the functor `S ↦ Hom(b, S^♭)` on p-adic tests, with coefficients `S ↦ S^♭ ⊗ M`,
@@ -290,50 +359,6 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
     (faithfulSMul_iff_algebraMap_injective Ω ℂ_[p]).mpr (algebraMap Ω ℂ_[p]).injective
   let D : ComparedTheory (genericTestOver Ω) :=
     ⟨tiltTheory Ω M ac, _, θ, hasLineFormula_tiltTheory _ ac, hasLineFormula_locallyConstant Ω⟩
-  have lh_iff {X : TestOver Ω ⥤ Type 1} {X' : PadicTest ⥤ Type 1}
-      (hX : HasFlatBaseChange (freeAb X)) (u : X' ≅ c.functor ⋙ X) :
-      IsLerayHirschBasis D.comparison (freeAb X) ↔ c.IsBijective (freeAbMap u.hom) := by
-    -- By the basis `b`, flat base change and `γ`, the cohomology of `M ⊗ L` is a sum of copies
-    -- of that of `L`.
-    let E₀ : (_ →₀ TotalH (freeAb X) _) ≃+ TotalH (freeAb X) _ :=
-      ((equivFinsuppOfBasisLeft b).symm ≪≫ₗ directSumRight ..).toAddEquiv.trans
-        (congrAddEquiv fun n ↦
-          .trans (.ofBijective _ (hX ..))
-            (.ofBijective _ (H.push_bijective_of_isIso γ.isIso_hom n)))
-    -- The `i`-th copy is mapped by pushing along `x ↦ b i ⊗ x` and `γ`.
-    have hE (i : Module.Free.ChooseBasisIndex (ZMod p) M) (n : ℕ)
-        (x : H (freeAb X)
-          (moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg))) n) :
-        E₀ (.single i (.of _ n x)) =
-          TotalH.comp (.comp (.of _ n x) (.homClass (tensorWith.mk _ (b i) _)))
-            (.homClass γ.hom) := by
-      simp [E₀, ← lof_eq_of (ZMod p)]
-      -- on the summand `n`: base change sends `b i ⊗ x` to the push of `x` along `x ↦ b i ⊗ x`,
-      -- and pushing along a map is composing with its class (`of_comp_homClass`)
-      simp only [lof_eq_of, of_comp_homClass, ← AddEquiv.coe_toAddMonoidHom, coe_congrAddEquiv,
-        DirectSum.map_of]
-      rfl
-    -- `E` is `E₀` with its source written as the source of the Leray–Hirsch map of `D`.
-    let E : (D.Index →₀ TotalH (freeAb X) Theory.locallyConstant.functor) ≃+ _ := E₀
-    -- Under `E` the Leray–Hirsch map is restriction along `genericTestOver Ω` followed by
-    -- `c.coeffHom`.
-    have key : (lerayHirsch D.comparison (freeAb X)).toAddMonoidHom =
-        (mapThenComp (restrictAlong (genericTestOver Ω)) (.homClass c.coeffHom)).comp
-          E.toAddMonoidHom := by
-      ext i n x : 3
-      refine (lerayHirsch_single ..).trans (.trans ?_ congr(mapThenComp _ _ $(hE i n x)).symm)
-      -- unfold `mapThenComp`: restrict the composite along `genericTestOver Ω`, then compose
-      simp only [mapThenComp, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.flip_apply]
-      rw [TotalH.map_comp_assoc, TotalH.map_comp_assoc]
-      simp_rw [map_homClass, ← homClass_comp]
-      rfl
-    -- Pull-back along the isomorphism `u` is bijective, and so is `E`.
-    have : IsIso (freeAbMap u.hom) := Functor.map_isIso freeAb u.hom
-    exact (Iff.of_eq (congrArg (fun f : _ →+ _ ↦ Bijective f) key)).trans <|
-      (E.bijective.of_comp_iff _).trans <|
-        ((IsCohomEquiv.of_isIso
-          (freeAbMap u.hom)).bijective_pullbackAlong.of_comp_iff' _).symm.trans
-          bijective_totalH_iff_isBijective
   -- The point satisfies `D.IsFiniteLerayHirsch` (Leray–Hirsch and finiteness): `OFlat` and `Ω` are
   -- both initial, `ac` holds at `OFlat`, and the values of the two coefficients agree because the
   -- locally constant functions on `Spec Ω` are constant.
@@ -351,7 +376,7 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
       exact (congrArg (fun f ↦ F.map f x) h_hom).trans
         ((F.map_comp_apply _ _ x).trans (F.map_comp_apply _ _ _))
     -- The cohomology of the point with coefficients `L` consists of the constants `ZMod p`.
-    exact ⟨(lh_iff (hasFlatBaseChange_freeAb_reprBy _) u).2 h_bij,
+    exact ⟨(isLerayHirschBasis_of_basis_iff Ω b γ c (hasFlatBaseChange_freeAb_reprBy _) u).2 h_bij,
       .of_surjective _ ((sectionEquiv ..).surjective.comp
         (bijective_const_of_isDomain (B := .of Ω)).2)⟩
   -- So on the charted `Y` the Leray–Hirsch map is bijective and the mod `p` cohomology is finite.
@@ -368,7 +393,7 @@ lemma finite_and_primitive_comparison [IsAlgClosed Ω]
     exact (isBijective_algToBaseChange ..).finite_iff.2 h_fin_n
   · -- `toGenericPoints` is bijective by the valuative criterion.
     exact (isBijective_algToBaseChange Ω Y _).trans
-      ((lh_iff (hasFlatBaseChange_algPointsOf Ω Y)
+      ((isLerayHirschBasis_of_basis_iff Ω b γ c (hasFlatBaseChange_algPointsOf Ω Y)
         (isoOfAppBijective (toGenericPoints Ω he Y) (·.bijective_generic_points))).1 h_lh)
       (freeAb.hom_ext fun _ _ ↦ rfl)
 

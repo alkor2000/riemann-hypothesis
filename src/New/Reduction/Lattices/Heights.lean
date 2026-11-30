@@ -78,10 +78,10 @@ lemma isAlgebraic_of_bounded_real_orbits {K : Type*} [Field K] [Algebra K ℂ] {
   by_contra hx
   obtain ⟨σ, hσ⟩ := (show Transcendental K x from hx).exists_algEquiv_apply_eq_add_one
   obtain ⟨b, hb⟩ := h σ
+  have h_comm : Function.Commute (σ : ℂ → ℂ) (· + 1) := fun z ↦ by simp
   have shift (n : ℕ) : (σ ^ n) x = x + n := by
-    induction n with
-    | zero => simp
-    | succ n ih => simp [pow_succ', AlgEquiv.mul_apply, ih, hσ, add_comm, add_left_comm]
+    simpa only [AlgEquiv.coe_pow, add_right_iterate_apply, nsmul_one] using
+      h_comm.iterate_eq_of_map_eq n hσ
   obtain ⟨n, hn⟩ := exists_nat_gt (b - x.re)
   have hle : x.re + n ≤ b := by simpa only [shift, Complex.add_re, Complex.natCast_re] using hb n
   linarith

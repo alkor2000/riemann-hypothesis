@@ -300,6 +300,20 @@ lemma exists_rat_place_of_prime {p : ℕ} (hp : p.Prime) :
 
 variable [NumberField K] [NumberField L]
 
+/-- A nonzero algebraic integer avoids the centre of every valuation ring above almost every
+prime of `K`. A prime where it lies in some centre divides the contraction of its principal
+ideal. -/
+private lemma eventually_not_mem_centerPrime {a : 𝓞 Ω} (ha : a ≠ 0) :
+    ∀ᶠ v : FinPlace K in Filter.cofinite,
+      ∀ A : ValuationSubring Ω, IsPlaceOver A v → a ∉ centerPrime Ω A := by
+  let I : Ideal (𝓞 K) := (span {a}).under (𝓞 K)
+  have hI : I ≠ ⊥ := under_ne_bot _ (span_singleton_eq_bot.ne.mpr ha)
+  refine (finite_factors hI).eventually_cofinite_notMem.mono fun v hv A hA ha_center ↦ ?_
+  have hI_le : I ≤ v.asIdeal := by
+    rw [hA.centerPrime_liesOver.over]
+    exact comap_mono ((span_singleton_le_iff_mem _).mpr ha_center)
+  exact hv (dvd_iff_le.mpr hI_le)
+
 variable (K) [TopologicalSpace Γ] [G : IsProGalois Γ K Ω] [Algebra.IsAlgebraic K Ω]
 
 instance : Algebra.IsAlgebraic (𝓞 K) Ω :=
@@ -346,10 +360,8 @@ lemma finite_ramified {U : Subgroup Γ} (hU : U.IsOpen) :
   -- If a cluster point `g` moves an integer `x`, so do all `σ` near `g`, in the same way.
   by_contra hx
   refine hg.frequently ((isLocallyConstant_smul (x : Ω)).eventually_eq g) ?_
-  -- But an inertia element `σ` above `v` with `σ x = g x` makes `v` divide the nonzero ideal `I`.
-  let I : Ideal (𝓞 K) := (span {g • x - (1 : Γ) • x}).under (𝓞 K)
-  have hI : I ≠ ⊥ := under_ne_bot _ (span_singleton_eq_bot.ne.mpr (sub_ne_zero.mpr hx))
-  refine (finite_factors hI).eventually_cofinite_notMem.mono ?_
+  -- The nonzero difference `g x - x` avoids the centres above almost every prime.
+  refine (eventually_not_mem_centerPrime (K := K) (sub_ne_zero.mpr hx)).mono ?_
   rintro v hv σ ⟨A, hA, -, h_ine⟩ hσ
   -- Inertia is the Frobenius condition with exponent `1`: `σ • x - x` lies in the maximal ideal.
   have h_small : A.valuation (σ • (x : Ω) - (x : Ω) ^ 1) < 1 :=
@@ -357,11 +369,7 @@ lemma finite_ramified {U : Subgroup Γ} (hU : U.IsOpen) :
   have h_mem : g • x - (1 : Γ) • x ∈ centerPrime Ω A := by
     simpa [mem_centerPrime, hσ, valuationVia, ← RingOfIntegers.coe_eq_algebraMap,
       New.smul_algebraMap_eq_algebraMap_smul] using h_small
-  -- So `v`, the prime of `𝓞 K` under the centre of `A`, contains `I`.
-  have hI_le : I ≤ v.asIdeal := by
-    rw [hA.centerPrime_liesOver.over]
-    exact comap_mono ((span_singleton_le_iff_mem _).mpr h_mem)
-  exact hv (dvd_iff_le.mpr hI_le)
+  exact hv A hA h_mem
 
 variable (Γ)
 

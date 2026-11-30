@@ -630,6 +630,11 @@ lemma one_le (h_scale : P.IsLargeScale n y W) : 1 ≤ W := by
 lemma hundred_le (h_scale : P.IsLargeScale n y W) : 100 ≤ y := by
   linarith only [h_scale.log_W_le, log_nonneg h_scale.one_le]
 
+/-- At a large scale `W`, the bound on `y` gives `2 · 10 ^ 8 · W ≤ W ^ 2`. -/
+private lemma mul_W_le_sq (h_scale : P.IsLargeScale n y W) : 2e8 * W ≤ W ^ 2 := by
+  have hW : 2e8 ≤ W := by linarith only [h_scale.mul_y_le_W, h_scale.hundred_le]
+  simpa only [sq] using mul_le_mul_of_nonneg_right hW (zero_le_one.trans h_scale.one_le)
+
 /-- At a large scale `W`, the modulus `q₂² = P.q₂ s ^ 2` is at most `W ^ n` for `s ≤ 32 y`. -/
 lemma q₂_sq_le (h_scale : P.IsLargeScale n y W) (hs : s ≤ 32 * y) : (P.q₂ s ^ 2 : ℕ) ≤ W ^ n :=
   P.q₂_sq_le (by linarith [h_scale.hundred_le]) (one_pos.trans_le h_scale.one_le) hs
@@ -703,9 +708,8 @@ lemma Parameters.IsAdmissibleData.exists_hasFields {P : Parameters} {x n m r s b
   obtain ⟨⟨hb_dvd : P.q₁ s * ⌊exp W⌋₊ ∣ b, -⟩, -⟩ := hb
   obtain ⟨hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊, hx₁_upper : log ⌊exp W⌋₊ ≤ W⟩ :=
     log_floor_exp_mem_Icc (zero_le_one.trans hW_one)
-  have hb_large : 2e8 * W ≤ log b := by
-    nlinarith only [pow_le_pow_right₀ hW_one (by norm_num : 2 ≤ 6), h_log_b.1, h_scale.mul_y_le_W,
-      hy]
+  have hb_large : 2e8 * W ≤ log b :=
+    h_scale.mul_W_le_sq.trans ((pow_le_pow_right₀ hW_one (by decide : 2 ≤ 6)).trans h_log_b.1)
   have h_log_log : log (log ⌊exp W⌋₊) ≤ log W :=
     log_le_log (by linarith [h_scale.mul_y_le_W]) hx₁_upper
   -- the fields not listed are the fields of `h_adm` of the same name
@@ -774,7 +778,7 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
   obtain ⟨b, hb, hb_eq, hL, -⟩ := h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   set L : ℝ := log b
   have hL_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ hW_one (by norm_num)).trans hL.1
-  have hL_large : 2e8 * W ≤ L := by nlinarith only [hL_sq, h_large, hy]
+  have hL_large : 2e8 * W ≤ L := h_scale.mul_W_le_sq.trans hL_sq
   have hm_mul : L ≤ m * L := le_mul_of_one_le_left (by linarith) (by linarith)
   have hx_le : x ≤ ⌊exp W⌋₊ := Nat.le_floor ((log_le_iff_le_exp hx_pos).1 (by linarith))
   have hb_ge : ⌊exp W⌋₊ ≤ b :=

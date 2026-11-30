@@ -391,13 +391,18 @@ def DescentPair.blockMass : ℂ :=
   Nat.card (O.TwistGL r) * (∏ i : O.TwistIndex, (O.twistPlace i).q) ^ (O.rankDiff * card r) /
     card (n × r → (O.levelModulus 1).ResidueRing) / Nat.card (O.ChosenGL r)
 
-/-- Suppose that the signs of `W` agree or that `π_M Q ≠ (1)`. Then the finite datum `O.blockDatum`
-is sharp (`New.SiegelWeil.IsSharp`) for the level `J_M = levelOf O.chosenPlace ⊥`, off the places of
-`π_M Q` and their conjugates, and its mass is `c_Ψ = O.blockMass`. -/
-lemma DescentPair.isSharp_blockDatum [WeilData E]
-    (hW : (∀ i j : r, O.signs i = O.signs j) ∨ Nonempty (O.levelModulus 1).places) :
-    IsSharp O.charV (O.levelModulus 1).places.conjClosure O.blockDatum.val (levelOf O.chosenPlace ⊥)
-      O.blockMass := by
+/-- For a CM field `E`, finite index types `r` and `n`, and a descent pair `O : DescentPair E r n`,
+let `blockFn : Matrix n r (O.levelModulus 1).ResidueRing → ℂ` send `x` to
+`O.residueBlockDatum fun i ↦ x.map (levelResidueAt i)`. The squared `ℓ²`-norm
+`star blockFn ⬝ᵥ blockFn` equals
+`Nat.card (O.TwistGL r) * (∏ i : O.TwistIndex, (O.twistPlace i).q) ^ (O.rankDiff * card r)`. -/
+private lemma DescentPair.dotProduct_star_blockFn :
+    star (fun x : Matrix n r (O.levelModulus 1).ResidueRing ↦
+        O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ x.map (levelResidueAt i)) ⬝ᵥ
+      (fun x : Matrix n r (O.levelModulus 1).ResidueRing ↦
+        O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ x.map (levelResidueAt i)) =
+      Nat.card (O.TwistGL r) *
+        (∏ i : O.TwistIndex, (O.twistPlace i).q) ^ (O.rankDiff * card r) := by
   classical
   let blockFn (x : Matrix n r (O.levelModulus 1).ResidueRing) : ℂ :=
     O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ x.map (levelResidueAt i)
@@ -436,20 +441,32 @@ lemma DescentPair.isSharp_blockDatum [WeilData E]
     rw [← card_ResField, ← Nat.cast_pow, ← Nat.cast_mul, DescentPair.rankDiff,
       ← card_isUnit_submatrix O.incl, Nat.card_eq_fintype_card, Fintype.card_subtype]
     exact sum_boole _ _
+  calc star blockFn ⬝ᵥ blockFn
+      = ∑ x : Matrix n r (O.levelModulus 1).ResidueRing, ∏ i, ind i (e x i) :=
+        Finset.sum_congr rfl fun x _ ↦ h_sq x
+    _ = ∑ X : ∀ i, Matrix n r (ResField (O.placeAt i)), ∏ i, ind i (X i) :=
+        e.sum_comp fun X ↦ ∏ i, ind i (X i)
+    _ = ∏ i, ∑ X, ind i X := (Fintype.prod_sum ind).symm
+    _ = ∏ i : O.TwistIndex, (Nat.card (GL r (ResField (O.twistPlace i))) *
+          (O.twistPlace i).q ^ (O.rankDiff * card r) : ℂ) := by
+        simp only [prod_sum_type, h_chosen, h_twist, prod_const_one, one_mul]
+    _ = Nat.card (O.TwistGL r) * (∏ i, (O.twistPlace i).q) ^ (O.rankDiff * card r) := by
+        simp only [prod_mul_distrib, prod_pow, TwistGL, Nat.card_pi, Nat.cast_prod]
+        rfl
+
+/-- Suppose that the signs of `W` agree or that `π_M Q ≠ (1)`. Then the finite datum `O.blockDatum`
+is sharp (`New.SiegelWeil.IsSharp`) for the level `J_M = levelOf O.chosenPlace ⊥`, off the places of
+`π_M Q` and their conjugates, and its mass is `c_Ψ = O.blockMass`. -/
+lemma DescentPair.isSharp_blockDatum [WeilData E]
+    (hW : (∀ i j : r, O.signs i = O.signs j) ∨ Nonempty (O.levelModulus 1).places) :
+    IsSharp O.charV (O.levelModulus 1).places.conjClosure O.blockDatum.val (levelOf O.chosenPlace ⊥)
+      O.blockMass := by
+  classical
+  let blockFn (x : Matrix n r (O.levelModulus 1).ResidueRing) : ℂ :=
+    O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ x.map (levelResidueAt i)
   have h_normSq : star blockFn ⬝ᵥ blockFn =
       Nat.card (O.TwistGL r) * (∏ i : O.TwistIndex, (O.twistPlace i).q) ^ (O.rankDiff * card r) :=
-    calc star blockFn ⬝ᵥ blockFn
-        = ∑ x : Matrix n r (O.levelModulus 1).ResidueRing, ∏ i, ind i (e x i) :=
-          Finset.sum_congr rfl fun x _ ↦ h_sq x
-      _ = ∑ X : ∀ i, Matrix n r (ResField (O.placeAt i)), ∏ i, ind i (X i) :=
-          e.sum_comp fun X ↦ ∏ i, ind i (X i)
-      _ = ∏ i, ∑ X, ind i X := (Fintype.prod_sum ind).symm
-      _ = ∏ i : O.TwistIndex, (Nat.card (GL r (ResField (O.twistPlace i))) *
-            (O.twistPlace i).q ^ (O.rankDiff * card r) : ℂ) := by
-          simp only [prod_sum_type, h_chosen, h_twist, prod_const_one, one_mul]
-      _ = Nat.card (O.TwistGL r) * (∏ i, (O.twistPlace i).q) ^ (O.rankDiff * card r) := by
-          simp only [prod_mul_distrib, prod_pow, TwistGL, Nat.card_pi, Nat.cast_prod]
-          rfl
+    O.dotProduct_star_blockFn
   have h_vac : O.blockDatum = vacuumDatum O.W (stdSpace E n) (O.levelModulus 1) blockFn := by
     refine Subtype.ext ?_
     unfold blockDatum vacuumDatum

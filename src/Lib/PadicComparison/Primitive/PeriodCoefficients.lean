@@ -165,24 +165,30 @@ lemma exists_comp_eq_tau_smul_id {p : ℕ} [ThePrime p] (S : Type*) [CommRing S]
     ext
     simp [Algebra.algebraMap_eq_smul_one]
 
-/-- The completed step of `CoeffCompBijective.periodAlg_of_almostCoeff`. Let `ψ`, `ψ'` be functors
-to `O♭`-algebras with perfect values on which `pFlat` is regular, compared by `β` along `φ`, and let
-`S` be a `p`-torsion-free `A_inf`-algebra; `α : N' ⟶ φ ⋙ N` compares `N` and `N'`, the functors on
-`C` and `C'` whose cohomology is taken. If the comparison is bijective for the coefficients
-`b ↦ b ⊗ (O♭ ⊗ S) ⊗ 𝔪`, then it is bijective for the coefficients `b ↦ ((S ⊗ W(𝔪)) ⊗ W(b))^`. Here
-`𝔪` is the maximal ideal of `O♭`, `W(𝔪) = wittOfMaxIdeal`, and `^` is the `p`-adic completion. -/
-private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' : Type 1}
-    [Category C] [Category C'] {p : ℕ} [ThePrime p] {N : AbFunctor C} {N' : AbFunctor C'}
-    {φ : C' ⥤ C} {α : N' ⟶ φ ⋙ N} {S : Type} [CommRing S] [Algebra Ainf S]
-    (h_reg : IsSMulRegular S p) {ψ : C ⥤ CommAlg OFlat} {ψ' : C' ⥤ CommAlg OFlat}
-    {β : φ ⋙ ψ ⟶ ψ'} (hψ : ∀ A : C, IsPerfectTorsionFree (ψ A))
-    (hψ' : ∀ A : C', IsPerfectTorsionFree (ψ' A))
-    (h_red : CoeffCompBijective β α (almostCoeff (OFlat ⊗[Ainf] S))) :
-    CoeffCompBijective β α ((asModules (wittFunctor (k := OFlat)) ⋙
-      tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙ moduleCompletion S p) := by
+/-- Let `p` be a prime and `S` a `p`-torsion-free `Ainf`-algebra (`IsSMulRegular S p`). Let
+`W(𝔪) = wittOfMaxIdeal` be the Witt vectors of the maximal ideal `𝔪` of `OFlat`. There is a
+natural transformation `redCompl` from
+`((asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙`
+`moduleCompletion S p) ⋙ forget₂ _ Ab` to `almostCoeff (OFlat ⊗[Ainf] S) ⋙ forget₂ _ Ab` such
+that on every `b : CommAlg OFlat` satisfying `IsPerfectTorsionFree b`, the completed module
+`((asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙`
+`moduleCompletion S p).obj b` is `p`-torsion-free (`IsSMulRegular _ p`) and `redCompl.app b` is
+reduction modulo `p` (`IsReductionMod p`). -/
+private lemma exists_completion_wittOfMaxIdeal_isReductionMod {p : ℕ} [ThePrime p]
+    (S : Type) [CommRing S] [Algebra Ainf S] (h_reg : IsSMulRegular S p) :
+    ∃ redCompl : ((asModules (wittFunctor (k := OFlat)) ⋙
+          tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙
+        moduleCompletion S p) ⋙ forget₂ _ Ab ⟶
+      almostCoeff (OFlat ⊗[Ainf] S) ⋙ forget₂ _ Ab,
+      ∀ (b : CommAlg OFlat), IsPerfectTorsionFree b →
+        IsSMulRegular (((asModules (wittFunctor (k := OFlat)) ⋙
+          tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙ moduleCompletion S p).obj b) p ∧
+          IsReductionMod p fun y : ((asModules (wittFunctor (k := OFlat)) ⋙
+            tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙ moduleCompletion S p).obj b ↦
+            redCompl.app b y := by
   -- Put `P b = (S ⊗ W(𝔪)) ⊗ W(b)`. The zeroth coordinates give a natural map
   -- `red b : P b → b ⊗ (O♭ ⊗ S) ⊗ 𝔪` that kills `p` and is reduction modulo `p` for perfect `b`.
-  -- It induces `redCompl` on the completion of `P`, to which the adic step lifts `h_red`.
+  -- It induces `redCompl` on the completion of `P`.
   obtain ⟨(h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat)),
     (h_witt : IsCompleteTorsionFree Ainf), -⟩ :=
       isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
@@ -249,22 +255,46 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
     change redCompl.app b y = 0 ↔ ∃ z, p • z = y
     rw [hxy, (h_red_mod b).right x]
     exact h_rep_zero.symm.trans h_ker
+  have h_reg_tensor : IsSMulRegular (S ⊗[Ainf] wittOfMaxIdeal) p :=
+    isSMulRegular_tensor_of_flat_mod c h_modW hc
+      (h_witt.regular.submodule (wittOfMaxIdeal.restrictScalars ℕ) _) h_reg
+  refine ⟨redCompl, fun b hb ↦ ?_⟩
+  have h_perf : PerfectRing b p := hb.left
+  exact ⟨Adic.isSMulRegular_completion (isSMulRegular_tensor_witt h_reg_tensor hb), h_compl_mod b⟩
+
+/-- The completed step of `CoeffCompBijective.periodAlg_of_almostCoeff`. Let `ψ`, `ψ'` be functors
+to `O♭`-algebras with perfect values on which `pFlat` is regular, compared by `β` along `φ`, and let
+`S` be a `p`-torsion-free `A_inf`-algebra; `α : N' ⟶ φ ⋙ N` compares `N` and `N'`, the functors on
+`C` and `C'` whose cohomology is taken. If the comparison is bijective for the coefficients
+`b ↦ b ⊗ (O♭ ⊗ S) ⊗ 𝔪`, then it is bijective for the coefficients `b ↦ ((S ⊗ W(𝔪)) ⊗ W(b))^`. Here
+`𝔪` is the maximal ideal of `O♭`, `W(𝔪) = wittOfMaxIdeal`, and `^` is the `p`-adic completion. -/
+private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' : Type 1}
+    [Category C] [Category C'] {p : ℕ} [ThePrime p] {N : AbFunctor C} {N' : AbFunctor C'}
+    {φ : C' ⥤ C} {α : N' ⟶ φ ⋙ N} {S : Type} [CommRing S] [Algebra Ainf S]
+    (h_reg : IsSMulRegular S p) {ψ : C ⥤ CommAlg OFlat} {ψ' : C' ⥤ CommAlg OFlat}
+    {β : φ ⋙ ψ ⟶ ψ'} (hψ : ∀ A : C, IsPerfectTorsionFree (ψ A))
+    (hψ' : ∀ A : C', IsPerfectTorsionFree (ψ' A))
+    (h_red : CoeffCompBijective β α (almostCoeff (OFlat ⊗[Ainf] S))) :
+    CoeffCompBijective β α ((asModules (wittFunctor (k := OFlat)) ⋙
+      tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)) ⋙ moduleCompletion S p) := by
+  -- `exists_completion_wittOfMaxIdeal_isReductionMod` provides a natural map `redCompl` from the
+  -- completion of `P b = (S ⊗ W(𝔪)) ⊗ W(b)` to `almostCoeff (O♭ ⊗ S)` that is reduction modulo `p`
+  -- on `p`-torsion-free values, to which the adic step lifts `h_red`.
+  let P : CommAlg OFlat ⥤ ModuleCat S :=
+    asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)
+  let Q : ModuleCat S ⥤ ModuleCat S := moduleCompletion S p
+  obtain ⟨redCompl, h_compl⟩ := exists_completion_wittOfMaxIdeal_isReductionMod S h_reg
   -- So on values with `IsPerfectTorsionFree` the sequence of `p` and `redCompl` is short exact.
   have h_exact {D : Type 1} [Category D] {χ : D ⥤ CommAlg OFlat}
       (hχ : ∀ A : D, IsPerfectTorsionFree (χ.obj A)) :
       ModShortExact (Φ := χ ⋙ P ⋙ Q) (G := moduleCoeff (χ ⋙ almostCoeff (OFlat ⊗[Ainf] S)))
-        (p : S) (whiskerRight (χ.whiskerLeft redCompl) uliftFunctor) := by
-    refine modShortExact_of_isReductionMod (Φ := χ ⋙ P ⋙ Q) (q := χ.whiskerLeft redCompl) fun A ↦ ?_
-    have h_perf : PerfectRing (χ.obj A) p := (hχ A).left
-    have h_reg_tensor : IsSMulRegular (S ⊗[Ainf] wittOfMaxIdeal) p :=
-      isSMulRegular_tensor_of_flat_mod c h_modW hc
-        (h_witt.regular.submodule (wittOfMaxIdeal.restrictScalars ℕ) _) h_reg
-    exact ⟨Adic.isSMulRegular_completion (isSMulRegular_tensor_witt h_reg_tensor (hχ A)),
-      h_compl_mod _⟩
+        (p : S) (whiskerRight (χ.whiskerLeft redCompl) uliftFunctor) :=
+    modShortExact_of_isReductionMod (Φ := χ ⋙ P ⋙ Q) (q := χ.whiskerLeft redCompl) fun A ↦
+      h_compl _ (hχ A)
   -- A comparison of derived complete cohomology groups is bijective if it is so modulo `p`.
   have h_dc {D : Type 1} [Category D] (χ : D ⥤ CommAlg OFlat) (L : AbFunctor D) (n : ℕ) :
       IsDerivedComplete (p : S) (H L (moduleCoeff (χ ⋙ P ⋙ Q)) n) :=
-    .cohomology (fun _ ↦ .of_isAdicComplete (isAdicComplete h_fg)) L n
+    .cohomology (fun _ ↦ .of_isAdicComplete (isAdicComplete (fg_span_singleton _))) L n
   -- The adic step is stated for any functor `F` with a map `r` to the almost coefficients, in
   -- place of `P ⋙ Q` and `redCompl`.
   have h_adic {F : CommAlg OFlat ⥤ ModuleCat S}

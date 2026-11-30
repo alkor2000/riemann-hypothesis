@@ -88,6 +88,11 @@ lemma norm_pow_sub_pow_eq_one {x : PadicAlgCl ℓ} (hx : IsOfFinOrder x) (a b : 
     _ ≤ ‖x ^ a - x ^ b‖ :=
       (Valuation.integer.integers _).le_of_dvd (sub_dvd_pow_sub_pow (z ^ a) (z ^ b) _)
 
+/-- The roots of a product of monic linear factors are exactly their specified roots. -/
+private lemma isRoot_multiset_prod_X_sub_C_iff {F : Type*} [Field F] (μ : Multiset F) (x : F) :
+    (μ.map (X - C ·)).prod.IsRoot x ↔ x ∈ μ := by
+  rw [← mem_roots (monic_multisetProd_X_sub_C μ).ne_zero, roots_multiset_prod_X_sub_C]
+
 /-- Let the matrix `Z` be killed by the polynomial with roots `μ`, where each member `y` of `μ` is
 different from `1` and satisfies `y ^ (D.levelPrime i ^ d - 1) = 1` for some `1 ≤ d ≤ D.r`. Then the
 `ℓ`-adic valuation of `det (Z - 1)` is at most `card r` times that of `D.chosenGroupOrder`. -/
@@ -99,10 +104,9 @@ lemma ellVal_det_sub_one_le_card_mul {i : Fin 2} {μ : Multiset (PadicAlgCl ℓ)
   -- so the valuation of `x - 1` is at most that of `D.levelPrime i ^ d - 1`.
   have h_root : ∀ x ∈ Z.charpoly.roots, ellVal (x - 1) ≤ padicValNat ℓ D.chosenGroupOrder := by
     intro x hx
-    have hxμ : x ∈ μ := by
-      simpa only [IsRoot.def, eval_multiset_prod, Multiset.map_map, Function.comp_apply, eval_sub,
-        eval_X, eval_C, prod_eq_zero_iff, mem_map, sub_eq_zero,
-        exists_eq_right'] using isRoot_of_isRoot_charpoly h_kill (isRoot_of_mem_roots hx)
+    have hxμ : x ∈ μ :=
+      (isRoot_multiset_prod_X_sub_C_iff μ x).1
+        (isRoot_of_isRoot_charpoly h_kill (isRoot_of_mem_roots hx))
     obtain ⟨h_ne, d, ⟨hd_pos, hd_le⟩, hxd⟩ := hμ x hxμ
     have h_norm : ‖(D.levelPrime i ^ d - 1 : PadicAlgCl ℓ)‖ ≤ ‖x - 1‖ := by
       simpa only [NeZero.pos, Nat.cast_pred,
@@ -344,10 +348,10 @@ lemma IsRepOfType.exists_map_pow_eq_one_and_ellVal_det_le (hc : IsLiftSetting O 
     have h_pow : aeval (R s).val (X ^ N - 1 : (PadicAlgCl ℓ)[X]) = 0 :=
       (hR.local_conditions v (by simp) hA).1.aeval_eq_zero_of_roots h_val hs
         (hμ.polyKillsAt hR_zero) _
-        (by
-          simpa only [IsRoot.def, eval_multiset_prod, Multiset.map_map, Function.comp_apply,
-            eval_sub, eval_X, eval_C, prod_eq_zero_iff, mem_map, sub_eq_zero, exists_eq_right',
-            eval_pow, eval_one] using hμ.pow_factorial_eq_one)
+        (fun z hz ↦ by
+          have hzμ := (isRoot_multiset_prod_X_sub_C_iff μ z).1 hz
+          simpa only [IsRoot.def, eval_sub, eval_pow, eval_X, eval_one, sub_eq_zero] using
+            hμ.pow_factorial_eq_one z hzμ)
     simpa only [map_pow, Units.ext_iff, Units.val_pow_eq_pow_val, Units.val_one, aeval_sub, aeval_X,
       map_one, sub_eq_zero] using h_pow
   · -- both matrices are killed by the polynomial with roots `μ`
@@ -532,8 +536,10 @@ lemma IsRepOfType.exists_inertia_isRoot_charpoly (hc : IsLiftSetting O c ϑ) {R 
       MonoidHom.coe_ofClass, RingHom.coe_coe, Function.comp_apply, pow_one] using hR.labeled hs
   have h_root (x : PadicAlgCl ℓ) (hx : (Z.map fun ξ ↦ X - C (τ ξ)).prod.IsRoot x) :
       ∃ ξ ∈ Z, x = τ ξ := by
-    simpa only [IsRoot.def, eval_multiset_prod, Multiset.map_map, Function.comp_apply, eval_sub,
-      eval_X, eval_C, prod_eq_zero_iff, mem_map, sub_eq_zero] using hx
+    have hx' : ((Z.map τ).map (X - C ·)).prod.IsRoot x := by
+      simpa only [Multiset.map_map, Function.comp_apply] using hx
+    obtain ⟨ξ, hξ, h⟩ := Multiset.mem_map.mp ((isRoot_multiset_prod_X_sub_C_iff (Z.map τ) x).1 hx')
+    exact ⟨ξ, hξ, h.symm⟩
   refine ⟨s, τ, ιℓ.injective.comp IsFaithfulMulChar.injective, fun p hp_root ↦ ?_, ?_⟩
   · have h_fin : IsFiniteTypeAt R A := (hR.local_conditions _ (by simp) hA).1
     refine h_fin.aeval_eq_zero_of_roots h_val s.prop h_poly p fun x hx ↦ ?_

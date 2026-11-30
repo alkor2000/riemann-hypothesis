@@ -317,7 +317,7 @@ lemma tendsto_partialIntegral (B : Set (FinPlace E)) {Φ : G E s → ℂ} (hΦ :
   -- points integral at every place outside `B`.
   let K (A : Set (FinPlace E)) : Set (G E s) := {g | g.2 ∈ localLevel n A}
   have h_meas (A : Set (FinPlace E)) : MeasurableSet (K A) :=
-    ((isOpen_coe_localLevel A).preimage continuous_snd).measurableSet
+    (isOpen_finPart_mem_localLevel A).measurableSet
   have h_anti : Antitone fun R : Finset (FinPlace E) ↦ K ((R : Set (FinPlace E)) \ B) :=
     fun R R' h_le g hg w hw ↦ hg w ⟨h_le hw.1, hw.2⟩
   have h_inter : (⋂ R : Finset (FinPlace E), K ((R : Set (FinPlace E)) \ B)) = K Bᶜ := by
@@ -349,7 +349,7 @@ lemma IsSharp.partialIntegral_eq (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ
     S.petersson y' (fun h ↦ y (h * (x, 1) * (u : G E s)))
   let finPart (k : Gf E n) : ℂ := if k ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0
   have h_meas : MeasurableSet {g : G E s | g.2 ∈ localLevel n S₀ᶜ} :=
-    ((isOpen_coe_localLevel S₀ᶜ).preimage continuous_snd).measurableSet
+    (isOpen_finPart_mem_localLevel S₀ᶜ).measurableSet
   have h_point (g : G E s) : {g : G E s | g.2 ∈ localLevel n S₀ᶜ}.indicator (fun g ↦
       weilMatrixCoeff b φ φ g * S.petersson y' (rightRegular ℂ (G E s) ℂ ((u : G E s) * g) y)) g =
       realPart g.1 * finPart g.2 := by
@@ -404,7 +404,7 @@ lemma integral_eq_zero_of_lift_eq_zero (hF : IsSharp b S₀ F J c) [b.HasWeight 
         0 := by
       simpa [φ, h_lift, petersson, measureReal_univ_ne_zero] using h_eq.symm
     have h_meas : MeasurableSet {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)} :=
-      ((isOpen_coe_localLevel _).preimage continuous_snd).measurableSet
+      (isOpen_finPart_mem_localLevel _).measurableSet
     rw [partialIntegral, ← integral_indicator h_meas, ← h_vanish]
     refine integral_congr_ae (.of_forall fun g ↦ ?_)
     by_cases hg : g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)

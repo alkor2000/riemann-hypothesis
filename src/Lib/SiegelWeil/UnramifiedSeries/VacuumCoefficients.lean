@@ -88,6 +88,12 @@ lemma isOpen_coe_localLevel (A : Set (FinPlace E)) : IsOpen (localLevel n A : Se
   Subgroup.isOpen_mono stdLevel_le_localLevel isOpen_stdLevel
 
 omit [WeilData E] in
+/-- The adelic points whose finite components are integral at the places in `A` form an open set. -/
+lemma isOpen_finPart_mem_localLevel (A : Set (FinPlace E)) :
+    IsOpen {g : G E s | g.2 ∈ localLevel n A} :=
+  (isOpen_coe_localLevel A).preimage continuous_snd
+
+omit [WeilData E] in
 lemma countable_quotient_localLevel (A : Set (FinPlace E)) :
     Countable (Gf E n ⧸ localLevel n A) := by
   have := QuotientGroup.discreteTopology (isOpen_coe_localLevel (n := n) A)

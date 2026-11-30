@@ -74,7 +74,7 @@ private lemma integral_norm_weilMatrixCoeff_localLevel_pos [DecidableEq m]
   let L : Subgroup (G E (1 : n → ℤˣ)) :=
     (localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n))
   have hL_open : IsOpen (L : Set (G E (1 : n → ℤˣ))) :=
-    (isOpen_coe_localLevel (E := E) (n := n) Set.univ).preimage continuous_snd
+    isOpen_finPart_mem_localLevel Set.univ
   have h_cont : Continuous fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g := by
     unfold weilMatrixCoeff
     fun_prop
@@ -111,7 +111,7 @@ lemma summable_norm_vacuumCoeff_univ (h_rank : 2 * card n < card m) :
     (localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n))
   let r (q : Gf E n ⧸ localLevel n Set.univ) : G E (1 : n → ℤˣ) := ((cosetRep q).val : G E 1)
   have hL_open : IsOpen (L : Set (G E (1 : n → ℤˣ))) :=
-    (isOpen_coe_localLevel (E := E) (n := n) Set.univ).preimage continuous_snd
+    isOpen_finPart_mem_localLevel Set.univ
   have mem_L (q : Gf E n ⧸ localLevel n Set.univ) (g : G E (1 : n → ℤˣ)) :
       (r q)⁻¹ * g ∈ L ↔ q = (g.2 : Gf E n ⧸ localLevel n Set.univ) := by
     have h_snd : (r q)⁻¹ * g ∈ L ↔ ((cosetRep q).val)⁻¹ * g.2 ∈ localLevel n Set.univ := by

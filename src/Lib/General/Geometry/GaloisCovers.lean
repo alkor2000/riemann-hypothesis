@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Baire.BaireMeasurable
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.Analysis.Analytic.Uniqueness
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
@@ -441,10 +442,9 @@ lemma exists_algHom_specMap_comp_eq {W Z : Scheme} {c : W ⟶ Z} {A B : Type} [C
     (hp : IsPullback p (specMap (algebraMap A B)) c u) (K : Type) [CommRing K] [Algebra A K]
     (y : Spec (of K) ⟶ W) (hy : y ≫ c = specMap (algebraMap A K) ≫ u) :
     ∃ χ : B →ₐ[A] K, specMap χ ≫ p = y := by
-  let l : specOver A K ⟶ specOver A B := homMk (hp.lift y _ hy) (hp.lift_snd y _ hy)
-  obtain ⟨χ, hχ⟩ := specOver.map_bijective.surjective l
-  have h_left : specMap (χ : B →+* K) = hp.lift y _ hy := congrArg Hom.left hχ
-  exact ⟨χ, by rw [h_left, hp.lift_fst]⟩
+  obtain ⟨χ, h_left⟩ := TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq (R := A)
+    (hp.lift y _ hy) (hp.lift_snd y _ hy)
+  exact ⟨χ, (congrArg (· ≫ p) h_left).trans (hp.lift_fst ..)⟩
 
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ` acting through `s`, and let `Spec B` be its
 pull-back along `u : Spec A ⟶ Z`, where the field-valued points of `A` have characteristic zero.

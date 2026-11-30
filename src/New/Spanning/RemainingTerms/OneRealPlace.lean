@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.BorderedDeterminant
 import Lib.Cohomology.Etale.Basic
@@ -903,13 +904,14 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
       ‖(1 + vecMulVec ((differenceX₀ hi γ Z ω L).col (last i))
         (star ((differenceX₀ hi γ Z ω L).col (last i)))).det‖ := by
   set w : 𝔰.κ → ℂ := (differenceX₀ hi γ Z ω L).col (last i)
+  have h_det : (1 + vecMulVec w (star w)).det = 1 + star w ⬝ᵥ w := by
+    simpa only [one_smul, one_mul] using TauCeti.det_one_add_smul_vecMulVec (1 : ℂ) w (star w)
+  rw [h_det]
   obtain h_low | h_top := le_or_gt j 𝔰.ϱ
   · obtain rfl : i = j := hij.trans (min_eq_right h_low)
-    rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow,
-      ← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
+    rw [← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
     simp
-  · have h_one_le : 1 ≤ ‖(1 + vecMulVec w (star w)).det‖ := by
-      rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
+  · have h_one_le : 1 ≤ ‖1 + star w ⬝ᵥ w‖ := by
       have h_nonneg : 0 ≤ (star w ⬝ᵥ w).re :=
         (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
       grw [← Complex.re_le_norm, Complex.add_re, Complex.one_re, ← h_nonneg, add_zero]

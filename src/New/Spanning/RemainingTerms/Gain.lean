@@ -77,8 +77,8 @@ lemma linkCorank_eq_zero_iff : S.linkCorank γ γ' = 0 ↔ link γ = link γ' :=
 vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
 `c⁺ = S.linkCorank γ γ'` is the codimension of the intersection of the links in each of them, and
 the natural number `j - ϱ` is `1` at the top rank and `0` below. -/
-lemma le_finrank_commonLink_add (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
-    𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
+lemma HasCellRank.commonLink_corank_le (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
+    𝔰.k - finrank E (commonLink γ γ') ≤ S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
   have h_linked : finrank E (linkedX₀ γ) + (j - 𝔰.ϱ) = 𝔰.k := h_cell.finrank_linkedX₀_add_sub
   have h_inf : finrank E (linkedX₀ γ) + finrank E ↥(link γ ⊓ link γ') ≤
       finrank E (commonLink γ γ') + (𝔰.k + 1) := finrank_linkedX₀_add_finrank_inf_le γ γ'

@@ -121,8 +121,8 @@ lemma IsNearPairOverAgreeingBlock.corank_le_and_pairDiscriminant_le {E : Type} [
   have h_one_le_d : 1 ≤ d := hq.one_le_pairDiscriminant
   have h_gain := hq.scaled_pairDiscriminant_sq_le
   obtain ⟨⟨⟨h_near, -⟩, h_cell⟩, ⟨⟨h_near', -⟩, h_cell'⟩, s, -, h_over, h_over'⟩ := hq
-  have h_corank : 𝔰.k ≤ finrank E (commonLink γ γ') + i + (j - 𝔰.ϱ) :=
-    le_finrank_commonLink_add h_cell γ'
+  have h_corank : 𝔰.k - finrank E (commonLink γ γ') ≤ i + (j - 𝔰.ϱ) :=
+    h_cell.commonLink_corank_le γ'
   have h_bound := (levelGauge_pos h_over' h_cell').le.trans (h_near'.levelGauge_le h_over' h_cell')
   have hb₂ : 2 ≤ S.b := two_le_b
   have h_ratio : S.b ^ 18 ≤ (S.M : ℝ) / 2 := by
@@ -416,8 +416,8 @@ theorem sum_termSize_mul_not_inSameLinkClass_le {E : Type} [Field E] [CMType E]
   set i : ℕ := S.linkCorank γ γ'
   have h_gain := hq.scaled_pairDiscriminant_sq_le
   obtain ⟨⟨-, h_cell : S.HasCellRank j γ⟩, ⟨-, h_cell' : S.HasCellRank j' γ'⟩, -⟩ := hq
-  have h_corank : 𝔰.k ≤ finrank E (commonLink γ γ') + i + (j - 𝔰.ϱ) :=
-    le_finrank_commonLink_add h_cell γ'
+  have h_corank : 𝔰.k - finrank E (commonLink γ γ') ≤ i + (j - 𝔰.ϱ) :=
+    h_cell.commonLink_corank_le γ'
   rcases eq_or_ne i 0 with hi | hi
   · -- Equal links: `𝗀` vanishes for both terms, so both lie below the top cell rank, corank `0`.
     have h_link : link γ = link γ' := linkCorank_eq_zero_iff.1 hi
@@ -481,9 +481,9 @@ theorem sum_termSize_mul_inSameLinkClass_le {E : Type} [Field E] [CMType E]
     simpa [h_zero, h_top] using
       pairDiscriminant_sq_le h_agrees h_meet h_over h_over' h_cell h_cell'
   have h_corank : 𝔰.k - finrank E (commonLink γ γ') ≤ 1 := by
-    have h_rank : 𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' +
-        (S.cellRank γ - 𝔰.ϱ) := le_finrank_commonLink_add h_cell γ'
-    lia
+    have h_rank := h_cell.commonLink_corank_le γ'
+    rw [h_zero, zero_add] at h_rank
+    exact h_rank.trans (by lia)
   have h_pow : S.tailScale ^ (𝔰.k - finrank E (commonLink γ γ') + 6) * S.mainSecondMoment /
       (z : ℝ) ^ 𝔰.k ≤ S.tailScale ^ 7 * S.mainSecondMoment / (z : ℝ) ^ 𝔰.k := by
     gcongr

@@ -56,7 +56,7 @@ lemma New.Space.norm_map_mul_apply_le {E n : Type} [Field E] [Fintype n] (φ : E
 If at the infinite place `w` (with embedding `Φ w`) the entries of `Y` have size at most `c` and
 those of `X` at most `(2 f)² N`, then the entries of `Yᴴ Y` and `Yᴴ Y X` have size at most `c³`. -/
 lemma New.Space.norm_gram_apply_le_cube {E n : Type} [Field E] [CMType E] [Fintype n] {N : ℕ}
-    [NeZero N] {Y X : Matrix n n E} {w : InfinitePlace E}
+    {Y X : Matrix n n E} {w : InfinitePlace E}
     (hY : ∀ i j : n, ‖Φ w (Y i j)‖ ≤ shortBasisConst E n N)
     (hX : ∀ i j : n, ‖Φ w (X i j)‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N) (i j : n) :
     ‖Φ w ((Yᴴ * Y) i j)‖ ≤ shortBasisConst E n N ^ 3 ∧
@@ -64,6 +64,10 @@ lemma New.Space.norm_gram_apply_le_cube {E n : Type} [Field E] [CMType E] [Finty
   set c : ℕ := shortBasisConst E n N with hc
   have h_gram (i j : n) : ‖Φ w ((Yᴴ * Y) i j)‖ ≤ card n * (c * c) :=
     norm_map_mul_apply_le (Φ w) (fun i j ↦ by simpa using hY j i) hY i j
+  rcases eq_or_ne N 0 with rfl | hN
+  · exact ⟨by simpa [c, shortBasisConst] using h_gram i j,
+      by simpa [c, shortBasisConst] using norm_map_mul_apply_le (Φ w) h_gram hX i j⟩
+  have : NeZero N := ⟨hN⟩
   have h_card : card n ≤ c := calc
     card n ≤ (Core.numInfPlaces E * card n) ^ 2 :=
       (Nat.le_mul_of_pos_left _ NeZero.one_le).trans (Nat.le_self_pow two_ne_zero _)

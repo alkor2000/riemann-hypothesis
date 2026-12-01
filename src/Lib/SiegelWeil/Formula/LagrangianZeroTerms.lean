@@ -557,6 +557,47 @@ lemma exists_ideleAbs_le_of_isCompact {F : Type} [Field F] [CMType F] {C : Set (
   refine ⟨max R 1, fun d hd ↦ (le_total (ideleAbs d) 1).elim le_max_of_le_right fun h_abs ↦ ?_⟩
   exact le_max_of_le_left (hR (Set.mem_image_of_mem _ ⟨hd, h_abs⟩))
 
+omit [WeilData E] in
+/-- Let `P` and `P'` be complete splittings of `S` into `p` and `r` planes, with frames `k` and
+`k'`. Let `Z` be an adelic `r × n` matrix with `Z k' = 1`, and let `K` be a compact set in the
+group of `S`. There is a constant `R₁` such that, for every `g ∈ K`, every `x, u : p → ℕ` with
+`Z g k δ(x) = Z g k δ(u)` (where `δ = New.Core.dyadicDiag`), every `κ` in `maxCompact E s`, and
+every `a : GL r (𝔸 E)` with `g · levi (δ(x), 1) · κ · k' = k' a`, we have
+`√(ideleAbs a.det) ≤ (2 ^ d) ^ (∑ i, u i) * √R₁`, where `d` is the number of infinite places of
+`E`. -/
+private lemma exists_sqrt_ideleAbs_det_le_of_actsOnFrame {K : Set (G E s)} (Z : Matrix r n (𝔸 E))
+    (hZ : Z * P'.kAdelic = 1) (hK : IsCompact K) :
+    ∃ R₁ : ℝ, ∀ g ∈ K, ∀ x u : p → ℕ,
+      Z * g.adeleMatrix * P.kAdelic * (dyadicDiag fun i : p ↦ x i : GL p (𝔸 E)).val =
+        Z * g.adeleMatrix * P.kAdelic * (dyadicDiag fun i : p ↦ u i : GL p (𝔸 E)).val →
+      ∀ κ ∈ maxCompact E s, ∀ a : GL r (𝔸 E),
+        P'.ActsOnFrame (g * P.levi (dyadicDiag (x ·), 1) * κ) a.val →
+        √(ideleAbs a.det) ≤ (2 ^ Core.numInfPlaces E) ^ (∑ i, u i) * √R₁ := by
+  -- `det a / det (dyadicDiag u)` is the determinant of a block matrix that stays in a compact set.
+  let blockDet : G E s × G E s × Matrix p p (𝔸 E) × Matrix p p (𝔸 E) → 𝔸 E := fun (g, κ, b, c) ↦
+    (fromBlocks (Z * g.adeleMatrix * (P.lAdelic * cᴴ * P.lCoord) * κ.adeleMatrix * P'.kAdelic)
+      (Z * g.adeleMatrix * P.kAdelic) (-P.kCoord * κ.adeleMatrix * P'.kAdelic) b).det
+  let box : Set (Matrix p p (𝔸 E)) := Set.matrix (Metric.closedBall 0 1 ×ˢ Ô E)
+  have h_box : IsCompact box := isCompact_closedBall_prod_integral.matrix
+  obtain ⟨R₁, hR₁⟩ := exists_ideleAbs_le_of_isCompact
+    ((hK.prod (isCompact_maxCompact.prod (h_box.prod h_box))).image_of_continuous blockDet)
+  refine ⟨R₁, fun g hg x u hu κ hκ a ha ↦ ?_⟩
+  let δx : GL p (𝔸 E) := dyadicDiag (x ·)
+  let δu : GL p (𝔸 E) := dyadicDiag (u ·)
+  -- Multiply `ha` by `Z` to read off `a`, which is the Schur complement of the lower right block.
+  have h_schur : a.val = Z * g.adeleMatrix * (P.lAdelic * δx⁻¹.valᴴ * P.lCoord) * κ.adeleMatrix *
+      P'.kAdelic +
+      Z * g.adeleMatrix * P.kAdelic * δu.val * P.kCoord * κ.adeleMatrix * P'.kAdelic := by
+    rw [← Matrix.one_mul a.val, ← hZ, Matrix.mul_assoc, ← ha]
+    simp [δx, δu, ← hu, Splitting.levi, add_comm, Matrix.mul_add, Matrix.add_mul,
+      eq_zero iAdelic, ← Matrix.mul_assoc]
+  have h_mem : (δu.det⁻¹ * a.det).val ∈ blockDet '' K ×ˢ maxCompact E s ×ˢ box ×ˢ box :=
+    ⟨(g, κ, δu⁻¹.val, δx⁻¹.val), ⟨hg, hκ, dyadicDiag_inv_mem u, dyadicDiag_inv_mem x⟩,
+      by simp [blockDet, h_schur, det_fromBlocks₂₂ .., ← Matrix.mul_assoc]⟩
+  rw [← mul_inv_cancel_left δu.det a.det, map_mul, sqrt_mul' _ ideleAbs_nonneg_and_ne_zero.1,
+    ideleAbs_det_dyadicDiag_natCast u, sqrt_sq (by positivity)]
+  grw [hR₁ _ h_mem]
+
 /-- Let `P` and `P'` be complete splittings of `S` into `p` and `r` planes, with frames `k` and
 `k'`. Let `Z` be an adelic `r × n` matrix with `Z k' = 1`, and let `K` be a compact set in the group
 of `S`. Let `normalisedTorus T P x` be the normalised action of the Levi element `δ(x)` of `P`
@@ -575,38 +616,19 @@ lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸
       ∀ f : 𝒮 (S.hom T),
         ‖P'.lagrangian.zeroTerm T (splitWeil S T (g, 1) (normalisedTorus T P x f))‖ ≤
           R * ‖f‖ * ((2 ^ Core.numInfPlaces E) ^ (∑ i : p, u i - ∑ i : p, x i : ℤ)) ^ card m := by
-  -- Write `g · levi (dyadicDiag x) · κ · k' = k' a` by Iwasawa. Then `det a / det (dyadicDiag u)`
-  -- is the determinant of a block matrix that stays in a compact set, and
-  -- `norm_zeroTerm_parabolic_mul` moves `a` out.
-  let blockDet : G E s × G E s × Matrix p p (𝔸 E) × Matrix p p (𝔸 E) → 𝔸 E := fun (g, κ, b, c) ↦
-    (fromBlocks (Z * g.adeleMatrix * (P.lAdelic * cᴴ * P.lCoord) * κ.adeleMatrix * P'.kAdelic)
-      (Z * g.adeleMatrix * P.kAdelic) (-P.kCoord * κ.adeleMatrix * P'.kAdelic) b).det
-  let box : Set (Matrix p p (𝔸 E)) := Set.matrix (Metric.closedBall 0 1 ×ˢ Ô E)
-  have h_box : IsCompact box := isCompact_closedBall_prod_integral.matrix
-  obtain ⟨R₁, hR₁⟩ := exists_ideleAbs_le_of_isCompact
-    ((hK.prod (isCompact_maxCompact.prod (h_box.prod h_box))).image_of_continuous blockDet)
+  -- Write `g · levi (dyadicDiag x) · κ · k' = k' a` by Iwasawa;
+  -- `exists_sqrt_ideleAbs_det_le_of_actsOnFrame` bounds `a`, and `norm_zeroTerm_parabolic_mul`
+  -- moves `a` out.
+  obtain ⟨R₁, hR₁⟩ := exists_sqrt_ideleAbs_det_le_of_actsOnFrame P P' Z hZ hK
   -- The maximal compact subgroup acts by operators of bounded norm.
   obtain ⟨R₂, hR₂⟩ : ∃ R₂ : ℝ, ∀ k ∈ (maxCompact E s : Set (G E s)) ×ˢ
       (maxCompact E t : Set (G E t)), ‖splitWeil S T k‖ ≤ R₂ :=
     (pairThetaKer ..).exists_norm_le_of_isCompact (isCompact_maxCompact.prod isCompact_maxCompact)
   refine ⟨(√R₁ ^ card m * (‖P'.lagrangian.zeroTerm T‖ * R₂)).toNNReal, fun g hg x u hu f ↦ ?_⟩
   let δx : GL p (𝔸 E) := dyadicDiag (x ·)
-  let δu : GL p (𝔸 E) := dyadicDiag (u ·)
   obtain ⟨κ, hκ, a, -, ha, -⟩ := P'.iwasawa (g * P.levi (δx, 1)) (wt := 0)
-  -- Multiply `ha` by `Z` to read off `a`, which is the Schur complement of the lower right block.
-  have h_schur : a.val = Z * g.adeleMatrix * (P.lAdelic * δx⁻¹.valᴴ * P.lCoord) * κ.adeleMatrix *
-    P'.kAdelic +
-      Z * g.adeleMatrix * P.kAdelic * δu.val * P.kCoord * κ.adeleMatrix * P'.kAdelic := by
-    rw [← Matrix.one_mul a.val, ← hZ, Matrix.mul_assoc, ← ha]
-    simp [δx, δu, ← hu, Splitting.levi, add_comm, Matrix.mul_add, Matrix.add_mul,
-      eq_zero iAdelic, ← Matrix.mul_assoc]
-  have h_mem : (δu.det⁻¹ * a.det).val ∈ blockDet '' K ×ˢ maxCompact E s ×ˢ box ×ˢ box :=
-    ⟨(g, κ, δu⁻¹.val, δx⁻¹.val), ⟨hg, hκ, dyadicDiag_inv_mem u, dyadicDiag_inv_mem x⟩,
-      by simp [blockDet, h_schur, det_fromBlocks₂₂ .., ← Matrix.mul_assoc]⟩
-  have sqrt_a : √(ideleAbs a.det) ≤ (2 ^ Core.numInfPlaces E) ^ (∑ i, u i) * √R₁ := by
-    rw [← mul_inv_cancel_left δu.det a.det, map_mul, sqrt_mul' _ ideleAbs_nonneg_and_ne_zero.1,
-      ideleAbs_det_dyadicDiag_natCast u, sqrt_sq (by positivity)]
-    grw [hR₁ _ h_mem]
+  have sqrt_a : √(ideleAbs a.det) ≤ (2 ^ Core.numInfPlaces E) ^ (∑ i, u i) * √R₁ :=
+    hR₁ g hg x u hu κ hκ a ha
   -- Clear the normalising factor of `normalisedTorus`, which accounts for `∑ i, x i`.
   have h_norm : ‖P'.lagrangian.zeroTerm T (splitWeil S T (g, 1) (normalisedTorus T P x f))‖ =
       (((2 ^ Core.numInfPlaces E : ℝ) ^ ∑ i, x i) ^ card m)⁻¹ *

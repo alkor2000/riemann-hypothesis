@@ -324,6 +324,81 @@ lemma New.exists_isNormRoot_and_mem_of_mem {O R n : Type} [CommRing O] [CommRing
     conjTranspose_add, conjTranspose_one, conjTranspose_smul, hm_star, mul_add, mul_one,
     mul_smul_comm, algebraMap_smul, smul_add, add_assoc, add_sub_cancel_left]
 
+/-- Let `O` and `R` be commutative star-rings with `O` profinite (`New.IsProfiniteRing`: every
+sequence has a unique limit modulo each positive integer along the hyperfilter), and let `n` be a
+finite type. Let `τ` be a `star`-commuting endomorphism of `O` that is tame of order `p`
+(`New.IsTameAtLevel`: `τ ^ p = 1` with `0 < p`, fixes the level, has a trace-`1` element modulo
+the level, and has no non-trivial power acting trivially modulo a prime not containing the level)
+at levels `0` and `m` (with `star m = m`), and fixes some `c : O` with `c - star c` a unit. Let
+`ι : O →+* R` be an injective `star`-commuting ring homomorphism carrying `τ` to a `star`-commuting
+endomorphism `σ` of `R`. Let `u : O` and `v : R` satisfy `ι m * v = ι u`, with `ι u` a `star`- and
+`σ`-fixed idempotent satisfying `ι u * ι m = ι m`, and let `L` be a subgroup of the unitary group
+`U (1 : Matrix n n R)` containing every unitary matrix `g` for which `v • (g - 1)` is the
+entrywise image under `ι` of a matrix over `O`. If `s ∈ U (1 : Matrix n n R)` has twisted norm `1`
+of length `p` under the entrywise action of `σ`, and `S ∈ U (1 : Matrix n n O)` satisfies
+`S = 1 + m • Y` for a matrix `Y` over `O` and has entrywise image under `ι` equal to
+`ι u • s + (1 - ι u) • 1`, then there is a `t ∈ L` with `(1 - ι u) • t = (1 - ι u) • 1` and
+`ι u • (t⁻¹ * s * σ(t)) = ι u • 1`. -/
+private lemma New.exists_coboundary_of_lift {O R n : Type} [CommRing O] [CommRing R] [StarRing O]
+    {τ : O →+* O} {p : ℕ} {m c : O} (u : O) (hO : IsProfiniteRing O)
+    (hτ_tame : IsTameAtLevel τ p 0) (hc : τ c = c) (h_unit : IsUnit (c - star c))
+    (hm_star : star m = m) (hm_tame : IsTameAtLevel τ p m) (hτ : ∀ x : O, τ (star x) = star (τ x))
+    [Fintype n] [DecidableEq n] [StarRing R] {ι : O →+* R}
+    (hι : ∀ x : O, ι (star x) = star (ι x)) (h_inj : (⇑ι).Injective) {σ : R →+* R}
+    (hσ : ∀ x : R, σ (star x) = star (σ x)) {v : R} {L : Subgroup (U (1 : Matrix n n R))}
+    (hιτ : ∀ x : O, ι (τ x) = σ (ι x)) (hmv : ι m * v = ι u)
+    (hL : ∀ g : U (1 : Matrix n n R),
+      (∃ Y : Matrix n n O, Matrix.map Y ι = v • (g.val.val - 1)) → g ∈ L)
+    (hu : ι u * ι u = ι u) (hu_star : star (ι u) = ι u) (hum : ι u * ι m = ι m)
+    (hσu : σ (ι u) = ι u) {s : U (1 : Matrix n n R)} {S : U (1 : Matrix n n O)} {Y : Matrix n n O}
+    (hS : S.val.val = 1 + m • Y) (hS_cut : map ι hι (one_map_ringHom ι) S = cutAt hu hu_star s)
+    (hN : twistedNorm (mapEnd hσ) p s = 1) :
+    ∃ t ∈ L,
+      (1 - ι u) • t.val.val = (1 - ι u) • 1 ∧
+      ι u • (t⁻¹ * s * mapEnd hσ t).val.val = ι u • 1 := by
+  -- The lift `S` of `s` has norm `1` too, so it is a coboundary of some `t ≡ 1` mod `m`.
+  -- `e` and `cutAt` commute with the twists, so `e` carries the norm of `S` to that of `s`.
+  let e : U (1 : Matrix n n O) →* U (1 : Matrix n n R) := map ι hι (one_map_ringHom ι)
+  have h_e_comm (δ : U (1 : Matrix n n O)) : e (mapEnd hτ δ) = mapEnd hσ (e δ) :=
+    Subtype.ext (Units.ext (Matrix.ext fun _ _ ↦ hιτ _))
+  have h_cut_comm (δ : U (1 : Matrix n n R)) :
+      cutAt hu hu_star (mapEnd hσ δ) = mapEnd hσ (cutAt hu hu_star δ) :=
+    Subtype.ext (Units.ext (by
+      change ι u • δ.val.val.map σ + (1 - ι u) • 1 = (ι u • δ.val.val + (1 - ι u) • 1).map σ
+      rw [← RingHom.mapMatrix_apply σ (ι u • δ.val.val + (1 - ι u) • 1), map_add,
+        RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, map_smul' (hf := map_mul σ),
+        map_smul' (hf := map_mul σ), ← RingHom.mapMatrix_apply σ 1, map_one, map_sub,
+        map_one, hσu]))
+  have h_norm : e (twistedNorm (mapEnd hτ) p S) = e 1 := by
+    rw [map_twistedNorm (σ := mapEnd hσ) e h_e_comm, hS_cut,
+      ← map_twistedNorm (cutAt hu hu_star) h_cut_comm, hN, map_one, map_one]
+  obtain ⟨t, W, ht : S * mapEnd hτ t = t, hW : t.val.val = 1 + m • W⟩ :=
+    unitary_hilbert90_at_level hO hτ_tame hc h_unit hτ S hm_star hm_tame hS
+      (map_injective h_inj (congrArg (fun x : U (1 : Matrix n n R) ↦ x.val.val) h_norm))
+  have h_et_mem : e t ∈ L := hL (e t) ⟨u • W, by
+    change (u • W).map ι = v • ((t.val.val).map ι - 1)
+    rw [map_smul' (hf := map_mul ι), hW, ← RingHom.mapMatrix_apply ι (1 + m • W), map_add,
+      map_one, RingHom.mapMatrix_apply, map_smul' (hf := map_mul ι), add_sub_cancel_left,
+      smul_smul, mul_comm v, hmv]⟩
+  have h_et_off : (1 - ι u) • (e t).val.val = (1 - ι u) • 1 := by
+    change (1 - ι u) • (t.val.val).map ι = (1 - ι u) • 1
+    rw [hW, ← RingHom.mapMatrix_apply, map_add, map_one, RingHom.mapMatrix_apply,
+      map_smul' (hf := map_mul ι), smul_add, smul_smul, sub_mul, one_mul, hum, sub_self,
+      zero_smul, add_zero]
+  refine ⟨e t, h_et_mem, h_et_off, ?_⟩
+  -- On the `u`-part, `t⁻¹ * s * τ t = 1` is `e` applied to `t⁻¹ * S * τ t = 1`.
+  have h_cut_u : ι u • (cutAt hu hu_star s).val.val = ι u • s.val.val := by
+    change ι u • (ι u • s.val.val + (1 - ι u) • 1) = ι u • s.val.val
+    rw [smul_add, smul_smul, smul_smul, hu, mul_sub, mul_one, hu, sub_self, zero_smul, add_zero]
+  have h_cob : ι u • (e (t⁻¹ * (S * mapEnd hτ t))).val.val = ι u • 1 := by
+    rw [ht, inv_mul_cancel, map_one]
+    rfl
+  rw [map_mul, map_mul, map_inv, hS_cut, h_e_comm, Subgroup.coe_mul, Subgroup.coe_mul,
+    Units.val_mul, Units.val_mul, ← mul_smul_comm, ← smul_mul_assoc, h_cut_u,
+    smul_mul_assoc, mul_smul_comm, ← Units.val_mul, ← Units.val_mul,
+    ← Subgroup.coe_mul, ← Subgroup.coe_mul, ← mul_assoc] at h_cob
+  exact h_cob
+
 /-- Let `O` be profinite and integrally closed in `R`. Let `τ`, with `τ ^ p = 1`, be tame on `O` at
 the levels `0` and `m = u * M` (`star m = m`), commute with `star`, and fix some `c` with
 `c - star c` a unit. `ι = algebraMap O R` carries `τ` to a `σ` that commutes with `star`;
@@ -354,8 +429,8 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
   classical
   -- An element `s ∈ L` has `v • (s - 1) = ι Y` with `Y` over `O`, and `1 + m • Y` is a unitary
   -- matrix over `O` that lifts the `u`-part `cutAt s` of `s`. Both claims are transported from `O`:
-  -- the first is Hilbert 90 at level `m`, the second uses the root that
-  -- `New.exists_isNormRoot_and_mem_of_mem` gives.
+  -- the first is Hilbert 90 at level `m` (`New.exists_coboundary_of_lift`), the second uses the
+  -- root that `New.exists_isNormRoot_and_mem_of_mem` gives.
   set ι : O →+* R := algebraMap O R
   have hι : ∀ x : O, ι (star x) = star (ι x) := algebraMap_star_comm
   have h_inj : (⇑ι).Injective := h_closed.algebraMap_injective
@@ -387,46 +462,8 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
     twistedNorm_mem (mapEnd hσ) p hL_tw
   refine ⟨fun s hs hN ↦ ?_, ?_, ?_⟩
   · -- the lift of `s` has norm `1` too, so it is a coboundary of some `t ≡ 1` mod `m`
-    -- `e` and `cutAt` commute with the twists, so `e` carries the norm of `S s` to that of `s`.
-    have h_e_comm (δ : U (1 : Matrix n n O)) : e (mapEnd hτ δ) = mapEnd hσ (e δ) :=
-      Subtype.ext (Units.ext (Matrix.ext fun _ _ ↦ hιτ _))
-    have h_cut_comm (δ : U (1 : Matrix n n R)) :
-        cutAt hu hu_star (mapEnd hσ δ) = mapEnd hσ (cutAt hu hu_star δ) :=
-      Subtype.ext (Units.ext (by
-        change ι u • δ.val.val.map σ + (1 - ι u) • 1 = (ι u • δ.val.val + (1 - ι u) • 1).map σ
-        rw [← RingHom.mapMatrix_apply σ (ι u • δ.val.val + (1 - ι u) • 1), map_add,
-          RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, map_smul' (hf := map_mul σ),
-          map_smul' (hf := map_mul σ), ← RingHom.mapMatrix_apply σ 1, map_one, map_sub,
-          map_one, hσu]))
-    have h_norm : e (twistedNorm (mapEnd hτ) p (S s hs)) = e 1 := by
-      rw [map_twistedNorm (σ := mapEnd hσ) e h_e_comm, hS_cut,
-        ← map_twistedNorm (cutAt hu hu_star) h_cut_comm, hN, map_one, map_one]
-    obtain ⟨t, W, ht : S s hs * mapEnd hτ t = t, hW : t.val.val = 1 + m • W⟩ :=
-      unitary_hilbert90_at_level hO hτ_tame hc h_unit hτ (S s hs) hm_star hm_tame (hS s hs)
-        (map_injective h_inj (congrArg (fun x : U (1 : Matrix n n R) ↦ x.val.val) h_norm))
-    have h_et_mem : e t ∈ L := (hL (e t)).mpr ⟨u • W, by
-      change (u • W).map ι = v • ((t.val.val).map ι - 1)
-      rw [map_smul' (hf := map_mul ι), hW, ← RingHom.mapMatrix_apply ι (1 + m • W), map_add,
-        map_one, RingHom.mapMatrix_apply, map_smul' (hf := map_mul ι), add_sub_cancel_left,
-        smul_smul, mul_comm v, hmv]⟩
-    have h_et_off : (1 - ι u) • (e t).val.val = (1 - ι u) • 1 := by
-      change (1 - ι u) • (t.val.val).map ι = (1 - ι u) • 1
-      rw [hW, ← RingHom.mapMatrix_apply, map_add, map_one, RingHom.mapMatrix_apply,
-        map_smul' (hf := map_mul ι), smul_add, smul_smul, sub_mul, one_mul, hum, sub_self,
-        zero_smul, add_zero]
-    refine ⟨e t, h_et_mem, h_et_off, ?_⟩
-    -- On the `u`-part, `t⁻¹ * s * τ t = 1` is `e` applied to `t⁻¹ * S * τ t = 1`.
-    have h_cut_u : ι u • (cutAt hu hu_star s).val.val = ι u • s.val.val := by
-      change ι u • (ι u • s.val.val + (1 - ι u) • 1) = ι u • s.val.val
-      rw [smul_add, smul_smul, smul_smul, hu, mul_sub, mul_one, hu, sub_self, zero_smul, add_zero]
-    have h_cob : ι u • (e (t⁻¹ * (S s hs * mapEnd hτ t))).val.val = ι u • 1 := by
-      rw [ht, inv_mul_cancel, map_one]
-      rfl
-    rw [map_mul, map_mul, map_inv, hS_cut, h_e_comm, Subgroup.coe_mul, Subgroup.coe_mul,
-      Units.val_mul, Units.val_mul, ← mul_smul_comm, ← smul_mul_assoc, h_cut_u,
-      smul_mul_assoc, mul_smul_comm, ← Units.val_mul, ← Units.val_mul,
-      ← Subgroup.coe_mul, ← Subgroup.coe_mul, ← mul_assoc] at h_cob
-    exact h_cob
+    exact exists_coboundary_of_lift u hO hτ_tame hc h_unit hm_star hm_tame hτ hι h_inj hσ hιτ hmv
+      (fun g ↦ (hL g).mpr) hu hu_star hum hσu (hS s hs) (hS_cut s hs) hN
   · -- the indicator of `L` is invariant under twisted conjugation by `L`
     simp +contextual [mul_mem_cancel_left, mul_mem_cancel_right, hL_tw, indicator]
   -- The polynomial is that of some `g`, which lies in `L` by the supports.

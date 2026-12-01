@@ -598,6 +598,24 @@ noncomputable def tameChars (S : Finset (FinPlace E)) :
     HasWeight μ.1 0 μ.2 ∧ ∀ w ∉ S, μ.2 w = 1} ⟨1, HasWeight.one, by simp⟩
     fun _ ⟨hμ, _⟩ _ ⟨hν, _⟩ ↦ ⟨(hμ.mul hν.inv :), by simp_all⟩
 
+/-- Let `S` be a finite set of finite places of the CM field `E`, and let `χ : unitary (𝔸 E) →* ℂ`
+be a homomorphism whose kernel contains `integralU1 S` (the points with integral finite part
+reducing to `1` modulo every place in `S`). Then on `integralU1 ∅` (the points with integral finite
+part), `χ.toHomUnits` factors through the product reduction map `x ↦ (reduceU1 w x)_{w ∈ S}` into
+`∀ w : S, (ResField w)ˣ`. -/
+private lemma exists_monoidHom_reduceU1_eq (χ : unitary (𝔸 E) →* ℂ)
+    (h_int : integralU1 S ≤ χ.ker) :
+    ∃ θ : (∀ w : S, (ResField (w : FinPlace E))ˣ) →* ℂˣ,
+      ∀ x : integralU1 (∅ : Finset (FinPlace E)),
+        θ (fun w ↦ reduceU1 (w : FinPlace E) x) = χ.toHomUnits (x : unitary (𝔸 E)) := by
+  obtain ⟨θ, -, hθ⟩ := exists_monoidHom_extend (.pi fun w : S ↦ reduceU1 (w : FinPlace E))
+    (χ.toHomUnits.domRestrict _) ⊥ fun x hx ↦ by
+    -- `x` reduces to 1 at every place of `S`, so it lies in `integralU1 S`, which `χ` kills.
+    have h_mem : (x : unitary (𝔸 E)) ∈ integralU1 S := ⟨snd_mem_Ô_of_mem_integralU1 x.property,
+      fun w hw ↦ congrArg Units.val (congrFun (Subgroup.mem_bot.1 hx) ⟨w, hw⟩)⟩
+    exact ext (h_int h_mem)
+  exact ⟨θ, hθ⟩
+
 /-- Let `χ` be a complex character of the class group `U(1)(𝔸) / (rationalU1 ⊔ integralU1 S)` of
 level `S`. Its pullback to `U(1)(𝔸)` is a continuous unitary character of weight 0 whose tame part
 is trivial outside `S`. That is, some pair `(μ, ψ)` in `New.AutChar.tameChars S` has `μ u = χ ↑u`
@@ -609,17 +627,11 @@ lemma exists_mem_tameChars (χ : unitary (𝔸 E) ⧸ (rationalU1 ⊔ integralU1
   classical
   -- χ kills the integral points that are 1 modulo `S`, so on integral points it comes from a
   -- character θ of the product of the residue unit groups at `S`, that is, from a family φ.
-  obtain ⟨θ, -, hθ⟩ :
+  obtain ⟨θ, hθ⟩ :
       ∃ θ : (∀ w : S, (ResField (w : FinPlace E))ˣ) →* ℂˣ,
-        ⊥ ≤ θ.ker ∧
         ∀ u : integralU1 (∅ : Finset (FinPlace E)),
-          θ (fun w ↦ reduceU1 (w : FinPlace E) u) = χ.toHomUnits (u : unitary (𝔸 E)) := by
-    refine exists_monoidHom_extend (.pi fun w : S ↦ reduceU1 (w : FinPlace E))
-      ((χ.toHomUnits.comp (mk' _)).domRestrict _) ⊥ fun u hu ↦ ?_
-    -- `u` reduces to 1 at every place of `S`, so it lies in `integralU1 S`, which χ kills.
-    have h_mem : (u : unitary (𝔸 E)) ∈ integralU1 S := ⟨snd_mem_Ô_of_mem_integralU1 u.property,
-      fun w hw ↦ congrArg Units.val (congrFun (Subgroup.mem_bot.1 hu) ⟨w, hw⟩)⟩
-    exact ext (le_comap_mk' _ χ.ker (mem_sup_right h_mem))
+          θ (fun w ↦ reduceU1 (w : FinPlace E) u) = χ.toHomUnits (u : unitary (𝔸 E)) :=
+    exists_monoidHom_reduceU1_eq (χ.comp (mk' _)) (le_sup_right.trans (le_comap_mk' _ χ.ker))
   let e_pi := Pi.monoidHomMulEquiv (fun w : S ↦ (ResField (w : FinPlace E))ˣ) ℂˣ
   obtain ⟨φ, rfl⟩ := e_pi.symm.surjective θ
   -- The tame part is φ on `S` and trivial elsewhere.

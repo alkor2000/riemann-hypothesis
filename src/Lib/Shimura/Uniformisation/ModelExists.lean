@@ -228,6 +228,26 @@ lemma exists_torusModel_of_isPeriodMap
   · ext
     simp [ThetaObject.TorusModel.fullStructure, ← h_ev]
 
+/-- Let `u` uniformise `x.groupScheme` by `V`, and let the real-linear map `P` lift the torsion
+points of `e` on the vectors of `½ (𝓞 E)ⁿ`: for `y` in `Eⁿ` with `2 y` integral, `u.expMap (P y)`
+is the torsion point of `e` at the class of `y`. If `a` in `V` satisfies `2 • a ∈ u.lattice`, then
+`a - P y` lies in `u.lattice` for some `y` in `Eⁿ`. -/
+private lemma exists_sub_mem_lattice_of_two_smul_mem {V : Type} [FinComplexSpace V]
+    (u : Uniformisation x.groupScheme V) (P : RealVectors E D.Index →ₗ[ℝ] V)
+    (hP : ∀ y : D.Index → E,
+      2 • y ∈ (frameTorsionClass 1).ker →
+      u.expMap (P (toRealVectors y)) = e.torsionPoint (frameTorsionClass 1 y))
+    {a : V} (ha : 2 • a ∈ u.lattice) :
+    ∃ y : D.Index → E, a - P (toRealVectors y) ∈ u.lattice := by
+  have h_tors : 2 • u.expMap a = 0 := by
+    rwa [two_smul, ← map_add, ← two_smul ℕ a, ← u.eq_zero_iff]
+  obtain ⟨l, hl⟩ := x.exists_apply_eq_of_torsion e.injective (u.expMap a) ⟨2, two_ne_zero, h_tors⟩
+  obtain ⟨y, rfl⟩ : ∃ y : D.Index → E, frameTorsionClass 1 y = l := frameTorsionClass_surjective l
+  have h_two_y : 2 • y ∈ (frameTorsionClass 1).ker := by
+    simp only [LinearMap.mem_ker, ← e.injective.eq_iff, map_nsmul, hl, h_tors, map_zero]
+  -- `a - P y` lies in the lattice: both map to the same point, as `P` lifts it (`hP`)
+  exact ⟨y, (u.eq_zero_iff _).mpr (by rw [map_sub, hP y h_two_y, hl, sub_self])⟩
+
 /-- Let `u` uniformise `x.groupScheme` and let the real-linear map `P` lift the torsion points of
 `e` on the vectors of `½ (𝓞 E)ⁿ`: for `y` in `Eⁿ` with `2 y` integral, `u.expMap (P y)` is the
 torsion point of `e` at the class of `y`. Then `P (Eⁿ)` contains the lattice `u.lattice`. -/
@@ -246,15 +266,9 @@ lemma lattice_subset_range_of_expMap_eq_torsionPoint {V : Type} [FinComplexSpace
   have h_half : ∀ w ∈ N, (2⁻¹ : ℚ) • w ∈ N := by
     rintro _ ⟨z, hz, rfl⟩
     obtain ⟨a, rfl⟩ : ∃ a : V, (2 : ℚ) • a = z := MulAction.surjective₀ (two_ne_zero' ℚ) z
-    have h_tors : 2 • u.expMap a = 0 := by
-      rwa [two_smul, ← map_add, ← two_smul ℚ a, ← u.eq_zero_iff]
-    obtain ⟨l, hl⟩ := x.exists_apply_eq_of_torsion e.injective (u.expMap a) ⟨2, two_ne_zero, h_tors⟩
-    obtain ⟨y, rfl⟩ : ∃ y : D.Index → E, frameTorsionClass 1 y = l := frameTorsionClass_surjective l
-    have h_two_y : 2 • y ∈ (frameTorsionClass 1).ker := by
-      simp only [LinearMap.mem_ker, ← e.injective.eq_iff, map_nsmul, hl, h_tors, map_zero]
-    -- `a - P y` lies in the lattice: both map to the same point, as `P` lifts it (`hP`)
-    refine ⟨a - P (toRealVectors y), ?_, by simp [p]⟩
-    exact (u.eq_zero_iff _).mpr (by rw [map_sub, hP y h_two_y, hl, sub_self])
+    obtain ⟨y, hy⟩ := exists_sub_mem_lattice_of_two_smul_mem e u P hP
+      (by rwa [two_smul, ← two_smul ℚ a])
+    exact ⟨a - P (toRealVectors y), hy, by simp [p]⟩
   -- `N` is finitely generated and `½` is not integral over `ℤ`, so `N = 0`
   have hN : N = ⊥ := by
     by_contra hN

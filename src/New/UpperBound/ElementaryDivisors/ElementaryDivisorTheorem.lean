@@ -116,7 +116,11 @@ lemma exists_elementary_divisors_mod_summand {O E : Type*} [CommRing O] [IsDomai
 
 section LinearAlgebra
 
-variable {O X I E : Type*} [CommRing O]
+variable {O X I E : Type*}
+
+section
+
+variable [Semiring O]
 
 variable (X) in
 /-- The functions on `X × I` whose values `i ↦ φ (x, i)` lie in `C` for every `x`. -/
@@ -126,7 +130,13 @@ def valuedIn (C : Submodule O (I → O)) : Submodule O (X × I → O) :=
 lemma mem_valuedIn {C : Submodule O (I → O)} {φ : X × I → O} :
     φ ∈ valuedIn X C ↔ ∀ x : X, (fun i : I ↦ φ (x, i)) ∈ C := mem_iInf _
 
-variable [IsDomain O] [ValuationRing O] [Fintype E] [DecidableEq E]
+end
+
+variable [CommRing O] [Fintype E] [DecidableEq E]
+
+section
+
+variable [IsLocalRing O]
 
 /-- Let `Q` have the left inverse `R`, and let `R` kill the columns `j ∈ J` of an invertible matrix
 `U`. If the columns of `Q` and these columns of `U` have all their values in `S` modulo the maximal
@@ -170,7 +180,8 @@ lemma smul_top_le_of_le_sup_smul_top {a u w : O} {G : Submodule O (E → O)}
   exact le_of_le_smul_of_le_jacobson (Module.Finite.fg_top.map _)
     (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge (h_le.trans (sup_le_sup_left h_small G))
 
-omit [IsDomain O] [ValuationRing O] in
+end
+
 /-- Let `B` be a near inverse of `A`: `A * B ≡ a` modulo `u`. If `A` maps the span of the images
 of `Q` and `B` into `G + u • O ^ E`, then `a • O ^ E` lies in `G + u • O ^ E`. -/
 lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {Q B : Matrix (X × I) E O}
@@ -190,6 +201,8 @@ lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {Q B : Matrix (
   have h_image : A *ᵥ B *ᵥ η ∈ G ⊔ u • ⊤ :=
     h_map (mem_map_of_mem (mem_sup_right (LinearMap.mem_range_self _ η)))
   exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
+
+variable [IsDomain O] [ValuationRing O]
 
 /-- Let `O` be a valuation domain. Let the matrix `Q` have the left inverse `R`, so that its columns
 are a basis of a direct summand of `O ^ (X × I)`, and let `B` be a near inverse of `A`: `A * B ≡ a`
@@ -281,7 +294,11 @@ end LinearAlgebra
 
 section Edgewise
 
-variable {O X H Ed I L : Type*} [CommRing O] [DecidableEq Ed]
+variable {O X H Ed I L : Type*}
+
+section
+
+variable [Semiring O]
 
 /-- A vector indexed by `(H × X) × L`, read as a function `X → I → O` through `I ≃ L × H`. -/
 def regroup (J : I ≃ L × H) : ((H × X) × L → O) →ₗ[O] X → I → O :=
@@ -293,6 +310,10 @@ lemma regroup_apply (J : I ≃ L × H) (F : (H × X) × L → O) (x : X) (i : I)
 lemma regroup_surjective (J : I ≃ L × H) :
     Surjective (regroup J : ((H × X) × L → O) → X → I → O) :=
   fun G ↦ ⟨fun ((h, x), l) ↦ G x (J.symm (l, h)), by simp [funext_iff, regroup_apply]⟩
+
+end
+
+variable [CommSemiring O] [DecidableEq Ed]
 
 /-- The map on functions of edges with values in `O ^ H ⊗ O ^ L` that acts on the value at the edge
 `e` by `u e ⊗ A`. -/

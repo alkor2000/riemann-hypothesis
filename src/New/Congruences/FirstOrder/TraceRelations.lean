@@ -766,48 +766,59 @@ lemma sum_index_mul_defectBound_le (hr : 1 ≤ card r) (ht : t ≤ D.t) :
       ring
 
 open Period Lift Function GaloisRep in
-/-- Let the descent pair `V`, with type polynomials `c i` at its chosen places, be a lift setting
-for the twist `ϑ` (`IsLiftSetting`). Let `R` be a main summand of rank `r' = card r`, and let the
-`ρ x` be representations of rank `card n` on which inertia at the chosen places acts through the
-roots of `scaledTypePoly V c i * (X - 1) ^ t` (`IsRepOfType`). Over every sufficiently large
-coefficient ring `O`, let the `u x` be lattices in the `ρ x`, and for one index `π` let `u π` be
-block diagonal with summands `T` and the characters `O(-e)`, `e < t`, placed by `ϵ`, where `T`
-agrees above `ℓ` with a lattice `T₀` in `R`. Then at each place `v` above `ℓ` there is a class
-`InClass (F v) (C v) (U v)` of local lattices that contains the restrictions of all `u x` and of the
-summands of `u π`. The defect `dualDefect` of a summand at `v` is the length of the crystalline
-cocycles of its Tate dual modulo those orthogonal to the class; the defects of the `t + 1` summands
-at all places above `ℓ`, scaled so that `O/ℓ` has length 1 (`normLength`), add up to at most
+/-- Let `V` be a descent pair with type polynomials `c i` at its chosen places, forming a lift
+setting for the twist `ϑ` (`IsLiftSetting`). Let `R` be a main summand of rank `r' = card r` with
+Hodge–Tate jumps `J`, and let the `ρ x` be representations of rank `card n` with jumps `J'` and
+level `S` on which inertia at the chosen places acts through the roots of
+`scaledTypePoly V c i * (X - 1) ^ t` (`IsRepOfType`). Fix a coefficient ring `O` at which, for
+every place `v` above `ℓ`, every summand class `IsSummandClass` for the jumps of `R` satisfies the
+local defect bound: the normalised defect of each summand's Tate dual is at most the local degree
+times its rank times `defectBound D ℓ`, divided by `D.t` for a character. Let the `u x` be
+lattices over `O` in the `ρ x`, and for one index `π` let `u π` be block diagonal with summands
+`T` and the characters `O(-e)`, `e < t`, placed by `ϵ`, where `T` agrees above `ℓ` with a lattice
+`T₀` in `R`. Then at each place `v` above `ℓ` there is a class `InClass (F v) (C v) (U v)` of
+local lattices containing the restrictions of all `u x` and of the summands of `u π`, such that
+the normalised dual defects of the `t + 1` summands at all places above `ℓ` add up to at most
 `r' · localDefectBound D ℓ`. -/
-lemma eventually_exists_inClass_sum_dualDefect_le {V : DescentPair D.E r n}
+private lemma exists_inClass_sum_dualDefect_le {V : DescentPair D.E r n}
     {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
     (hc : IsLiftSetting V c ϑ)
     {J J' : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {R : GalRep ℓ D.E r}
     {ρ : Y → GalRep ℓ D.E n} (h_summand : IsMainSummandLike D t J R)
     (h_type : ∀ x : Y,
       IsRepOfType V t J' (fun i : V.ChosenIndex ↦ scaledTypePoly V c i * (X - 1) ^ t) S (ρ x))
-    (ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n) (π : Y) :
-    ∀ᶠ O : CoeffRing ℓ in atTop, ∀ (T T₀ : AbsGal D →* Matrix r r O)
-      (u : Y → AbsGal D →* Matrix n n O),
-      (∀ g : AbsGal D,
-        u π g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g)) →
-      (∀ x : Y, IsLatticeIn (ρ x) (u x)) → IsLatticeIn R T₀ →
-      (∀ v ∈ placesDividing D.E ℓ, ∀ g ∈ decompGroup (AbsGal D) (placeOver v), T g = T₀ g) →
-      ∃ (F : ∀ v : placesDividing D.E ℓ, Filter (decompGroup (AbsGal D) (placeOver v.val)))
-        (C : ∀ v : placesDividing D.E ℓ, decompGroup (AbsGal D) (placeOver v.val) → O[X] → Prop)
-        (U : placesDividing D.E ℓ → (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ),
-        (∀ (v : placesDividing D.E ℓ) (x : Y), InClass (F v) (C v) (U v) (localLattice (u x) v)) ∧
-        (∀ (v : placesDividing D.E ℓ) (i : Option (Fin t)),
-          InClass (F v) (C v) (U v) (localLattice (summandRep T i) v)) ∧
-        ∑ i : Option (Fin t), ∑ v : placesDividing D.E ℓ, O.normLength
-          (dualDefect (InClass (F v) (C v) (U v)) (localLattice (summandRep T i) v).tateDual) ≤
-          card r * localDefectBound D ℓ := by
+    (ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n) (π : Y)
+    (h_place : ∀ v : placesDividing D.E ℓ,
+      ∀ {L : Option (Fin t) → GalLattice O (decompGroup (AbsGal D) (placeOver v.val))}
+        {F : Filter (decompGroup (AbsGal D) (placeOver v.val))}
+        {C : decompGroup (AbsGal D) (placeOver v.val) → Polynomial O → Prop}
+        {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ},
+      IsSummandClass D (card r)
+        (fun g : Gp ℓ ↦
+          J (complexEmbeddingOf ((localChart ℓ D.E v).e.comp (algebraMap D.E Ω)) g))
+        L F C U →
+      ∀ i : Option (Fin t), InClass F C U (L i) →
+        O.normLength (dualDefect (InClass F C U) (L i).tateDual) ≤
+          (localChart ℓ D.E v).toGp.range.index *
+            ↑(finrank O (L i) * (defectBound D ℓ / (if i = none then 1 else D.t : ℕ))))
+    {T T₀ : AbsGal D →* Matrix r r O} {u : Y → AbsGal D →* Matrix n n O}
+    (hπ : ∀ g : AbsGal D,
+      u π g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
+    (hu_lat : ∀ x : Y, IsLatticeIn (ρ x) (u x)) (hT₀ : IsLatticeIn R T₀)
+    (hTT₀ : ∀ v ∈ placesDividing D.E ℓ, ∀ g ∈ decompGroup (AbsGal D) (placeOver v),
+      T g = T₀ g) :
+    ∃ (F : ∀ v : placesDividing D.E ℓ, Filter (decompGroup (AbsGal D) (placeOver v.val)))
+      (C : ∀ v : placesDividing D.E ℓ, decompGroup (AbsGal D) (placeOver v.val) → O[X] → Prop)
+      (U : placesDividing D.E ℓ → (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ),
+      (∀ (v : placesDividing D.E ℓ) (x : Y), InClass (F v) (C v) (U v) (localLattice (u x) v)) ∧
+      (∀ (v : placesDividing D.E ℓ) (i : Option (Fin t)),
+        InClass (F v) (C v) (U v) (localLattice (summandRep T i) v)) ∧
+      ∑ i : Option (Fin t), ∑ v : placesDividing D.E ℓ, O.normLength
+        (dualDefect (InClass (F v) (C v) (U v)) (localLattice (summandRep T i) v).tateDual) ≤
+        card r * localDefectBound D ℓ := by
   classical
   -- Fix a place `v` above `ℓ`. The lattices `u x` lie in a class of local lattices, and so do the
   -- summands of `u π`. Apply the defect bound at each `v` and sum over the summands and places.
-  filter_upwards [eventually_all.2 fun v : placesDividing D.E ℓ ↦
-    normLength_dualDefect_le_of_isSummandClass h_summand.toIsMainSummandWeights
-      (localChart ℓ D.E v).inducesPlace.2]
-    with O h_place T T₀ u hπ hu_lat hT₀ hTT₀
   -- `L v i`: the summands at `v`; `f`: the splitting of `u π` into its summands
   let G (v : placesDividing D.E ℓ) : Subgroup (AbsGal D) := decompGroup (AbsGal D) (placeOver v.val)
   let L (v : placesDividing D.E ℓ) (i : Option (Fin t)) : GalLattice O (G v) :=
@@ -867,6 +878,48 @@ lemma eventually_exists_inClass_sum_dualDefect_le {V : DescentPair D.E r n}
   refine ⟨F, C, U, fun v x ↦ (hu v x).2, hL, ?_⟩
   exact (sum_le_sum fun i _ ↦ sum_le_sum fun v _ ↦ h_defect i v).trans
     (sum_index_mul_defectBound_le h_summand.rank_mem.1 h_summand.t_le)
+
+open Period Lift GaloisRep in
+/-- Let the descent pair `V`, with type polynomials `c i` at its chosen places, be a lift setting
+for the twist `ϑ` (`IsLiftSetting`). Let `R` be a main summand of rank `r' = card r`, and let the
+`ρ x` be representations of rank `card n` on which inertia at the chosen places acts through the
+roots of `scaledTypePoly V c i * (X - 1) ^ t` (`IsRepOfType`). Over every sufficiently large
+coefficient ring `O`, let the `u x` be lattices in the `ρ x`, and for one index `π` let `u π` be
+block diagonal with summands `T` and the characters `O(-e)`, `e < t`, placed by `ϵ`, where `T`
+agrees above `ℓ` with a lattice `T₀` in `R`. Then at each place `v` above `ℓ` there is a class
+`InClass (F v) (C v) (U v)` of local lattices that contains the restrictions of all `u x` and of the
+summands of `u π`. The defect `dualDefect` of a summand at `v` is the length of the crystalline
+cocycles of its Tate dual modulo those orthogonal to the class; the defects of the `t + 1` summands
+at all places above `ℓ`, scaled so that `O/ℓ` has length 1 (`normLength`), add up to at most
+`r' · localDefectBound D ℓ`. -/
+lemma eventually_exists_inClass_sum_dualDefect_le {V : DescentPair D.E r n}
+    {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
+    (hc : IsLiftSetting V c ϑ)
+    {J J' : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {R : GalRep ℓ D.E r}
+    {ρ : Y → GalRep ℓ D.E n} (h_summand : IsMainSummandLike D t J R)
+    (h_type : ∀ x : Y,
+      IsRepOfType V t J' (fun i : V.ChosenIndex ↦ scaledTypePoly V c i * (X - 1) ^ t) S (ρ x))
+    (ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n) (π : Y) :
+    ∀ᶠ O : CoeffRing ℓ in atTop, ∀ (T T₀ : AbsGal D →* Matrix r r O)
+      (u : Y → AbsGal D →* Matrix n n O),
+      (∀ g : AbsGal D,
+        u π g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g)) →
+      (∀ x : Y, IsLatticeIn (ρ x) (u x)) → IsLatticeIn R T₀ →
+      (∀ v ∈ placesDividing D.E ℓ, ∀ g ∈ decompGroup (AbsGal D) (placeOver v), T g = T₀ g) →
+      ∃ (F : ∀ v : placesDividing D.E ℓ, Filter (decompGroup (AbsGal D) (placeOver v.val)))
+        (C : ∀ v : placesDividing D.E ℓ, decompGroup (AbsGal D) (placeOver v.val) → O[X] → Prop)
+        (U : placesDividing D.E ℓ → (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ),
+        (∀ (v : placesDividing D.E ℓ) (x : Y), InClass (F v) (C v) (U v) (localLattice (u x) v)) ∧
+        (∀ (v : placesDividing D.E ℓ) (i : Option (Fin t)),
+          InClass (F v) (C v) (U v) (localLattice (summandRep T i) v)) ∧
+        ∑ i : Option (Fin t), ∑ v : placesDividing D.E ℓ, O.normLength
+          (dualDefect (InClass (F v) (C v) (U v)) (localLattice (summandRep T i) v).tateDual) ≤
+          card r * localDefectBound D ℓ := by
+  filter_upwards [eventually_all.2 fun v : placesDividing D.E ℓ ↦
+    normLength_dualDefect_le_of_isSummandClass h_summand.toIsMainSummandWeights
+      (localChart ℓ D.E v).inducesPlace.2]
+    with O h_place T T₀ u hπ hu_lat hT₀ hTT₀
+  exact exists_inClass_sum_dualDefect_le hc h_summand h_type ϵ π h_place hπ hu_lat hT₀ hTT₀
 
 open GaloisRep in
 /-- Let the descent pair `V` with type polynomials `c i` be a lift setting for `ϑ`, and let `R` be a

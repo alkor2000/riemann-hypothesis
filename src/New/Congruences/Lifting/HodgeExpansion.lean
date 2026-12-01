@@ -594,26 +594,26 @@ lemma exists_sub_sum_smul_mem_withOrders_raiseOrder (o : ℕ → ℤ → ℤ) {u
     sum_mem fun m _ ↦ smul_of_tower_mem _ (κ m) (h_gen m)
   exact (sub_mem_iff_left _ h_sum).1 h_rest
 
-/-- Let `WittFq k.f = W(𝔽_q)`, `q = p ^ k.f`, be the ring of constants of the chart `k`; it has rank
-`k.f` over `ℤ_p`. For `d ≤ n`, any `k.f * n + 1` vectors in `W(𝔽_q)^d` satisfy a `ℤ_p`-linear
-relation in which one coefficient is `1`. -/
-lemma exists_eq_one_and_sum_smul_eq_zero {d n : ℕ} (hd : d ≤ n)
-    (w : Fin (k.f * n + 1) → Fin d → WittFq k.f) :
-    ∃ (c : Fin (k.f * n + 1) → ℤ_[p]) (j₀ : Fin (k.f * n + 1)),
-      c j₀ = 1 ∧ ∀ m : Fin d, ∑ j : Fin (k.f * n + 1), c j • w j m = 0 := by
-  have h_dep : ¬LinearIndependent ℤ_[p] w := fun h_indep ↦ by
-    have h_card : k.f * n + 1 ≤ d * k.f := by
-      simpa [finrank_wittFq, finrank_pi_fintype] using h_indep.fintype_card_le_finrank
-    nlinarith
+omit [ThePrime p] [GroupOverGp p] in
+/-- Over a discrete valuation ring `R`, any family of more than `finrank R M` vectors in a finite
+torsion-free `R`-module `M` satisfies an `R`-linear relation in which one coefficient is `1`. -/
+lemma exists_eq_one_and_sum_smul_eq_zero {R ι M : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [Fintype ι] [AddCommGroup M] [Module R M]
+    [Module.IsTorsionFree R M] [Module.Finite R M] {w : ι → M}
+    (h_card : finrank R M < Fintype.card ι) :
+    ∃ (c : ι → R) (j₀ : ι), c j₀ = 1 ∧ ∑ j : ι, c j • w j = 0 := by
+  have h_dep : ¬LinearIndependent R w := fun h_indep ↦
+    h_card.not_ge h_indep.fintype_card_le_finrank
   obtain ⟨a, h_rel, j₁, hj₁⟩ := Fintype.not_linearIndependent_iff.1 h_dep
+  have : Nonempty ι := ⟨j₁⟩
   -- divide the relation by its coefficient `a j₀` of least valuation
-  obtain ⟨j₀, h_dvd⟩ : ∃ j₀, ∀ j, ∃ c : ℤ_[p], a j = a j₀ * c := by
-    simpa [addVal_le_iff_dvd, dvd_def] using Finite.exists_min (addVal ℤ_[p] ∘ a)
+  obtain ⟨j₀, h_dvd⟩ : ∃ j₀, ∀ j, ∃ c : R, a j = a j₀ * c := by
+    simpa [addVal_le_iff_dvd, dvd_def] using Finite.exists_min (addVal R ∘ a)
   choose c hc using h_dvd
   have ha₀ : a j₀ ≠ 0 := fun h_zero ↦ hj₁ (by rw [hc j₁, h_zero, zero_mul])
-  refine ⟨c, j₀, by simpa [ha₀] using hc j₀, fun m ↦ ?_⟩
-  have h_smul : a j₀ • ∑ j, c j • w j m = 0 := by
-    simpa [smul_sum, ← mul_smul, ← hc] using congrFun h_rel m
+  refine ⟨c, j₀, by simpa [ha₀] using hc j₀, ?_⟩
+  have h_smul : a j₀ • ∑ j, c j • w j = 0 := by
+    simpa [smul_sum, ← mul_smul, ← hc] using h_rel
   simpa [ha₀] using h_smul
 
 /-- If the Kummer chart `k` is unramified (`h_unram`), every `r` in `k.S` is congruent modulo `k.E`
@@ -656,8 +656,13 @@ lemma exists_sum_smul_mem_locKisinPart_sup (o : ℕ → ℤ → ℤ) (h_unram : 
       ∃ (w : WittFq k.f) (y : k.S), k.coord₀ (A j m) - w • 1 = k.E * y :=
     exists_sub_smul_one_eq_E_mul h_unram (k.coord₀ (A j m))
   choose w y hw using h_rem
-  obtain ⟨c, j₀, hc_one, (hc_rel : ∀ m : Fin d, ∑ j, c j • w j m = 0)⟩ :=
-    exists_eq_one_and_sum_smul_eq_zero (hd.trans hn) w
+  obtain ⟨c, j₀, hc_one, hc_rel⟩ := exists_eq_one_and_sum_smul_eq_zero (R := ℤ_[p]) (w := w) <| by
+    have h_le : d ≤ n := hd.trans hn
+    simp only [finrank_pi_fintype, finrank_wittFq, sum_const, card_univ, Fintype.card_fin,
+      smul_eq_mul]
+    nlinarith
+  have hc_rel_m (m : Fin d) : ∑ j, c j • w j m = 0 := by
+    simpa [Finset.sum_apply] using congrFun hc_rel m
   refine ⟨c, j₀, hc_one, ?_⟩
   have h_comb (a : Fin d → Ainf) : ∑ m, a m • (x (s m) : L.Ambient) ∈ L.withOrders l o :=
     sum_smul_mem _ a fun m _ ↦ hx (s m)
@@ -681,7 +686,7 @@ lemma exists_sum_smul_mem_locKisinPart_sup (o : ℕ → ℤ → ℤ) (h_unram : 
       _ = ∑ m, ((∑ j, c j • w j m) • (1 : k.S)) • x (s m) := by
         simp only [smul_sum, sum_smul, ← smul_assoc]
         exact sum_comm
-      _ = 0 := by simp [hc_rel]
+      _ = 0 := by simp [hc_rel_m]
   have h_sum : ∑ j, c j • x j =
       ∑ j, c j • (k.E • ∑ m, y j m • x (s m) + coordRetract (point j - comb (A j))) := by
     simp only [h_term, smul_sub, sum_sub_distrib, h_cancel, sub_zero]

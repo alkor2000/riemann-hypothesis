@@ -47,16 +47,18 @@ namespace New
 
 open NumberField Function Finset DiscreteModule Fintype Subgroup IsLargeLevel
 
-/-- The image of a finite abelian group has no more points killed by `ℓ` than the group. -/
-lemma card_torsionBy_le_of_surjective {Y B : Type} [AddCommGroup Y] [AddCommGroup B] [Finite Y]
-    (ℓ : ℕ) {p : Y →+ B} (hp : Surjective p) :
+/-- The image of a finite abelian group under a surjective additive homomorphism has no more
+points killed by `ℓ` than the group. -/
+lemma card_torsionBy_le_of_surjective {Y B : Type*} [AddCommGroup Y] [AddCommGroup B] [Finite Y]
+    (ℓ : ℕ) {F : Type*} [FunLike F Y B] [AddMonoidHomClass F Y B] {p : F} (hp : Surjective p) :
     Nat.card (Submodule.torsionBy ℕ B ℓ) ≤ Nat.card (Submodule.torsionBy ℕ Y ℓ) := by
   have : Finite B := .of_surjective p hp
   have : Finite (QuotSMulTop (ℓ : ℤ) Y) := Quotient.finite _
   -- For finite A, A[ℓ] has the same order as A/ℓA. The map Y/ℓY → B/ℓB is onto.
   simpa [TauCeti.natCard_quotSMulTop_eq_natCard_torsionBy, Submodule.mem_torsionBy_iff] using
     Nat.card_le_card_of_surjective _
-      (QuotSMulTop.map_surjective (ℓ : ℤ) (f := p.toIntLinearMap) hp)
+      (QuotSMulTop.map_surjective (ℓ : ℤ)
+        (f := (AddMonoidHom.ofClass p).toIntLinearMap) hp)
 
 namespace RelationSetting
 

@@ -251,6 +251,30 @@ lemma IsWeakChainDatum.gaugeLe_pow_collisionExponent_smul (hΨ : IsWeakChainDatu
   rw [map_smul]
   exact h_gauge.rpow_mono (by linarith)
 
+/-- For a marked set `Λ` of primes above an exceptional prime `p` below `x₁` and each lift
+`j < D.m`, the per-lift exponent `#Λ * D.transferExponent p + liftLoss Λ j` is at most
+`D.collisionSum p (placesInducing Λ) + (2 * D.loss p - D.gain p) / D.m`. -/
+private lemma IsMarked.card_mul_transferExponent_add_liftLoss_le (hΛ : D.IsMarked Λ) {j : ℕ}
+    (hj : j < D.m) :
+    #Λ * D.transferExponent p + liftLoss Λ j ≤
+      D.collisionSum p (placesInducing Λ) + (2 * D.loss p - D.gain p) / D.m := by
+  have hm_pos : 0 < (D.m : ℝ) := HasLogBound.pos D
+  let C := D.collisionSum p (placesInducing Λ)
+  -- Each lift loses C. The surplus at the marked places and the loss allowance pay for the
+  -- low columns and the transfer exponents.
+  have h_bound : D.gain p / D.m - C + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) -
+      D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.divisibilityBound p j (placesInducing Λ) := by
+    have h_ne : p ≠ P.d := ne_of_chiK_ne_zero (by simp [hΛ.isExceptional.chiK_eq_neg_one])
+    simpa [C, piPrimeValuation_of_ne h_ne] using
+      le_divisibilityBound hj hΛ.isSmallNonsplit (placesInducing Λ)
+  have h_low : #Λ * D.transferExponent p + D.ceilLogLifts p * ∑ σ ∈ placesInducing Λ,
+      D.lowColumns j σ ≤ D.loss p / D.m + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) :=
+    hΛ.card_mul_transferExponent_add_sum_lowColumns_le hj
+  have h_loss : D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.loss p / D.m :=
+    div_le_div_of_nonneg_right (D.le_loss p) hm_pos.le
+  rw [liftLoss, sub_div, mul_div_assoc]
+  linarith
+
 /-- **Valuation.** Let `Λ` be a marked set of primes above an exceptional prime `p` below `x₁`,
 and let `Y` be the product of the scaled Hecke operators at its members. The restricted chain on
 `(Y ^ m) v`, for an integral source form `v`, has valuation at least
@@ -264,29 +288,13 @@ theorem IsWeakChainDatum.gaugeLe_restrictedChain_of_isMarked (hΨ : IsWeakChainD
     GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
   have hm_pos : 0 < (D.m : ℝ) := HasLogBound.pos D
-  let C := D.collisionSum p (placesInducing Λ)
-  -- Each lift loses C. The surplus at the marked places and the loss allowance pay for the
-  -- low columns and the transfer exponents.
-  have h_lift (j : ℕ) (hj : j ∈ range D.m) :
-      #Λ * D.transferExponent p + liftLoss Λ j ≤ C + (2 * D.loss p - D.gain p) / D.m := by
-    have h_bound : D.gain p / D.m - C + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) -
-        D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.divisibilityBound p j (placesInducing Λ) := by
-      have h_ne : p ≠ P.d := ne_of_chiK_ne_zero (by simp [hΛ.isExceptional.chiK_eq_neg_one])
-      simpa [C, piPrimeValuation_of_ne h_ne] using
-        le_divisibilityBound (mem_range.1 hj) hΛ.isSmallNonsplit (placesInducing Λ)
-    have h_low : #Λ * D.transferExponent p + D.ceilLogLifts p * ∑ σ ∈ placesInducing Λ,
-        D.lowColumns j σ ≤ D.loss p / D.m + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) :=
-      hΛ.card_mul_transferExponent_add_sum_lowColumns_le (mem_range.1 hj)
-    have h_loss : D.f * D.logB ^ 2 * (D.a / p) / D.m ≤ D.loss p / D.m :=
-      div_le_div_of_nonneg_right (D.le_loss p) hm_pos.le
-    rw [liftLoss, sub_div, mul_div_assoc]
-    linarith
   refine (hΨ.gaugeLe_scaledHeckeOperator_pow hQ hΛ hv).rpow_mono ?_
   calc ∑ j ∈ range D.m, (#Λ * D.transferExponent p + liftLoss Λ j)
-      ≤ ∑ _j ∈ range D.m, (C + (2 * D.loss p - D.gain p) / D.m) := sum_le_sum h_lift
+      ≤ ∑ _j ∈ range D.m,
+          (D.collisionSum p (placesInducing Λ) + (2 * D.loss p - D.gain p) / D.m) :=
+        sum_le_sum fun _ hj ↦ hΛ.card_mul_transferExponent_add_liftLoss_le (mem_range.1 hj)
     _ = D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p := by
       rw [sum_const, card_range, nsmul_eq_mul, mul_add, mul_div_cancel₀ _ hm_pos.ne']
-      dsimp [C]
       ring
 
 /-! ## The index of the image of the scaled Hecke operators -/

@@ -424,33 +424,26 @@ lemma exists_finset_isPrimitiveMatrix_mul_inv_commonCosetRep {Φ : Matrix a n F 
       (existsUnique_isPrimitiveMatrix_mul_inv_commonCosetRep (hΦ_supp hx)).exists
   exact ⟨t, fun x hx ↦ by simpa [U] using ht hx⟩
 
-/-- Let `χ` be a character of `F`, and let `Λ` be a linear map on functions of `a × n` matrices with
-`χ (det g) • Λ (x ↦ Φ (g * x)) = Λ Φ` for all `g` in `GL a F` and all locally constant `Φ` with
-compact support in the `x` such that `xᵀ` has a left inverse. Then on same-section pairs `(Φ, Ψ)`
-the value `Λ Φ` is a linear function `T` of `Ψ`. -/
-lemma sameSectionPairs.exists_linear_factor (χ : MulChar F ℂ) (e : b ⊕ a ≃ n) {X : Type*}
-    (Λ : (Matrix a n F → ℂ) →ₗ[ℂ] X → ℂ)
-    (hΛ : ∀ g : GL a F, ∀ Φ ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ},
-      χ g.val.det • Λ (fun x : Matrix a n F ↦ Φ (g.val * x)) = Λ Φ) :
-    ∃ T : (Matrix n b F → ℂ) →ₗ[ℂ] X → ℂ, ∀ (Φ : Matrix a n F → ℂ) (Ψ : Matrix n b F → ℂ),
-      (Φ, Ψ) ∈ sameSectionPairs χ e → T Ψ = Λ Φ := by
-  classical
-  -- For primitive `xᵀ` write `x = invLastRows e (k x)`; let `T Ψ` be `Λ` of the function on such
-  -- `x` read from the sections of `Ψ`. For a same-section pair, cut `Φ` into finitely many pieces,
-  -- by the coset `q` that makes `xᵀ (r q)⁻¹` primitive, and move each piece to primitive `xᵀ` by
-  -- `hΛ`.
-  have exists_rows (x : Matrix a n F) (hx : IsPrimitiveMatrix O xᵀ) :
-      ∃ k ∈ intGL n O, x = invLastRows e k :=
-    (exists_eq_invLastRows_iff_isPrimitiveMatrix e x).2 hx
-  choose! k _ hk using exists_rows
-  let recover : (Matrix n b F → ℂ) →ₗ[ℂ] Matrix a n F → ℂ := LinearMap.pi fun x ↦
-    if IsPrimitiveMatrix O xᵀ then χ (k x).det • localSection χ (firstCols e (k x)) else 0
-  refine ⟨Λ ∘ₗ recover, fun Φ Ψ h_pair ↦ ?_⟩
-  obtain ⟨hΦ, -, h_match⟩ := mem_sameSectionPairs_iff.1 h_pair
+open scoped Classical in
+/-- Let `F` be a semilocal field with ring of integers `O`, `a` and `n` finite index types, `χ` a
+character of `F`, and `Φ` a locally constant function on `a × n` matrices with compact support in
+the matrices whose transpose has a left inverse. Then there is a finite set `t` of cosets `q` in
+`GL_a(F)/GL_a(O)` such that, with `r = commonCosetRep F a n`, the pieces restricting `Φ` to matrices
+`x` with `xᵀ * (r q)⁻¹` primitive lie in the same Schwartz–Bruhat space, sum to `Φ`, and give the
+section of `y ↦ Φ yᵀ` at every matrix `x` with primitive transpose as
+`∑ q ∈ t, χ (det (r q)) * Φ ((r q)ᵀ * x)`. -/
+private lemma exists_coset_pieces (χ : MulChar F ℂ) {Φ : Matrix a n F → ℂ}
+    (hΦ : Φ ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ}) :
+    let r : GL a F ⧸ intGL a O → GL a F := commonCosetRep F a n
+    let piece (q : GL a F ⧸ intGL a O) (x : Matrix a n F) : ℂ :=
+      if IsPrimitiveMatrix O (xᵀ * (r q).val⁻¹) then Φ x else 0
+    ∃ t : Finset (GL a F ⧸ intGL a O),
+      (∀ q : GL a F ⧸ intGL a O, piece q ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ}) ∧
+      Φ = ∑ q ∈ t, piece q ∧
+      ∀ x : Matrix a n F, IsPrimitiveMatrix O xᵀ →
+        localSection χ xᵀ (fun y ↦ Φ yᵀ) = ∑ q ∈ t, χ (r q).val.det * Φ ((r q).valᵀ * x) := by
+  intro r piece
   have ⟨hΦ_const, hΦ_compact, hΦ_supp⟩ := hΦ
-  let r : GL a F ⧸ intGL a O → GL a F := commonCosetRep F a n
-  let piece (q : GL a F ⧸ intGL a O) (x : Matrix a n F) : ℂ :=
-    if IsPrimitiveMatrix O (xᵀ * (r q).val⁻¹) then Φ x else 0
   have piece_mem (q : GL a F ⧸ intGL a O) :
       piece q ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ} := by
     have h_const : IsLocallyConstant (piece q) :=
@@ -477,6 +470,41 @@ lemma sameSectionPairs.exists_linear_factor (χ : MulChar F ℂ) (e : b ⊕ a �
     · simp only [r, transpose_mul, transpose_transpose]
     · obtain ⟨q', hq', h_prim⟩ := ht _ h_ne
       rwa [(h_coset _ h_ne).unique (y₁ := q) (by simpa [r] using hx) h_prim]
+  exact ⟨t, piece_mem, h_pieces, h_section⟩
+
+/-- Let `χ` be a character of `F`, and let `Λ` be a linear map on functions of `a × n` matrices with
+`χ (det g) • Λ (x ↦ Φ (g * x)) = Λ Φ` for all `g` in `GL a F` and all locally constant `Φ` with
+compact support in the `x` such that `xᵀ` has a left inverse. Then on same-section pairs `(Φ, Ψ)`
+the value `Λ Φ` is a linear function `T` of `Ψ`. -/
+lemma sameSectionPairs.exists_linear_factor (χ : MulChar F ℂ) (e : b ⊕ a ≃ n) {X : Type*}
+    (Λ : (Matrix a n F → ℂ) →ₗ[ℂ] X → ℂ)
+    (hΛ : ∀ g : GL a F, ∀ Φ ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ},
+      χ g.val.det • Λ (fun x : Matrix a n F ↦ Φ (g.val * x)) = Λ Φ) :
+    ∃ T : (Matrix n b F → ℂ) →ₗ[ℂ] X → ℂ, ∀ (Φ : Matrix a n F → ℂ) (Ψ : Matrix n b F → ℂ),
+      (Φ, Ψ) ∈ sameSectionPairs χ e → T Ψ = Λ Φ := by
+  classical
+  -- For primitive `xᵀ` write `x = invLastRows e (k x)`; let `T Ψ` be `Λ` of the function on such
+  -- `x` read from the sections of `Ψ`. For a same-section pair, cut `Φ` into finitely many pieces,
+  -- by the coset `q` that makes `xᵀ (r q)⁻¹` primitive, and move each piece to primitive `xᵀ` by
+  -- `hΛ`.
+  have exists_rows (x : Matrix a n F) (hx : IsPrimitiveMatrix O xᵀ) :
+      ∃ k ∈ intGL n O, x = invLastRows e k :=
+    (exists_eq_invLastRows_iff_isPrimitiveMatrix e x).2 hx
+  choose! k _ hk using exists_rows
+  let recover : (Matrix n b F → ℂ) →ₗ[ℂ] Matrix a n F → ℂ := LinearMap.pi fun x ↦
+    if IsPrimitiveMatrix O xᵀ then χ (k x).det • localSection χ (firstCols e (k x)) else 0
+  refine ⟨Λ ∘ₗ recover, fun Φ Ψ h_pair ↦ ?_⟩
+  obtain ⟨hΦ, -, h_match⟩ := mem_sameSectionPairs_iff.1 h_pair
+  let r : GL a F ⧸ intGL a O → GL a F := commonCosetRep F a n
+  let piece (q : GL a F ⧸ intGL a O) (x : Matrix a n F) : ℂ :=
+    if IsPrimitiveMatrix O (xᵀ * (r q).val⁻¹) then Φ x else 0
+  obtain ⟨t, piece_mem, h_pieces, h_section⟩ :
+      ∃ t : Finset (GL a F ⧸ intGL a O),
+        (∀ q : GL a F ⧸ intGL a O, piece q ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ}) ∧
+        Φ = ∑ q ∈ t, piece q ∧
+        ∀ x : Matrix a n F, IsPrimitiveMatrix O xᵀ →
+          localSection χ xᵀ (fun y ↦ Φ yᵀ) = ∑ q ∈ t, χ (r q).val.det * Φ ((r q).valᵀ * x) :=
+    exists_coset_pieces χ hΦ
   -- The recovered function is the sum of the pieces, each moved to primitive `xᵀ` and weighted by
   -- `χ (det (r q))`: `moved q x` is `Φ ((r q)ᵀ * x)` if `xᵀ` is primitive, and `0` otherwise.
   let moved (q : GL a F ⧸ intGL a O) (x : Matrix a n F) : ℂ := piece q ((r q).valᵀ * x)

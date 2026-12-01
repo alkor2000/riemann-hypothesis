@@ -66,6 +66,26 @@ lemma isClosed_range_artinMap : IsClosed (artinMap (K := K) Γ).range.carrier :=
   rw [h_range]
   exact (isCompact_iUnion fun q : (𝔸f K)ˣ ⧸ H ↦ h_compact.smul (artinMap Γ q.out)).isClosed
 
+/-- Let `ψ` be a continuous `ℚ/ℤ`-character of the absolute Galois group `Γ` of a number field
+`K`, and let `v` be a finite place of `K`. If the abelian lift of `ψ` kills every local Artin
+symbol `artinAt Γ v x`, then the number of finite places `w` of the fixed field
+`fixedFieldOf (ker ψ)` lying above `v` with the same residue cardinality `w.q = v.q` equals the
+degree `finrank K (fixedFieldOf (ker ψ))`. -/
+private lemma ncard_places_above_eq_finrank_of_artinAt_eq_one (ψ : QZChar Γ) (v : FinPlace K)
+    (hψ : ∀ x : (LocField v)ˣ, abelianLift ψ (artinAt Γ v x) = 1) :
+    {w : FinPlace (fixedFieldOf (ker ψ)) | w.below K = v ∧ w.q = v.q}.ncard =
+      finrank K (fixedFieldOf (ker ψ)) := by
+  -- `ψ` kills every local symbol at `v`, so the decomposition group lies in `ker ψ` and `v`
+  -- splits completely.
+  have h_dec : decompGroup Γ (placeOver v) ≤ ker ψ :=
+    (v.isPlaceOver_placeOver.artinAt_trivial_iff_decompGroup_le ψ).mp hψ
+  have h_same_q (w : FinPlace (fixedFieldOf (ker ψ))) (hw : w.below K = v) : w.q = v.q :=
+    (v.isPlaceOver_placeOver.q_eq_and_comap_ne_self_of_decompGroup_le h_dec w hw).1
+  rw [← v.isPlaceOver_placeOver.ncard_above_eq_finrank_of_decompGroup_le
+    (L := fixedFieldOf (ker ψ)) h_dec]
+  congr! with w
+  exact and_iff_left_of_imp (h_same_q w)
+
 /-- The global Artin map from the finite ideles of `K` to the topological abelianisation `Γ^ab` of
 the absolute Galois group `Γ` of `K` is surjective.
 
@@ -85,17 +105,10 @@ lemma artinMap_surjective : Surjective (artinMap (K := K) Γ) := by
       QuotientGroup.mk_surjective σ
     rw [abelianLift_mk, ← QZChar.toHom_apply, ← MonoidHom.mem_ker]
     exact h_top.ge (mem_top g)
-  -- `ψ` kills every local symbol, so all decomposition groups lie in `U` and every `v` splits.
   have h_count (v : FinPlace K) :
-      {w : FinPlace F | w.below K = v ∧ w.q = v.q}.ncard = finrank K F := by
-    have h_dec : decompGroup Γ (placeOver v) ≤ U :=
-      (v.isPlaceOver_placeOver.artinAt_trivial_iff_decompGroup_le ψ).mp fun x ↦
-        hψ (artinAt Γ v x) (MonoidHom.mem_range.mpr ⟨locIdele v x, artinMap_locIdele v x⟩)
-    have h_same_q (w : FinPlace F) (hw : w.below K = v) : w.q = v.q :=
-      (v.isPlaceOver_placeOver.q_eq_and_comap_ne_self_of_decompGroup_le h_dec w hw).1
-    rw [← v.isPlaceOver_placeOver.ncard_above_eq_finrank_of_decompGroup_le (L := F) h_dec]
-    congr! with w
-    exact and_iff_left_of_imp (h_same_q w)
+      {w : FinPlace F | w.below K = v ∧ w.q = v.q}.ncard = finrank K F :=
+    ncard_places_above_eq_finrank_of_artinAt_eq_one Γ ψ v fun x ↦
+      hψ (artinAt Γ v x) (MonoidHom.mem_range.mpr ⟨locIdele v x, artinMap_locIdele v x⟩)
   -- The family `v ↦ #{places of F over v with the same norm}` has density `1`
   -- (`hasPrimeDensity_card_degree_one`); by `h_count` it is the constant `[F : K]`, so
   -- `[F : K] ≤ 1`.

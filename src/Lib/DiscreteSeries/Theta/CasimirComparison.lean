@@ -316,12 +316,12 @@ private theorem centered_column_action_eq (a b : C) :
   · simp only [hab, hab.symm, ite_false, add_zero, sub_zero, nsmul_zero, smul_neg]
     exact (neg_smul _ _).symm
 
-/-- For signs `δ` and a sign `s` (read in `ℂ`), the factor that is `1` if `δ a = δ b` and `s`
-otherwise, times the same factor for `(b, a)`, is `1`. So these factors drop out of a Casimir
-element. -/
-theorem sign_mul_sign {n : Type*} (δ : n → ℤˣ) (s : ℤˣ) (a b : n) :
-    (if δ a = δ b then 1 else s : ℂ) * (if δ b = δ a then 1 else s : ℂ) = 1 :=
-  (ite_units_eq_mul_ite_units_eq s _ _ _).trans (ite_eq_left rfl)
+/-- For a label map `δ` and a sign `s` (read in a ring `K`), the factor that is `1` if `δ a = δ b`
+and `s` otherwise, times the same factor for `(b, a)`, is `1`. So these factors drop out of a
+Casimir element. -/
+theorem sign_mul_sign {K α n : Type*} [Ring K] [DecidableEq α] (δ : n → α) (s : ℤˣ) (a b : n) :
+    (if δ a = δ b then 1 else s : K) * (if δ b = δ a then 1 else s : K) = 1 := by
+  obtain rfl | rfl := Int.units_eq_one_or s <;> split_ifs <;> simp_all
 
 /-- The centred Casimir element of the column action `T.swap.oscRows` is that of the row action
 `T.oscRows` plus the constant `n n' d₀ / 4`, where `n = card R`, `n' = card C` and `d₀ = n - n'`. -/

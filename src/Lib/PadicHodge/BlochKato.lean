@@ -788,6 +788,70 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
     h_prod, rank_eq_of_surjective fst_surjective, ker_fst,
     rank_range_of_injective _ inr_injective]
 
+omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
+/-- Let `p` be a prime, `Γ` a group equipped with a homomorphism `toGp : Γ →* Gp p` (`OverGp Γ p`),
+`R` a commutative `ℤ_[p]`-algebra, `ρ` an `R`-linear representation of `Γ` on a `ℤ_[p]`-module `T`
+with finite `ℤ_[p]`-basis `ε : Basis ι ℤ_[p] T`, and `N` a `ℤ_[p]`-linear automorphism of `ι → BdR`
+intertwining the coordinate action `coordAction ρ ε` with the entrywise `Γ`-action (`hN`). Write
+`D` for the coboundary map `g ↦ g • · - ·` on `ι → Bmax` for `coordAction ρ ε`, `u` for `N`
+composed with the entrywise inclusion `Bmax → BdR`, `w` for the entrywise inclusion of
+`ι → localFieldOf Γ` (vectors over the subfield of `PadicAlgCl p` fixed by `Γ`) into `ι → BdR`, and
+`incl` for the coordinate map `(Γ → T) →ₗ (Γ → ι → Bmax)` given by `ε`. For `y : ι → Bmax`, if
+`u (D y g) = toGp g • u y - u y` for all `g : Γ`, every entry `D y g i` is fixed by the Frobenius
+`frobEnd`, and `N x = u y - w a` for some `a : ι → localFieldOf Γ` and `x : ι → BdRPlus`, then some
+nonzero `t : ℤ_[p]` satisfies `t • y ∈ incl.range.comap D`. -/
+private lemma exists_ne_zero_smul_mem_comap_coboundary {ι : Type} [Fintype ι] [DecidableEq ι]
+    (ε : Basis ι ℤ_[p] T) {N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR}
+    (hN : ∀ (g : Γ) (v : ι → BdR), N (coordAction (B := BdR) ρ ε g v) = toGp g • N v)
+    {y : ι → Bmax} {a : ι → localFieldOf Γ} {x : ι → BdRPlus}
+    (hu : ∀ g : Γ,
+      (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι)
+        (coboundaryMap (coordAction (B := Bmax) ρ ε) y g) =
+      toGp g • (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι) y -
+        (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι) y)
+    (h_fixed : ∀ (g : Γ) (i : ι),
+      frobEnd (coboundaryMap (coordAction (B := Bmax) ρ ε) y g i) =
+        coboundaryMap (coordAction (B := Bmax) ρ ε) y g i)
+    (hx : N ((↑) ∘ x) =
+      (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι) y -
+        (((toAlgHom ℤ_[p] (PadicAlgCl p) BdR).comp
+          ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι) a) :
+    let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
+    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
+      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    ∃ t ≠ (0 : ℤ_[p]), t • y ∈ incl.range.comap D := by
+  -- From `u y = w a + N x` with `x` over `BdRPlus`, the entries of `D y` are fixed by `φ` and lie
+  -- in `BdRPlus`, so they are `p`-adic numbers with bounded denominators.
+  intro D incl
+  let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
+    N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
+  let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
+    ((toAlgHom _ _ BdR).comp ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
+  have h_eq (g : Γ) : u (D y g) = N ((↑) ∘ coboundaryMap (coordAction ρ ε) x g) := by
+    have hwa : toGp g • w a = w a := funext fun i ↦
+      (BdR.smul_algebraMap_padicAlgCl (toGp g) (a i : PadicAlgCl p)).trans
+        (congrArg (algebraMap (PadicAlgCl p) BdR) (mem_localFieldOf.1 (a i).property g))
+    have h_lhs : toGp g • (u y - w a) - (u y - w a) = u (D y g) := by
+      rw [smul_sub, hwa, sub_sub_sub_cancel_right, hu]
+    have h_rhs : toGp g • N ((↑) ∘ x) - N ((↑) ∘ x) =
+        N ((↑) ∘ coboundaryMap (coordAction ρ ε) x g) := by
+      rw [← hN g ((↑) ∘ x), ← map_sub]
+      refine congrArg N (funext fun i ↦ ?_)
+      change (∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ ε g i j) *
+          toGp g • algebraMap BdRPlus BdR (x j)) - algebraMap BdRPlus BdR (x i) =
+        algebraMap BdRPlus BdR
+          ((∑ j, algebraMap ℤ_[p] BdRPlus (repMatrix ρ ε g i j) * toGp g • x j) - x i)
+      rw [map_sub, map_sum]
+      refine congrArg (· - algebraMap BdRPlus BdR (x i)) (Finset.sum_congr rfl fun j _ ↦ ?_)
+      have h_x : algebraMap BdRPlus BdR (toGp g • x j) = toGp g • algebraMap BdRPlus BdR (x j) :=
+        (smul_algebraMap_eq_algebraMap_smul (toGp g) (x j)).symm
+      rw [map_mul, ← IsScalarTower.algebraMap_apply, h_x]
+    exact h_lhs.symm.trans ((congrArg (fun b : ι → BdR ↦ toGp g • b - b) hx.symm).trans h_rhs)
+  have hD (g : Γ) (i : ι) : (D y g i : BdR) = coboundaryMap (coordAction ρ ε) x g i :=
+    congrFun (N.injective (h_eq g)) i
+  obtain ⟨s, h_int⟩ := exists_padicInt_eq_pow_smul_of_frobEnd_eq h_fixed hD
+  exact ⟨p ^ s, NeZero.ne _, by simpa [D, incl, range_compLeft, ↓map_smul] using h_int⟩
+
 /-- Bloch–Kato: for a potentially crystalline lattice `T` with Hodge–Tate jumps `J` (`hJ`: the jumps
 with multiplicity of `T` over ℤ_p, `overZp ρ`, at the inclusion `ofId ℤ_[p] ℂ_[p]`), the crystalline
 cocycles are finitely generated over ℤ_p of rank `d + n d⁻`. Here `d` is the rank of `T`, `n` is the
@@ -866,38 +930,13 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
       exact (IsScalarTower.algebraMap_apply ℤ_[p] BdRPlus BdR _).symm.trans
         (IsScalarTower.algebraMap_apply ℤ_[p] Bmax BdR _)⟩
     exact ⟨(hφ y).2 h_fixed, a, (eq_iff_sub_mem.2 ((hP _).2 ha)).symm⟩
-  -- Conversely `B / A` is torsion, so `A` and `B` have the same rank.
+  -- Conversely `B / A` is torsion (`exists_ne_zero_smul_mem_comap_coboundary`), so `A` and `B`
+  -- have the same rank.
   have h_tors (y : ι → Bmax) (hy : y ∈ B) : ∃ t ≠ (0 : ℤ_[p]), t • y ∈ A := by
-    -- Write `u y = w a + N x` with `x` over `BdRPlus`. The entries of `D y` are fixed by `φ` and
-    -- lie in `BdRPlus`, so they are `p`-adic numbers with bounded denominators.
     obtain ⟨hy_inv, a, ha⟩ := hy
     obtain ⟨x, hx⟩ := eq_iff_sub_mem.1 ha.symm
-    have h_eq (g : Γ) : u (D y g) = N ((↑) ∘ coboundaryMap (coordAction ρ ε) x g) := by
-      have hwa : toGp g • w a = w a := funext fun i ↦
-        (BdR.smul_algebraMap_padicAlgCl (toGp g) (a i : PadicAlgCl p)).trans
-          (congrArg (algebraMap (PadicAlgCl p) BdR) (mem_localFieldOf.1 (a i).property g))
-      have h_lhs : toGp g • (u y - w a) - (u y - w a) = u (D y g) := by
-        rw [smul_sub, hwa, sub_sub_sub_cancel_right, hu]
-      have h_rhs : toGp g • N ((↑) ∘ x) - N ((↑) ∘ x) =
-          N ((↑) ∘ coboundaryMap (coordAction ρ ε) x g) := by
-        rw [← hN g ((↑) ∘ x), ← map_sub]
-        refine congrArg N (funext fun i ↦ ?_)
-        change (∑ j, algebraMap ℤ_[p] BdR (repMatrix ρ ε g i j) *
-            toGp g • algebraMap BdRPlus BdR (x j)) - algebraMap BdRPlus BdR (x i) =
-          algebraMap BdRPlus BdR
-            ((∑ j, algebraMap ℤ_[p] BdRPlus (repMatrix ρ ε g i j) * toGp g • x j) - x i)
-        rw [map_sub, map_sum]
-        refine congrArg (· - algebraMap BdRPlus BdR (x i)) (Finset.sum_congr rfl fun j _ ↦ ?_)
-        have h_x : algebraMap BdRPlus BdR (toGp g • x j) = toGp g • algebraMap BdRPlus BdR (x j) :=
-          (smul_algebraMap_eq_algebraMap_smul (toGp g) (x j)).symm
-        rw [map_mul, ← IsScalarTower.algebraMap_apply, h_x]
-      exact h_lhs.symm.trans ((congrArg (fun b : ι → BdR ↦ toGp g • b - b) hx.symm).trans h_rhs)
-    have hD (g : Γ) (i : ι) : (D y g i : BdR) = coboundaryMap (coordAction ρ ε) x g i :=
-      congrFun (N.injective (h_eq g)) i
-    have h_fixed (g : Γ) (i : ι) : frobEnd (D y g i) = D y g i :=
-      congrFun (congrFun ((hφ y).1 hy_inv) g) i
-    obtain ⟨s, h_int⟩ := exists_padicInt_eq_pow_smul_of_frobEnd_eq h_fixed hD
-    exact ⟨p ^ s, NeZero.ne _, by simpa [A, incl, range_compLeft, ↓map_smul] using h_int⟩
+    exact exists_ne_zero_smul_mem_comap_coboundary ε hN (hu y)
+      (fun g i ↦ congrFun (congrFun ((hφ y).1 hy_inv) g) i) hx
   -- `A` contains `D.ker`, and its image under `D` is `crysCocycles ρ` in coordinates.
   have h_rank_A : Module.rank ℤ_[p] A =
       Module.rank ℤ_[p] (crysCocycles ρ) + Module.rank ℤ_[p] D.ker := rank_comap_coboundary_eq ε

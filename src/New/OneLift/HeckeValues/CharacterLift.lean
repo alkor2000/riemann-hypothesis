@@ -629,6 +629,74 @@ its signs `homSigns 1 1`, the products of those of `W` and `V`, are all `1`. -/
 abbrev stdLineHom (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
     Space E (n × Unit) (homSigns 1 1) := (stdSpace E Unit).hom (stdSpace E n)
 
+/-- For parameters `P`, a level index `s : ℕ`, a finite index type `n`, a field automorphism
+`σ : Gal(ℂ/K P)`, a finite adele `b : 𝔸f (P.E s)`, a scalar `l : ℂ`, and a finite unitary scalar
+`z : unitary (𝔸f (P.E s))`, let `L` be a `σ`-semilinear map on the Schwartz space of
+`stdLineHom (P.E s) n` that scales finite translations by `b` (`ScalesTranslations`). Let
+`X : LValueData (P.E s) n` have no places of the twist (`IsEmpty X.TwistIndex`), and suppose that
+for every Schwartz–Bruhat function `Ψ` at `X.places`, `L` sends `schrodingerOp X.places Ψ vacElem`
+to `l • ω (1, scalarFin (n × Unit) z) (schrodingerOp X.places (σ ∘ Ψ) vacElem)`. Let
+`Y : LValueData (P.E s) n` have the same level places as `X` (`Y.toLevelPlaces = X.toLevelPlaces`).
+Then for any finite points `g : Gf (P.E s) Unit` and `h : Gf (P.E s) n`, `L` carries
+`ω (G.onHom ((1, g), 1, h)) X.descentPair.blockDatum.val` to
+`ω (G.onHom ((1, g * scalarFin Unit z⁻¹), 1, h)) Y.descentPair.blockDatum.val` scaled by
+`multiplierRatio σ g' * multiplierRatio σ h' * l`, where `g'` and `h'` are the finite components of
+`G.onHom ((1, g), 1)` and `G.onHom (1, 1, h)`. -/
+private lemma LValueData.map_omega_onHom_blockDatum {P : Parameters} {s : ℕ} {n : Type} [Fintype n]
+    [DecidableEq n] {σ : Gal(ℂ/K P)} {b : 𝔸f (P.E s)} {l : ℂ} {z : unitary (𝔸f (P.E s))}
+    {L : 𝒮 (stdLineHom (P.E s) n) →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 (stdLineHom (P.E s) n)}
+    (hL_scale : (stdLineHom (P.E s) n).ScalesTranslations σ b L)
+    (X : LValueData (P.E s) n) (h_no_twist : IsEmpty X.TwistIndex)
+    (hL_schrodinger : ∀ Ψ : (n × Unit → 𝔸f (P.E s)) → ℂ, IsSchwartzBruhat X.places Ψ →
+      L ((stdLineHom (P.E s) n).schrodingerOp X.places Ψ (stdLineHom (P.E s) n).vacElem) =
+        l • (stdLineHom (P.E s) n).ω (1, scalarFin (n × Unit) z)
+          ((stdLineHom (P.E s) n).schrodingerOp X.places (σ ∘ Ψ) (stdLineHom (P.E s) n).vacElem))
+    (Y : LValueData (P.E s) n) (hY_places : Y.toLevelPlaces = X.toLevelPlaces)
+    (g : Gf (P.E s) Unit) (h : Gf (P.E s) n) :
+    L ((stdLineHom (P.E s) n).ω (G.onHom ((1, g), 1, h)) X.descentPair.blockDatum.val) =
+      (multiplierRatio σ (G.onHom (s := (1 : Unit → ℤˣ)) (s' := (1 : n → ℤˣ)) ((1, g), 1)).snd *
+          multiplierRatio σ
+            (G.onHom (s := (1 : Unit → ℤˣ)) (s' := (1 : n → ℤˣ)) (1, 1, h)).snd * l) •
+        (stdLineHom (P.E s) n).ω (G.onHom ((1, g * scalarFin Unit z⁻¹), 1, h))
+          Y.descentPair.blockDatum.val := by
+  classical
+  let V : Space (P.E s) (n × Unit) (homSigns 1 1) := stdLineHom (P.E s) n
+  -- The block data realize the functions `ΨX`, `ΨY` of residues. With `TwistIndex` empty both
+  -- are the same function with values `0` and `1`, which `σ` fixes.
+  let ΨX : (n × Unit → 𝔸f (P.E s)) → ℂ := residueDatum X.placeAt X.descentPair.residueBlockDatum
+  let ΨY : (n × Unit → 𝔸f (P.E s)) → ℂ := residueDatum Y.placeAt Y.descentPair.residueBlockDatum
+  have hX_block : X.descentPair.blockDatum.val = V.schrodingerOp X.places ΨX V.vacElem := by
+    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨX]
+  have hY_block : Y.descentPair.blockDatum.val = V.schrodingerOp X.places ΨY V.vacElem := by
+    rw [← hY_places]
+    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨY]
+  have hΨ_conj : σ ∘ ΨX = ΨY := by
+    obtain ⟨S, d, μ, ψ, hμ_weight, h_card, hψ_unramified⟩ := Y
+    obtain rfl : S = X.toLevelPlaces := hY_places
+    ext x
+    simp [ΨX, ΨY, univ_eq_empty, residueDatum, DescentPair.residueBlockDatum, apply_ite σ]
+  have h_datum : L X.descentPair.blockDatum.val =
+      l • V.ω (1, scalarFin (n × Unit) z) Y.descentPair.blockDatum.val := by
+    rw [hX_block, hY_block, ← hΨ_conj]
+    exact hL_schrodinger ΨX (isSchwartzBruhat_residueDatum _ X.apart.star_ne)
+  -- The images `g'`, `h'` of `g` and `h` act on `V`, and `L` moves past each of them.
+  let g' : Gf (P.E s) (n × Unit) := (G.onHom (s := 1) (s' := 1) ((1, g), 1)).snd
+  let h' : Gf (P.E s) (n × Unit) := (G.onHom (s := 1) (s' := 1) (1, 1, h)).snd
+  have hg' : G.onHom (s := 1) (s' := 1) ((1, g), 1) = (1, g') := onHom_fin g 1
+  have hh' : G.onHom (s := 1) (s' := 1) (1, 1, h) = (1, h') := onHom_fin 1 h
+  have h_onHom : G.onHom (s := 1) (s' := 1) ((1, g), 1, h) = (1, g') * (1, h') := by
+    rw [← hg', ← hh', ← MonoidHom.map_mul, mk_mul_mk, mul_one, one_mul]
+  let fY : 𝒮 V := V.ω (G.onHom ((1, g * scalarFin Unit z⁻¹), 1, h)) Y.descentPair.blockDatum.val
+  have h_mem : X.descentPair.blockDatum.val ∈ V.finitePart := X.descentPair.blockDatum.prop
+  have hfY : fY = V.ω (1, g') (V.ω (1, h')
+      (V.ω (1, scalarFin (n × Unit) z) Y.descentPair.blockDatum.val)) := by
+    simp only [fY, onHom_mul_scalarFin_inv, h_onHom, MonoidHom.map_mul, mul_apply_eq_comp]
+  change L (V.ω (G.onHom ((1, g), 1, h)) X.descentPair.blockDatum.val) =
+    (multiplierRatio σ g' * multiplierRatio σ h' * l) • fY
+  rw [hfY, h_onHom, MonoidHom.map_mul, mul_apply_eq_comp,
+    hL_scale.map_omega g' (omega_mem_finitePart h' h_mem), hL_scale.map_omega h' h_mem, h_datum]
+  simp only [V, map_smul, smul_smul, mul_assoc]
+
 /-- Let `L` be a `σ`-semilinear map on the Schwartz space of `stdLineHom`, the space `Hom(W, V)` of
 columns for the standard spaces `W`, `V` of ranks `1` and `card n = 2 * m`. Let `L` scale finite
 translations by `b`. Let `X` be data for a lift from `U(1)` with no places of the twist; `X.u1Char`
@@ -663,45 +731,15 @@ lemma LValueData.map_pairWeilFinite_blockDatum {P : Parameters} {s : ℕ} {n : T
           multiplierRatio σ (G.onHom (s := X.descentPair.signs) (s' := 1) (1, 1, h)).snd) •
         pairWeil (stdSpace (P.E s) Unit) (stdSpace (P.E s) n) Y.descentPair.charW
           Y.descentPair.charV ((1, g * scalarFin Unit z⁻¹), 1, h) Y.descentPair.blockDatum := by
-  -- The action of a pair is a character times `ω ∘ G.onHom`. Compute `L` on the block datum
-  -- (`h_datum`), move it past `ω` (`h_omega`), and compare the scalars (`h_char`).
-  classical
+  -- The action of a pair is a character times `ω ∘ G.onHom`. Compute `L` on `ω ∘ G.onHom` applied
+  -- to the block datum (`map_omega_onHom_blockDatum`), then compare the scalars (`h_char`).
   let V : Space (P.E s) (n × Unit) (homSigns 1 1) := stdLineHom (P.E s) n
-  -- The block data realize the functions `ΨX`, `ΨY` of residues. With `TwistIndex` empty both
-  -- are the same function with values `0` and `1`, which `σ` fixes.
-  let ΨX : (n × Unit → 𝔸f (P.E s)) → ℂ := residueDatum X.placeAt X.descentPair.residueBlockDatum
-  let ΨY : (n × Unit → 𝔸f (P.E s)) → ℂ := residueDatum Y.placeAt Y.descentPair.residueBlockDatum
-  have hX_block : X.descentPair.blockDatum.val = V.schrodingerOp X.places ΨX V.vacElem := by
-    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨX]
-  have hY_block : Y.descentPair.blockDatum.val = V.schrodingerOp X.places ΨY V.vacElem := by
-    rw [← hY_places]
-    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨY]
-  have hΨ_conj : σ ∘ ΨX = ΨY := by
-    obtain ⟨S, d, μ, ψ, hμ_weight, h_card, hψ_unramified⟩ := Y
-    obtain rfl : S = X.toLevelPlaces := hY_places
-    ext x
-    simp [ΨX, ΨY, univ_eq_empty, residueDatum, DescentPair.residueBlockDatum, apply_ite σ]
-  have h_datum : L X.descentPair.blockDatum.val =
-      l • V.ω (1, scalarFin (n × Unit) z) Y.descentPair.blockDatum.val := by
-    rw [hX_block, hY_block, ← hΨ_conj]
-    exact hL_schrodinger ΨX (isSchwartzBruhat_residueDatum _ X.apart.star_ne)
-  -- The images `g'`, `h'` of `g` and `h` act on `V`, and `L` moves past each of them.
   let g' : Gf (P.E s) (n × Unit) := (G.onHom (s := 1) (s' := 1) ((1, g), 1)).snd
   let h' : Gf (P.E s) (n × Unit) := (G.onHom (s := 1) (s' := 1) (1, 1, h)).snd
-  have hg' : G.onHom (s := 1) (s' := 1) ((1, g), 1) = (1, g') := onHom_fin g 1
-  have hh' : G.onHom (s := 1) (s' := 1) (1, 1, h) = (1, h') := onHom_fin 1 h
-  have h_onHom : G.onHom (s := 1) (s' := 1) ((1, g), 1, h) = (1, g') * (1, h') := by
-    rw [← hg', ← hh', ← MonoidHom.map_mul, mk_mul_mk, mul_one, one_mul]
   let fY : 𝒮 V := V.ω (G.onHom ((1, g * scalarFin Unit z⁻¹), 1, h)) Y.descentPair.blockDatum.val
   have h_omega : L (V.ω (G.onHom ((1, g), 1, h)) X.descentPair.blockDatum.val) =
-      (multiplierRatio σ g' * multiplierRatio σ h' * l) • fY := by
-    have h_mem : X.descentPair.blockDatum.val ∈ V.finitePart := X.descentPair.blockDatum.prop
-    have hfY : fY = V.ω (1, g') (V.ω (1, h')
-        (V.ω (1, scalarFin (n × Unit) z) Y.descentPair.blockDatum.val)) := by
-      simp only [fY, onHom_mul_scalarFin_inv, h_onHom, MonoidHom.map_mul, mul_apply_eq_comp]
-    rw [hfY, h_onHom, MonoidHom.map_mul, mul_apply_eq_comp,
-      hL_scale.map_omega g' (omega_mem_finitePart h' h_mem), hL_scale.map_omega h' h_mem, h_datum]
-    simp only [V, map_smul, smul_smul, mul_assoc]
+      (multiplierRatio σ g' * multiplierRatio σ h' * l) • fY :=
+    X.map_omega_onHom_blockDatum hL_scale h_no_twist hL_schrodinger Y hY_places g h
   -- The ratio `σ Δ / Δ` at `g'` is that at `g⁻¹` to the power `2 * m`, and the ratio at `g⁻¹` has
   -- square `σ υ / υ` at `u = det g`.
   let u : unitary (𝔸 (P.E s)) := detFin 1 g

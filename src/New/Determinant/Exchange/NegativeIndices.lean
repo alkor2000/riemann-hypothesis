@@ -369,6 +369,53 @@ variable {E : Type} [Field E] [CMType E] [H : WeilData E] {a b m n : Type} [Fint
   [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m] [Fintype n]
   [DecidableEq n]
 
+omit [Fintype b] [DecidableEq b] in
+/-- For Hermitian spaces `Y` of signature `s` and `Z` of signature `t` over `E`, automorphic
+characters `ν`, `δ` with `ν` of weight `μ`, an adelic frame `x'`, a real place `τ`, and `u` in
+the unitary group at `τ`, let `C` be the subgroup of elements of the stabiliser of `x'` lying in
+the conjugate of `maxCompact E s` by `u⁻¹` at `τ`, with a right-invariant measure `κ`. For `k` in
+the stabiliser of `x'`, `v` in `PairFock E t s`, `f` in `𝒮 (Z.hom Y)`, and `c` in `maxCompactU s`
+stabilising `u x'` at `τ`, the integral of `θ (pairWeil Z Y ν δ (1, k c' u⁻¹) (v ⊗ f))` over
+`c' ∈ C`, where `v ⊗ f` is `(Z.hom Y).integrated v f`, is unchanged when
+`realPairWeil μ 0 (1, mulSingle τ c)` acts on `v`. -/
+private lemma New.Exchange.integral_theta_pairWeil_realPairWeil_eq {s : n → ℤˣ} {t : a → ℤˣ}
+    {Y : Space E n s} {Z : Space E a t} {μ : InfinitePlace E → ℤ}
+    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} (ν δ : AutChar E) [AutChar.HasWeight ν μ ψ]
+    {x' : Matrix n b (𝔸 E)} {τ : InfinitePlace E} {u : U (signMatrix s)}
+    (κ : Measure ((ConjAct.toConjAct ((mulSingle τ u⁻¹, 1) : G E s) • maxCompact E s).subgroupOf
+      (stabilizer (G E s) x')))
+    [κ.IsMulRightInvariant] (k : stabilizer (G E s) x') {c : U (signMatrix s)}
+    (hc : c ∈ maxCompactU s)
+    (hcx : c.val.val * (u.val.val * atRealPlace x' τ) = u.val.val * atRealPlace x' τ)
+    (v : PairFock E t s) (f : 𝒮 (Z.hom Y)) :
+    ∫ c', θ (Z.hom Y) (pairWeil Z Y ν δ (1, (k : G E s) *
+      (((c' : stabilizer (G E s) x') : G E s) * ((mulSingle τ u⁻¹, 1) : G E s)))
+      ((Z.hom Y).integrated (realPairWeil μ 0 (1, mulSingle τ c) v) f)) ∂κ =
+    ∫ c', θ (Z.hom Y) (pairWeil Z Y ν δ (1, (k : G E s) *
+      (((c' : stabilizer (G E s) x') : G E s) * ((mulSingle τ u⁻¹, 1) : G E s)))
+      ((Z.hom Y).integrated v f)) ∂κ := by
+  let S : Subgroup (G E s) := stabilizer (G E s) x'
+  let w : G E s := (mulSingle τ u⁻¹, 1)
+  let C : Subgroup S := (ConjAct.toConjAct w • maxCompact E s).subgroupOf S
+  let A (c' : C) (f' : 𝒮 (Z.hom Y)) : ℂ :=
+    θ (Z.hom Y) (pairWeil Z Y ν δ (1, (k : G E s) * ((c' : G E s) * w)) f')
+  let p : G E s := w * (mulSingle τ c, 1) * w⁻¹
+  have hpS : p ∈ S := by
+    refine matrix_ext_𝔸 (fun τ' ↦ Matrix.map_mul.trans ?_) (Matrix.map_mul.trans ?_)
+    · change (p.1 τ' : Matrix n n ℂ) * atRealPlace x' τ' = atRealPlace x' τ'
+      obtain rfl | h_ne := eq_or_ne τ' τ
+      · simp [p, w, hcx, Matrix.mul_assoc]
+      · simp [p, h_ne]
+    · have hp_fin : (G.adeleMatrix p).map Prod.snd = 1 := by ext; simp [p, w, mul_assoc]
+      exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
+  have hpC : (⟨p, hpS⟩ : S) ∈ C := ⟨(mulSingle τ c, 1), ⟨by simpa, by simp⟩, rfl⟩
+  -- the integral is unchanged when `c'` is replaced by `c' * p`
+  have h_translate (f' : 𝒮 (Z.hom Y)) :
+      ∫ c' : C, A (c' * ⟨⟨p, hpS⟩, hpC⟩) f' ∂κ = ∫ c' : C, A c' f' ∂κ :=
+    integral_mul_right_eq_self (A · f') _
+  simpa [← pairWeil_integrated_right ν δ, A, w, p, rep_apply_apply, mul_assoc] using
+    h_translate ((Z.hom Y).integrated v f)
+
 omit [DecidableEq b] in
 /-- Let `C` be the elements of the stabiliser of an adelic frame `x'` that lie in the conjugate of
 `maxCompact E s` by `u⁻¹` at the real place `τ`, with an invariant probability measure `κ`. Suppose
@@ -406,22 +453,7 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
   -- the functional `v ↦ mean (v ⊗ f)` on Fock space is zero
   have h_fock_zero (f : 𝒮 (Z.hom Y)) : strongIntegral κ A ∘L (Z.hom Y).integrated.flip f = 0 := by
     refine h_no_invariant_functional _ fun c hc hcx v ↦ ?_
-    let p : G E s := w * (mulSingle τ c, 1) * w⁻¹
-    have hpS : p ∈ S := by
-      refine matrix_ext_𝔸 (fun τ' ↦ Matrix.map_mul.trans ?_) (Matrix.map_mul.trans ?_)
-      · change (p.1 τ' : Matrix n n ℂ) * atRealPlace x' τ' = atRealPlace x' τ'
-        obtain rfl | h_ne := eq_or_ne τ' τ
-        · simp [p, w, hcx, Matrix.mul_assoc]
-        · simp [p, h_ne]
-      · have hp_fin : (G.adeleMatrix p).map Prod.snd = 1 := by ext; simp [p, w, mul_assoc]
-        exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
-    have hpC : (⟨p, hpS⟩ : S) ∈ C := ⟨(mulSingle τ c, 1), ⟨by simpa, by simp⟩, rfl⟩
-    -- the integral is unchanged when `c'` is replaced by `c' * p`
-    have h_translate (f' : 𝒮 (Z.hom Y)) :
-        ∫ c' : C, A (c' * ⟨⟨p, hpS⟩, hpC⟩) f' ∂κ = ∫ c' : C, A c' f' ∂κ :=
-      integral_mul_right_eq_self (A · f') _
-    simpa [← pairWeil_integrated_right ν δ, h_apply, A, p, rep_apply_apply, mul_assoc] using
-      h_translate _
+    simpa [h_apply, A] using integral_theta_pairWeil_realPairWeil_eq ν δ κ k hc hcx v f
   have h_zero : strongIntegral κ A φ = 0 :=
     Space.map_eq_zero_of_map_integrated_eq_zero (Z.hom Y) (Space.projOn_empty _ φ) fun P y _ ↦
       DFunLike.congr_fun (h_fock_zero ((Z.hom Y).finHeisenbergOp y (Z.hom Y).vacElem))

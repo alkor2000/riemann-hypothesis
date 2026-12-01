@@ -61,9 +61,11 @@ open NumberField Measure Matrix Polynomial Module Subgroup Complex MulAction New
 open scoped Norms.L2Operator InnerProductSpace ComplexOrder
 
 /-- A matrix with irreducible characteristic polynomial has positive dimension. -/
-lemma Matrix.nonempty_of_irreducible_charpoly {n F : Type*} [Field F] [Fintype n] [DecidableEq n]
-    {A : Matrix n n F} (h : Irreducible A.charpoly) : Nonempty n :=
-  card_pos_iff.mp (by simpa using h.natDegree_pos)
+lemma Matrix.nonempty_of_irreducible_charpoly {n F : Type*} [CommRing F] [Fintype n] [DecidableEq n]
+    {A : Matrix n n F} (h : Irreducible A.charpoly) : Nonempty n := by
+  by_contra hn
+  have : IsEmpty n := not_nonempty_iff.mp hn
+  exact h.not_isUnit (by simp [Matrix.charpoly])
 
 namespace New
 

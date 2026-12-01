@@ -231,6 +231,62 @@ lemma detPeriod_mul_upsilonU1_insert {p : D.CriticalPair} {ϑ ϑ' : D.TameChar} 
   simpa [hχ, hψ] using
     detPeriod_insert (n := Fin 2) (h := hasWeight_mul_upsilonU1 p ϑ') h_off v h_notMem h_places
 
+/-- For a critical pair `p` with weights `c τ = p.negWeight τ - 1` and a scaling factor `N` of
+`IsModKernelScale` in degree `2 * ∑ c`, the scaled value `N * detKernel ... g` at the trivial tame
+character and modulus `D.twistModulus ϑ 2` is integral away from `ϑ.normQ`. -/
+private lemma detKernel_mul_mem_integralAway (p : D.CriticalPair) {N : ℂ}
+    (ker_int : IsModKernelScale (Fin 2) (Fin 2) D (univ.sum (fun τ : D.Φ ↦ p.negWeight τ - 1) * 2)
+      N) (ϑ : D.TameChar) (g : Gf D.E (Fin 2)) :
+    N * detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1)
+        (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ 2) (Pi.single 1 1) g ∈
+      Seesaw.integralAway ϑ.normQ := by
+  let c (τ : D.Φ) : ℕ := p.negWeight τ - 1
+  -- The polynomial `∏ τ, det ^ c τ` of the kernel is homogeneous of degree `2 * ∑ c`.
+  have h_homog : (∏ τ, (variableMinor τ id id : MvPolynomial (D.Φ × Fin 2 × Fin 2) ℂ) ^ c τ)
+      |>.IsHomogeneous (univ.sum c * 2) := by
+    rw [isHomogeneous_iff_aeval_smul_X]
+    simp [variableMinor, det_apply', prod_pow_eq_pow_sum, prod_smul, ← smul_sum, smul_pow, pow_mul,
+      sq, mul_smul]
+  intro l _ hl j
+  have := hasWeight_mul_upsilonU1 p .one
+  -- Move `g` by a rational point until it is integral at `l`.
+  obtain ⟨r, hr, -⟩ := exists_mul_mem_integralAbove l g 1
+  rw [← detKernel_stdEmbFin_mul _ r g]
+  let _ : PadicPlace l := ⟨j⟩
+  refine ker_int.norm_le_one this this
+    D.normQ_mul_M_pow_mem_modulus (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
+    ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
+  simp [variableMinor, det_apply]
+
+/-- At any tame character `ϑ'` sharing the modulus `ϑ.Q`, the rank-two period `detPeriod` of
+`p.character * ϑ' * upsilonU1` expands as a sum over standard classes and residue points of `ϑ'`
+evaluated at the determinant times the untwisted kernel `detKernel`. -/
+private lemma detPeriod_eq_stdClassSum_detKernel (p : D.CriticalPair) {ϑ ϑ' : D.TameChar}
+    (hQ : ϑ'.Q = ϑ.Q) :
+    detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1)
+        (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ' 2) (p.tamePart * ϑ'.tamePart) =
+      stdClassSum (stdLevel D.E (Fin 2)) fun x ↦ ∑ y :
+        GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
+        ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) *
+          detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1)
+            (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ 2) (Pi.single 1 1)
+            (x * (liftMod y).val) := by
+  have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
+      detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) (fun τ : D.Φ ↦ p.negWeight τ - 1)
+          (D.twistModulus ϑ 2) (Pi.single 1 1) x =
+        μ.val (detFin 1 x) *
+          detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1)
+            (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ 2) (Pi.single 1 1) x := by
+    simp [detKernel, modKernel_twist]
+    ac_rfl
+  have h_weight : (p.character * ϑ'.toAutChar * upsilonU1 ^ 1).HasWeight
+      (fun τ : D.Φ ↦ -((p.negWeight τ - 1 : ℕ) : ℤ)) (p.tamePart * ϑ'.tamePart) :=
+    hasWeight_mul_upsilonU1 p ϑ'
+  obtain ⟨μ, Q, ψ⟩ := ϑ'
+  subst hQ
+  simp_rw [← h_twist]
+  exact detPeriod_eq_stdClassSum_sum (p.tamePart_mul_tamePart_apply_eq_one_of_notMem _)
+
 /-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
 there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
 the modulus of every tame character `ϑ`: on the characters `ϑ'` with `ϑ'.Q = ϑ.Q` it is a sum
@@ -248,15 +304,6 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
   -- The period is a weighted sum of kernel values at points `g x` that depend only on the modulus,
   -- and `N` times such a value is integral once `g x` is moved to an integral point.
   let c (τ : D.Φ) : ℕ := p.negWeight τ - 1
-  have weight (ϑ : D.TameChar) :
-      (p.character * ϑ.toAutChar * upsilonU1 ^ 1).HasWeight (-c ·) (p.tamePart * ϑ.tamePart) :=
-    hasWeight_mul_upsilonU1 p ϑ
-  -- The polynomial `∏ τ, det ^ c τ` of the kernel is homogeneous of degree `2 * ∑ c`.
-  have h_homog : (∏ τ, (variableMinor τ id id : MvPolynomial (D.Φ × Fin 2 × Fin 2) ℂ) ^ c τ)
-      |>.IsHomogeneous (univ.sum c * 2) := by
-    rw [isHomogeneous_iff_aeval_smul_X]
-    simp [variableMinor, det_apply', prod_pow_eq_pow_sum, prod_smul, ← smul_sum, smul_pow, pow_mul,
-      sq, mul_smul]
   obtain ⟨N, hN, ker_int⟩ := exists_ne_zero_isModKernelScale (Fin 2) (Fin 2) D (univ.sum c * 2)
   refine ⟨N, hN, fun ϑ ↦ ?_⟩
   let g (x : StdClasses (stdLevel D.E (Fin 2)) × GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing) :
@@ -271,41 +318,16 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     ℂ :=
     D.chosenGroupOrder / Nat.card (classAut stdRatPoints (stdLevel _ (Fin 2)) x.1.out) *
       (N * θ (g x))
-  have h_coeff : ∀ x, coeff x ∈ Seesaw.integralAway ϑ.normQ := by
-    refine fun x ↦ mul_mem ?_ fun l _ hl j ↦ ?_
-    · -- Minkowski's lemma: `chosenGroupOrder` over the order of the group is an integer.
-      exact Seesaw.div_mem_integralAway
+  have h_coeff (x) : coeff x ∈ Seesaw.integralAway ϑ.normQ :=
+    mul_mem
+      -- Minkowski's lemma: `chosenGroupOrder` over the order of the group is an integer.
+      (Seesaw.div_mem_integralAway
         ((D.card_classAut_dvd_chosenGroupOrder (by simpa using D.nat_le_of_hasLogBound) le_rfl
-          x.1.out).mul_right (_ ^ 0))
-    -- Move `g x` by a rational point until it is integral at `l`.
-    obtain ⟨r, hr, -⟩ := exists_mul_mem_integralAbove l (g x) 1
-    simp_rw [θ, ← detKernel_stdEmbFin_mul _ r (g x)]
-    let _ : PadicPlace l := ⟨j⟩
-    refine ker_int.norm_le_one (weight .one) (weight .one) D.normQ_mul_M_pow_mem_modulus
-      (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
-      ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
-    simp [variableMinor, det_apply]
-  have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
-      detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) c (D.twistModulus ϑ 2) (Pi.single 1 1) x =
-        μ.val (detFin 1 x) * θ x := by
-    simp [θ, detKernel, modKernel_twist]
-    ac_rfl
-  -- So the period at a character of modulus `ϑ.Q` is a sum of multiples of its values.
-  have h_period (ϑ' : D.TameChar) (hQ : ϑ'.Q = ϑ.Q) :
-      detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1) c (D.twistModulus ϑ' 2)
-        (p.tamePart * ϑ'.tamePart) =
-        stdClassSum (stdLevel D.E (Fin 2)) fun x ↦ ∑ y :
-          GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
-          ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) * θ (x * (liftMod y).val) := by
-    have h_weight : (p.character * ϑ'.toAutChar * upsilonU1 ^ 1).HasWeight (-c ·)
-      (p.tamePart * ϑ'.tamePart) := weight ϑ'
-    obtain ⟨μ, Q, ψ⟩ := ϑ'
-    subst hQ
-    simp_rw [← h_twist]
-    exact detPeriod_eq_stdClassSum_sum (p.tamePart_mul_tamePart_apply_eq_one_of_notMem _)
+          x.1.out).mul_right (_ ^ 0)))
+      (detKernel_mul_mem_integralAway p ker_int ϑ (g x))
   refine .norm_sq _ ⟨_, inferInstance, fun x ↦ detFin 1 (g x), coeff, h_coeff, fun ϑ' hQ ↦ ?_⟩
-  simp [↓h_period ϑ' hQ, coeff, g, c, classSum, mul_sum, Fintype.sum_prod_type, Rat.smul_def,
-    division_def, ↓finsum_eq_sum_of_fintype]
+  simp [↓detPeriod_eq_stdClassSum_detKernel p hQ, coeff, g, θ, c, classSum, mul_sum,
+    Fintype.sum_prod_type, Rat.smul_def, division_def, ↓finsum_eq_sum_of_fintype]
   ac_rfl
 
 open scoped Classical in

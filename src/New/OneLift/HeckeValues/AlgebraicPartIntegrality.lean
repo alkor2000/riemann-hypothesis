@@ -373,17 +373,17 @@ lemma integralAlgebraicPart_mem_integralAway (H : p.HasLiftRank n) (ϑ : D.TameC
 and let `φ = trivialLift H TameChar.one` be the normalised theta lift of `ν` to `U(n)`, with no
 twist. The number `integralAlgebraicPart H TameChar.one`, the squared norm `‖φ‖ ^ 2` times the
 natural number `D.chosenGroupOrder * p.denomBound ^ 2`, is integral at every prime `l`: its image
-under every field isomorphism `ι : ℂ ≃+* PadicAlgCl l` has norm at most one. -/
+under every ring homomorphism `ι` from `ℂ` to `PadicAlgCl l` has norm at most one. -/
 lemma norm_integralAlgebraicPart_one_le_one (H : p.HasLiftRank n) {l : ℕ} [Fact l.Prime]
-    (ι : ℂ ≃+* PadicAlgCl l) :
+    {F : Type*} [FunLike F ℂ (PadicAlgCl l)] [RingHomClass F ℂ (PadicAlgCl l)] (ι : F) :
     ‖ι (integralAlgebraicPart H TameChar.one)‖ ≤ 1 := by
   -- The modulus of the trivial character is empty, so every prime `l` is allowed.
   have h_coprime : l.Coprime (TameChar.one : D.TameChar).normQ := by
     simp [TameChar.normQ, toAutChar_one_and_toTwist_one_and_Q_one]
+  let j : ℂ →+* ℂ_[l] := (algebraMap (PadicAlgCl l) ℂ_[l]).comp (RingHomClass.toRingHom ι)
   calc ‖ι (integralAlgebraicPart H TameChar.one)‖
-      = ‖complexToCp ι (integralAlgebraicPart H TameChar.one)‖ :=
-        (PadicComplex.norm_extends l _).symm
-    _ ≤ 1 := integralAlgebraicPart_mem_integralAway H TameChar.one l h_coprime (complexToCp ι)
+      = ‖j (integralAlgebraicPart H TameChar.one)‖ := (PadicComplex.norm_extends l _).symm
+    _ ≤ 1 := integralAlgebraicPart_mem_integralAway H TameChar.one l h_coprime j
 
 end CriticalPair
 

@@ -184,6 +184,35 @@ lemma SquareLaw.card_mul_apply_fromRows_eq [DecidableEq R] {χ : MulChar R ℂ} 
       _ = _ := hL.left_mul g _
   rwa [sum_inv_det_mul_eq_card_mul χ h_rows, sum_inv_det_mul_eq_card_mul χ h_cols] at h_sums
 
+/-- Split `n ⊕ a ⊕ b` into `a` and `n ⊕ b` (`swapFirstTwo`). Let `L` on `(n ⊕ b) × (n ⊕ a ⊕ b)`
+matrices and `L'` on `(n ⊕ a ⊕ b) × a` matrices over the finite commutative ring `R` satisfy the
+square law with multiplicative character `χ` and constant `c`: they transform by `χ ∘ det` on the
+left, resp. right, and `∑ Ψ L' = c ∑ Φ L` whenever `Φ`, `Ψ` vanish off the rows `n ⊕ b` of `γ⁻¹`,
+resp. the columns `a` of `γ`, for invertible `γ`, and there `Φ` is `χ (det γ)` times `Ψ`. Then for
+any `n × a` matrix `η` and any `n × b` matrix `s`, `#GL a R` times `L'` at `-η` stacked on the
+inclusion matrix `(1; 0)` of `a` in `a ⊕ b` equals `c` times `#GL (n ⊕ b) R` times `L` at the
+inclusion matrix of `n` in `n ⊕ b` placed left of `(η s; 0 1)`. -/
+private lemma SquareLaw.card_mul_apply_fromRows_neg_eq_fromBlocks [DecidableEq R]
+    {χ : MulChar R ℂ} {c : ℂ}
+    {L : Matrix (n ⊕ b) (n ⊕ a ⊕ b) R → ℂ} {L' : Matrix (n ⊕ a ⊕ b) a R → ℂ}
+    (hL : SquareLaw χ (swapFirstTwo : a ⊕ n ⊕ b ≃ n ⊕ a ⊕ b) c L L')
+    (η : Matrix n a R) (s : Matrix n b R) :
+    Fintype.card (GL a R) * L' (fromRows (-η) (inclMatrix R Sum.inl)) =
+      c * (Fintype.card (GL (n ⊕ b) R) *
+        L (fromCols (inclMatrix R Sum.inl) (fromBlocks η s 0 1))) := by
+  -- Take the law at the point `w = (η; 0)` and multiply `(w 1)` on the left by the unipotent
+  -- matrix `(1 s; 0 1)`.
+  let w : Matrix (n ⊕ b) a R := fromRows η 0
+  let u : GL (n ⊕ b) R := .mk'' (fromBlocks 1 s 0 1) (by simp)
+  have h_rows : fromRows (-η) (inclMatrix R .inl) =
+      (fromRows 1 (-w)).submatrix (swapFirstTwo (b := b)).symm id := by
+    simp [← ext_iff, w, swapFirstTwo, inclMatrix, Matrix.one_apply]
+  have h_cols : fromCols (inclMatrix R .inl) (fromBlocks η s 0 1) =
+      u.val * (fromCols w 1).submatrix id swapFirstTwo.symm := by
+    simp [← ext_iff, u, w, swapFirstTwo, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+  have h_det : u.val.det = 1 := by simp [u]
+  rw [h_rows, h_cols, hL.left_mul u, h_det, map_one, one_mul, hL.card_mul_apply_fromRows_eq w]
+
 /-- Split `n ⊕ a ⊕ b` into `a` and `n ⊕ b` (`swapFirstTwo`). Let `L`, `L'` satisfy the square law
 with constant `c`: they transform by `χ ∘ det` on the left, resp. right, and `∑ Ψ L' = c ∑ Φ L`
 whenever `Φ`, `Ψ` vanish off the rows `n ⊕ b` of `γ⁻¹`, resp. the columns `a` of `γ`, for invertible
@@ -197,21 +226,11 @@ lemma SquareLaw.sum_eq_nextDatum [DecidableEq R] {χ : MulChar R ℂ} {c : ℂ}
     Fintype.card (GL a R) * ∑ y : Matrix n a R, p y * L' (fromRows y (inclMatrix R Sum.inl)) =
       c * Fintype.card (GL (n ⊕ b) R) *
         ∑ x : Matrix (n ⊕ b) (a ⊕ b) R, nextDatum p x * L (fromCols (inclMatrix R Sum.inl) x) := by
-  -- Take the law at the point `w = (η; 0)`, multiply `(w 1)` on the left by the unipotent matrix
-  -- `(1 s; 0 1)`, and sum over `η` with the weights `p (-η)` and average over `s`.
+  -- Sum the sheared point identity over `η` with the weights `p (-η)` and average over `s`.
   have h_shear (η : Matrix n a R) (s : Matrix n b R) :
       card (GL a R) * L' (fromRows (-η) (inclMatrix R .inl)) =
-        c * (card (GL (n ⊕ b) R) * L (fromCols (inclMatrix R .inl) (fromBlocks η s 0 1))) := by
-    let w : Matrix (n ⊕ b) a R := fromRows η 0
-    let u : GL (n ⊕ b) R := .mk'' (fromBlocks 1 s 0 1) (by simp)
-    have h_rows : fromRows (-η) (inclMatrix R .inl) =
-        (fromRows 1 (-w)).submatrix (swapFirstTwo (b := b)).symm id := by
-      simp [← ext_iff, w, swapFirstTwo, inclMatrix, Matrix.one_apply]
-    have h_cols : fromCols (inclMatrix R .inl) (fromBlocks η s 0 1) =
-        u.val * (fromCols w 1).submatrix id swapFirstTwo.symm := by
-      simp [← ext_iff, u, w, swapFirstTwo, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-    have h_det : u.val.det = 1 := by simp [u]
-    rw [h_rows, h_cols, hL.left_mul u, h_det, map_one, one_mul, hL.card_mul_apply_fromRows_eq w]
+        c * (card (GL (n ⊕ b) R) * L (fromCols (inclMatrix R .inl) (fromBlocks η s 0 1))) :=
+    hL.card_mul_apply_fromRows_neg_eq_fromBlocks η s
   rw [← neg_bijective.sum_comp, sum_nextDatum_mul, sum_comm, mul_sum, mul_sum]
   refine sum_congr rfl fun η _ ↦ ?_
   calc _ = ∑ _s : Matrix n b R, p (-η) / card (Matrix n b R) *

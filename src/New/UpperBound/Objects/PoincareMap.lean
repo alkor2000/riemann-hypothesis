@@ -41,20 +41,20 @@ noncomputable section
 namespace New
 
 section Riesz
-variable {M F : Type*} [AddCommGroup M] [Module ℂ M] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-  [FiniteDimensional ℂ F]
+variable {𝕜 M F : Type*} [RCLike 𝕜] [AddCommMonoid M] [Module 𝕜 M] [NormedAddCommGroup F]
+  [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
 /-- The linear map that sends `x` to the vector representing the conjugate linear form `B x`,
 given by the adjoint of the linear form `conj ∘ B x` evaluated at `1`. -/
-def rieszMap (B : M →ₗ[ℂ] F →ₗ⋆[ℂ] ℂ) : M →ₗ[ℂ] F :=
-  LinearMap.applyₗ (1 : ℂ) ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
-    B.compr₂ₛₗ (starLinearEquiv ℂ).toLinearMap
+def rieszMap (B : M →ₗ[𝕜] F →ₗ⋆[𝕜] 𝕜) : M →ₗ[𝕜] F :=
+  LinearMap.applyₗ (1 : 𝕜) ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
+    B.compr₂ₛₗ (starLinearEquiv 𝕜).toLinearMap
 
 /-- The inner product of `y` with `rieszMap B x` is `B x y`. -/
-lemma inner_rieszMap (B : M →ₗ[ℂ] F →ₗ⋆[ℂ] ℂ) (x : M) (y : F) :
-    inner ℂ y (rieszMap B x) = B x y := by
-  simpa [rieszMap] using
-    LinearMap.adjoint_inner_right ((B.compr₂ₛₗ (starLinearEquiv ℂ).toLinearMap) x) y 1
+lemma inner_rieszMap (B : M →ₗ[𝕜] F →ₗ⋆[𝕜] 𝕜) (x : M) (y : F) :
+    inner 𝕜 y (rieszMap B x) = B x y := by
+  simpa [rieszMap, starRingEnd_apply] using
+    LinearMap.adjoint_inner_right ((B.compr₂ₛₗ (starLinearEquiv 𝕜).toLinearMap) x) y 1
 
 end Riesz
 

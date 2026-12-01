@@ -315,13 +315,14 @@ namespace New.CMLattice
 
 section Derivatives
 variable {d : ℕ} (C : CMLattice d)
-variable {K : Type*} [Field K] [CharZero K] (ι : ℂ →+* K)
+variable {K : Type*} [Field K] (ι : ℂ →+* K)
 
 /-- `x'² = 4 x³ + a₁² x² + 4 x` for the Taylor series `x` of `℘(z + t) - ℘(t)`, with coefficients
 mapped to `K` by `ι`. -/
 lemma derivative_taylorVia_translatedX_sq :
     d⁄dX (taylorVia ι C.translatedX) ^ 2 = 4 * taylorVia ι C.translatedX ^ 3 +
       .C (ι C.a₁) ^ 2 * taylorVia ι C.translatedX ^ 2 + 4 * taylorVia ι C.translatedX := by
+  have : CharZero K := charZero_of_injective_ringHom ι.injective
   rw [derivative_taylorVia_translatedX]
   linear_combination 4 * C.taylorVia_curve_eq ι
 
@@ -330,6 +331,7 @@ mapped to `K` by `ι`. -/
 lemma derivative_derivative_taylorVia_translatedX :
     d⁄dX (d⁄dX (taylorVia ι C.translatedX)) = 6 * taylorVia ι C.translatedX ^ 2 +
       .C (ι C.a₁) ^ 2 * taylorVia ι C.translatedX + 2 := by
+  have : CharZero K := charZero_of_injective_ringHom ι.injective
   have h_deriv : d⁄dX (d⁄dX (taylorVia ι C.translatedX)) =
       2 * d⁄dX (taylorVia ι C.translatedY) +
         .C (ι C.a₁) * d⁄dX (taylorVia ι C.translatedX) := by

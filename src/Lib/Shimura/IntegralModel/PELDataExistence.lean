@@ -115,6 +115,54 @@ lemma eventually_hasPadding {E : Type} [Field E] [NumberField E] [IsCMField E] (
   rw [hsq, hn, hn_star]
   ring
 
+/-- For any element `x` of a CM field `E` (with CM type `Φ` given by `CMBase E`) and any nonzero
+natural number `s`, there is an integer `z : 𝓞 E` such that `x + s * (z - star z)` has positive
+imaginary part at every infinite place `v` of `E` under `Φ v`. -/
+private lemma exists_im_pos_add_mul_sub_star {E : Type} [Field E] [CMBase E] {s : ℕ} (hs : s ≠ 0)
+    (x : E) :
+    ∃ z : 𝓞 E, ∀ v : InfinitePlace E, 0 < (Φ v (x + ↑(s * (z - star z)))).im := by
+  -- By `exists_hasFundDomain_toAdele`, every point of `ℂ ^ f` (`f` the number of infinite places)
+  -- is moved by an integer into a ball of fixed radius `C`.
+  obtain ⟨C, -, -, D, hD, -, -, h_fund⟩ := exists_hasFundDomain_toAdele (E := E)
+  obtain ⟨z, hz⟩ : ∃ z : 𝓞 E, ∀ v : InfinitePlace E,
+      ‖Φ v (z : E) + (Φ v (x / 2 / s : E) - ⟨0, C + 1⟩)‖ ≤ C := by
+    obtain ⟨y, hy, -⟩ : ∃! y : E,
+        toAdele.toAddMonoidHom y +
+          (fun v : InfinitePlace E ↦ Φ v (x / 2 / s) - { re := 0, im := C + 1 }, 0) ∈ D :=
+      h_fund (fun v ↦ Φ v (x / 2 / s) - ⟨0, C + 1⟩, 0)
+    -- the point `y` is integral, and its shifted embeddings lie in the ball of radius `C`
+    obtain ⟨hy_ball, hy_int⟩ := hD hy
+    have hy_adele : algebraMap E (𝔸f E) y ∈ Ô E := by simpa using hy_int
+    exact ⟨⟨y, algebraMap_mem_Ô.mp hy_adele⟩,
+      fun v ↦ (norm_le_pi_norm _ v).trans (mem_closedBall_zero_iff.mp hy_ball)⟩
+  refine ⟨z, fun v ↦ ?_⟩
+  -- The shift by `(C + 1) i` forces `0 < Im (Φ v z) + Im (Φ v x) / (2 s)`, and
+  -- `Im (Φ v (x + s (z - star z)))` is `2 s` times this sum.
+  have h_abs_im : |(Φ v (z : E) + (Φ v (x / 2 / s : E) - ⟨0, C + 1⟩)).im| ≤ C :=
+    (Complex.abs_im_le_norm _).trans (hz v)
+  have h_im : -(C + 1) < (Φ v (z : E) + (Φ v (x / 2 / s : E) - ⟨0, C + 1⟩)).im :=
+    (neg_lt_neg (lt_add_one C)).trans_le (neg_le_of_abs_le h_abs_im)
+  have h_im_star : (Φ v (star (z : E))).im = -(Φ v (z : E)).im := by
+    rw [map_star_complex]
+    rfl
+  have h_div_im : (Φ v (x / 2 / s : E)).im = (Φ v x).im / (2 * (s : ℝ)) := by
+    rw [div_div, map_div₀, map_mul, map_ofNat, map_natCast, ← Complex.ofReal_natCast,
+      ← Complex.ofReal_ofNat, ← Complex.ofReal_mul, Complex.div_ofReal_im]
+  simp only [Complex.add_im, Complex.sub_im, h_div_im] at h_im
+  have h_im_sz : (Φ v (↑(s * (z - star z)) : E)).im = 2 * (s : ℝ) * (Φ v (z : E)).im := by
+    have hsz : ((s * (z - star z) : 𝓞 E) : E) = (s : E) * ((z : E) - star (z : E)) := by
+      rw [RingOfIntegers.coe_eq_algebraMap ((s : 𝓞 E) * (z - star z)), map_mul, map_natCast,
+        map_sub, ← RingOfIntegers.coe_eq_algebraMap z, ← RingOfIntegers.coe_eq_algebraMap
+        (star z), coe_star_ringOfIntegers]
+    rw [hsz, map_mul, map_natCast, map_sub, ← Complex.ofReal_natCast, Complex.im_ofReal_mul,
+      Complex.sub_im, h_im_star]
+    ring
+  rw [map_add, Complex.add_im, h_im_sz]
+  have h_mul := mul_lt_mul_of_pos_left h_im (by positivity : (0 : ℝ) < 2 * s)
+  have h_cancel : 2 * (s : ℝ) * ((Φ v x).im / (2 * s)) = (Φ v x).im :=
+    mul_div_cancel₀ _ (by positivity)
+  linarith
+
 /-- For `s ≠ 0` there is a purely imaginary `ξ` in the inverse different of `E`, with positive
 imaginary parts under the CM type, that generates the inverse different at the primes of `s`. -/
 lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
@@ -127,8 +175,8 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
       -- (c) for some `m` in the different, `m ξ` is congruent to `-1` modulo `s`
       ∃ m ∈ differentIdeal ℤ (𝓞 E), algebraMap (𝓞 E) E (s * c - 1) = m • ξ := by
   -- With `F = E⁺` and `γ ^ 2 = -1`, take `ξ = a γ + s (z - star z)`, where `a` lies in the inverse
-  -- different of `F` and generates it at the primes of `s`, and the integer `z` of `E` makes every
-  -- imaginary part positive.
+  -- different of `F` and generates it at the primes of `s`, and `z` is chosen by
+  -- `exists_im_pos_add_mul_sub_star` to make every imaginary part positive.
   let F : Subfield E := maximalRealSubfield E
   obtain ⟨γ, -, hγ_sq, hγ_star, -⟩ :=
     HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
@@ -145,21 +193,10 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
   obtain ⟨μ, hμ, rfl⟩ : ∃ μ ∈ differentIdeal ℤ (𝓞 F), algebraMap (𝓞 F) F μ = μ₀ :=
     (coeIdeal_differentIdeal ℤ ℚ F (𝓞 F)).ge ((le_div_iff_mul_le (by simp [codiffF])).mpr
       (le_add_self.trans_eq h_sum) (mem_spanSingleton_self (nonZeroDivisors (𝓞 F)) μ₀))
-  -- By `exists_hasFundDomain_toAdele`, every point of `ℂ ^ f` (`f` the number of infinite places)
-  -- is moved by an integer into a ball of fixed radius `C`.
-  obtain ⟨C, -, -, D, hD, -, -, h_fund⟩ := exists_hasFundDomain_toAdele (E := E)
   obtain ⟨z, hz⟩ : ∃ z : 𝓞 E, ∀ v : InfinitePlace E,
-      ‖Φ v (z : E) + (Φ v (a * γ / 2 / s : E) - ⟨0, C + 1⟩)‖ ≤ C := by
-    obtain ⟨y, hy, -⟩ : ∃! y : E,
-        toAdele.toAddMonoidHom y +
-          (fun v : InfinitePlace E ↦ Φ v (a * γ / 2 / s) - { re := 0, im := C + 1 }, 0) ∈ D :=
-      h_fund (fun v ↦ Φ v (a * γ / 2 / s) - ⟨0, C + 1⟩, 0)
-    -- the point `y` is integral, and its shifted embeddings lie in the ball of radius `C`
-    obtain ⟨hy_ball, hy_int⟩ := hD hy
-    have hy_adele : algebraMap E (𝔸f E) y ∈ Ô E := by simpa using hy_int
-    exact ⟨⟨y, algebraMap_mem_Ô.mp hy_adele⟩,
-      fun v ↦ (norm_le_pi_norm _ v).trans (mem_closedBall_zero_iff.mp hy_ball)⟩
-  refine ⟨a * γ + ↑(s * (z - star z)), μ • γ * (z - star z) + c • 1, ?_, fun v ↦ ?_, ?_,
+      0 < (Φ v ((a * γ : E) + ↑(s * (z - star z)))).im :=
+    exists_im_pos_add_mul_sub_star hs (a * γ : E)
+  refine ⟨a * γ + ↑(s * (z - star z)), μ • γ * (z - star z) + c • 1, ?_, hz, ?_,
     γ * algebraMap _ _ μ, ?_, ?_⟩
   · rw [star_add, star_mul', RingOfIntegers.coe_eq_algebraMap ((s : 𝓞 E) * (z - star z)), map_mul,
       map_natCast, map_sub, star_mul', star_natCast, star_sub,
@@ -168,32 +205,6 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
       RingOfIntegers.coe_eq_algebraMap (-γ), map_neg, ← RingOfIntegers.coe_eq_algebraMap γ,
       mem_maximalRealSubfield_iff_star_eq.mp a.property]
     ring
-  · -- The shift by `(C + 1) i` forces `0 < Im (Φ v z) + Im (Φ v (a γ)) / (2 s)`, and
-    -- `Im (Φ v ξ)` is `2 s` times this sum.
-    have h_abs_im : |(Φ v (z : E) + (Φ v (a * γ / 2 / s : E) - ⟨0, C + 1⟩)).im| ≤ C :=
-      (Complex.abs_im_le_norm _).trans (hz v)
-    have h_im : -(C + 1) < (Φ v (z : E) + (Φ v (a * γ / 2 / s : E) - ⟨0, C + 1⟩)).im :=
-      (neg_lt_neg (lt_add_one C)).trans_le (neg_le_of_abs_le h_abs_im)
-    have h_im_star : (Φ v (star (z : E))).im = -(Φ v (z : E)).im := by
-      rw [map_star_complex]
-      rfl
-    have h_div_im : (Φ v (a * γ / 2 / s : E)).im = (Φ v (a * γ : E)).im / (2 * (s : ℝ)) := by
-      rw [div_div, map_div₀, map_mul, map_mul, map_ofNat, map_natCast, ← Complex.ofReal_natCast,
-        ← Complex.ofReal_ofNat, ← Complex.ofReal_mul, Complex.div_ofReal_im]
-    simp only [Complex.add_im, Complex.sub_im, h_div_im] at h_im
-    have h_im_sz : (Φ v (↑(s * (z - star z)) : E)).im = 2 * (s : ℝ) * (Φ v (z : E)).im := by
-      have hsz : ((s * (z - star z) : 𝓞 E) : E) = (s : E) * ((z : E) - star (z : E)) := by
-        rw [RingOfIntegers.coe_eq_algebraMap ((s : 𝓞 E) * (z - star z)), map_mul, map_natCast,
-          map_sub, ← RingOfIntegers.coe_eq_algebraMap z, ← RingOfIntegers.coe_eq_algebraMap
-          (star z), coe_star_ringOfIntegers]
-      rw [hsz, map_mul, map_natCast, map_sub, ← Complex.ofReal_natCast, Complex.im_ofReal_mul,
-        Complex.sub_im, h_im_star]
-      ring
-    rw [map_add, Complex.add_im, h_im_sz]
-    have h_mul := mul_lt_mul_of_pos_left h_im (by positivity : (0 : ℝ) < 2 * s)
-    have h_cancel : 2 * (s : ℝ) * ((Φ v (a * γ : E)).im / (2 * s)) = (Φ v (a * γ : E)).im :=
-      mul_div_cancel₀ _ (by positivity)
-    linarith
   · -- `ξ` lies in the inverse different of `E`: `a γ` does by transitivity, the rest is integral.
     have hξ : (a * γ + ↑(s * (z - star z)) : E) ∈ codiffE :=
       Submodule.add_mem _

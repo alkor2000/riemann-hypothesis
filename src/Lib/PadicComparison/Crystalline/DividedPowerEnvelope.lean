@@ -402,6 +402,61 @@ lemma IsCompleteTorsionFree.bijective_one_sub_smul {E : Type} [CommRing E] [Alge
     exact hE.isDerivedComplete.exists_apply_eq_of_approx hE.isDerivedComplete (1 - (p : B) • W)
       (fun x ↦ x) (fun x ↦ ⟨x, W x, by simp⟩) x
 
+/-- Let `p` be a prime, `A` a commutative ring, `K` a commutative `A`-algebra, and `B`, `E`
+`p`-torsion-free, `p`-adically complete `A`-algebras (`New.Variety.CrysTest`) with `E` a
+`B`-algebra compatible with `A`. Let `m : B →ₗ[B] E`, `κ, r : E →ₗ[B] B`, and `γ, S, W, G : End B E`
+be `B`-linear maps, and let `v : E` and `q : A` be elements such that `v` is a unit in `E` and the
+image of `q` in `K` is a unit. Assume `γ ∘ m = m`, `κ ∘ m = id`,
+`γ ∘ S - S = q • v • (1 - p • W)`, and `m ∘ r - q • v • 1 = S ∘ G`. Then after base change along
+`A → K`, the maps induced by `m` and `γ` (lifted to universe `1`) are Koszul-exact (`KoszulExact`:
+the induced map of `m` is injective, its image contains every fixed point of the induced map of
+`γ`, and the induced map of `γ - 1` is surjective). -/
+private lemma koszulExact_baseChange_of_identities {K : Type} [CommRing K] [Algebra A K]
+    (E : CrysTest A) [Algebra B E] [IsScalarTower A B E] {v : E.obj} {q : A}
+    (hv_unit : IsUnit v) (hq_unit : IsUnit (algebraMap A K q))
+    {m : B →ₗ[B] E} {γ : End B E} {κ r : E →ₗ[B] B} {S W G : End B E}
+    (hγ_comp : γ ∘ₗ m = m) (hκ_comp : κ ∘ₗ m = .id)
+    (hS : γ ∘ₗ S - S = q • v • (1 - (p : B) • W))
+    (hG : m ∘ₗ r - q • v • (1 : End B E) = S ∘ₗ G) :
+    KoszulExact (ULift.map.{0, _, 1, 1} ((m.restrictScalars A).baseChange K))
+      (ULift.map ((γ.restrictScalars A).baseChange K)) := by
+  -- After base change `bc` to `K`, where `q` is a unit, the maps `q v (1 - p W')` are bijective,
+  -- giving Koszul exactness of `m` and `γ`.
+  let bc {M N : Type} [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
+      [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N] (f : M →ₗ[B] N) :
+      K ⊗[A] M →ₗ[K] K ⊗[A] N :=
+    (f.restrictScalars A).baseChange K
+  have h_bij (W' : End B E) : Bijective (bc (q • v • (1 - (p : B) • W'))) := by
+    have h_comp : ⇑(bc (q • v • (1 - (p : B) • W'))) =
+        (algebraMap A K q • ·) ∘ ⇑(bc (v • (1 - (p : B) • W'))) :=
+      funext fun x ↦ by simp [bc]
+    rw [h_comp]
+    exact hq_unit.smul_bijective.comp (TensorProduct.map_bijective (f := 1) bijective_id
+      (hv_unit.smul_bijective.comp (E.property.bijective_one_sub_smul B W')))
+  have hκ' : bc κ ∘ₗ bc m = .id := by simpa [bc, baseChange_comp] using congrArg bc hκ_comp
+  have hγ' : bc γ ∘ₗ bc m = bc m := by
+    simpa [bc, baseChange_comp] using congrArg bc hγ_comp
+  have hS_bij : Bijective (bc γ ∘ₗ bc S - bc S) := by
+    have h_bij_S : Bijective (bc (γ ∘ₗ S - S)) := by simpa [hS] using h_bij W
+    simpa [bc, baseChange_comp, sub_eq_add_neg] using h_bij_S
+  have hV_bij : Bijective (bc (q • v • (1 : End B E))) := by simpa using h_bij 0
+  have hG' : bc m ∘ₗ bc r - bc (q • v • (1 : End B E)) = bc S ∘ₗ bc G := by
+    simpa [bc, baseChange_comp, sub_eq_add_neg] using congrArg bc hG
+  have h_koszul : KoszulExact (bc m) (bc γ) := by
+    refine ⟨LeftInverse.injective (g := bc κ) fun x ↦ LinearMap.congr_fun hκ' x,
+      fun z hz ↦ ?_, fun z ↦ ?_⟩
+    · obtain ⟨x, rfl⟩ := hV_bij.surjective z
+      have hx : bc S (bc G x) = bc m (bc r x) - bc (q • v • (1 : End B E)) x :=
+        (LinearMap.congr_fun hG' x).symm
+      have hm : bc γ (bc m (bc r x)) = bc m (bc r x) :=
+        LinearMap.congr_fun hγ' _
+      have hG_zero : bc G x = 0 := hS_bij.injective (by simp [hx, hm, hz.eq])
+      exact ⟨bc r x, sub_eq_zero.mp (by simpa [hG_zero] using hx.symm)⟩
+    · obtain ⟨x, hx⟩ := hS_bij.surjective z
+      exact ⟨bc S x, hx⟩
+  simpa [bc, KoszulExact, subset_def, IsFixedPt, Function.Injective, Surjective,
+    ← ULift.down_inj] using h_koszul
+
 /-- Let `B → E` be `p`-torsion-free, `p`-complete `A`-algebras, where `E` has the topological
 `B`-basis `u a * y n` (via `j`), `y n = (t - v) ^ n / n !`, `v` a unit, `u 0 = 1`. Let `p ^ 3 ∣ q`
 with `q` a unit in `K`, and let `γ` scale `v` by `q + 1` and each `u a` (`a ≠ 0`) by `η + 1` with
@@ -419,7 +474,8 @@ lemma koszulExact_pd_line {K : Type} [CommRing K] [Algebra A K] (E : CrysTest A)
       (ULift.map ((γ.toLinearMap.restrictScalars A).baseChange K)) := by
   classical
   -- A shift `S` of the topological basis makes `(γ - 1) S = q v (1 - p W)`, which is bijective
-  -- on `K ⊗ E`; and `q v x` lies in `B` plus the image of `S` for every `x`.
+  -- on `K ⊗ E`; and `q v x` lies in `B` plus the image of `S` for every `x`, giving Koszul
+  -- exactness via `koszulExact_baseChange_of_identities`.
   -- For `a ≠ 0`: `γ (u a) = (η a + 1) * u a` and `q = p * η a * c a`.
   choose! η hγu c hη using hγu
   obtain ⟨d, hd⟩ := hq_dvd
@@ -521,42 +577,7 @@ lemma koszulExact_pd_line {K : Type} [CommRing K] [Algebra A K] (E : CrysTest A)
       grind
     · simp [smul_def', hη a, ha, hb]
       ring
-  -- After base change `bc` to `K`, where `q` is a unit, the maps `q v (1 - p W')` are bijective,
-  -- giving Koszul exactness of `m` and `γ`.
-  let bc {M N : Type} [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
-      [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N] (f : M →ₗ[B] N) :
-      K ⊗[A] M →ₗ[K] K ⊗[A] N :=
-    (f.restrictScalars A).baseChange K
-  have h_bij (W' : End B E) : Bijective (bc (q • v • (1 - (p : B) • W'))) := by
-    have h_comp : ⇑(bc (q • v • (1 - (p : B) • W'))) =
-        (algebraMap A K q • ·) ∘ ⇑(bc (v • (1 - (p : B) • W'))) :=
-      funext fun x ↦ by simp [bc]
-    rw [h_comp]
-    exact hq_unit.smul_bijective.comp (TensorProduct.map_bijective (f := 1) bijective_id
-      (hv_unit.smul_bijective.comp (E.property.bijective_one_sub_smul B W')))
-  have hκ' : bc κ ∘ₗ bc m = .id := by simpa [bc, baseChange_comp] using congrArg bc hκ_comp
-  have hγ' : bc γ.toLinearMap ∘ₗ bc m = bc m := by
-    simpa [bc, baseChange_comp] using congrArg bc hγ_comp
-  have hS_bij : Bijective (bc γ.toLinearMap ∘ₗ bc S - bc S) := by
-    have h_bij_S : Bijective (bc (γ.toLinearMap ∘ₗ S - S)) := by simpa [hS] using h_bij W
-    simpa [bc, baseChange_comp, sub_eq_add_neg] using h_bij_S
-  have hV_bij : Bijective (bc (q • v • (1 : End B E))) := by simpa using h_bij 0
-  have hG' : bc m ∘ₗ bc (q • t • κ) - bc (q • v • (1 : End B E)) = bc S ∘ₗ bc G := by
-    simpa [bc, baseChange_comp, sub_eq_add_neg] using congrArg bc hG
-  have h_koszul : KoszulExact (bc m) (bc γ.toLinearMap) := by
-    refine ⟨LeftInverse.injective (g := bc κ) fun x ↦ LinearMap.congr_fun hκ' x,
-      fun z hz ↦ ?_, fun z ↦ ?_⟩
-    · obtain ⟨x, rfl⟩ := hV_bij.surjective z
-      have hx : bc S (bc G x) = bc m (bc (q • t • κ) x) - bc (q • v • (1 : End B E)) x :=
-        (LinearMap.congr_fun hG' x).symm
-      have hm : bc γ.toLinearMap (bc m (bc (q • t • κ) x)) = bc m (bc (q • t • κ) x) :=
-        LinearMap.congr_fun hγ' _
-      have hG_zero : bc G x = 0 := hS_bij.injective (by simp [hx, hm, hz.eq])
-      exact ⟨bc (q • t • κ) x, sub_eq_zero.mp (by simpa [hG_zero] using hx.symm)⟩
-    · obtain ⟨x, hx⟩ := hS_bij.surjective z
-      exact ⟨bc S x, hx⟩
-  simpa [bc, m, KoszulExact, subset_def, IsFixedPt, Function.Injective, Surjective,
-    ← ULift.down_inj] using h_koszul
+  exact koszulExact_baseChange_of_identities B E hv_unit hq_unit hγ_comp hκ_comp hS hG
 
 end New.Variety
 

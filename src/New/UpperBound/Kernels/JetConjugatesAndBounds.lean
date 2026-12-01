@@ -589,6 +589,53 @@ lemma Parameters.map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)
           jet_rename ((placePerm s σ).symm.prodCongr 1).toEmbedding h_rename _
   exact h_jet.trans (jet_jetSeries_eq_integral (V := V) F' t Q')
 
+/-- Pointwise Gaussian bound for the integrand in `Parameters.norm_jet_translate_le`. Let `P` be
+parameters, `s` a tower level, `n` and `n'` finite index types, `V` a standard Hermitian space of
+rank `n' × n` over `P.E s`, and `Λ` a `σ`-semilinear map conjugating jets at scale `t` with
+translation scale `b`. For a complex scale `c`, a polynomial `Q` on `P.Φ s × n' × n`, a natural
+number `L`, and real numbers `w`, `A`, `T` with `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
+`‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`, let `Q'` be obtained from
+`Q` by scaling variables by `c`, conjugating coefficients by `σ`, and permuting infinite places via
+`placePerm s σ`. Then for any finite adelic `x`, `g` and complex vector `y`, the product of `Q'` at
+`t • star y`, the real vacuum `realVac y`, and `Λ` applied to the translated integral vacuum at
+`realVec y` has norm at most `A * exp (M + w) * exp (-(2 * L + 2)⁻¹ * ∑ i, ‖y i‖ ^ 2)`, where
+`M = P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2`. -/
+private lemma Parameters.norm_eval_realVac_mul_le
+    {V : Space (P.E s) (n' × n) (homSigns 1 1)} [V.IsStd] {σ : Gal(ℂ/P.K)} {t : ℂ}
+    {b : 𝔸f (P.E s)} {Λ : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hΛ : P.IsJetConjugation V σ t b Λ)
+    {c : ℂ} {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
+    (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (hQ : HasConjugateGrowth σ Q T L w A)
+    (x : n' × n → 𝔸f (P.E s)) (g : Gf (P.E s) (n' × n)) (y : P.Φ s × n' × n → ℂ) :
+    ‖eval (t • star y)
+        (rename (Prod.map (placePerm s σ) id) (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))) *
+        realVac y * Λ (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V))) (realVec y)‖ ≤
+      A * exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
+        exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
+  let Q' : MvPolynomial (P.Φ s × n' × n) ℂ :=
+    rename (Prod.map (placePerm s σ) id) (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))
+  let e : P.Φ s × n' × n ≃ P.Φ s × n' × n := (placePerm s σ).prodCongr 1
+  let z : P.Φ s × n' × n → ℂ := c • σ.symm ∘ (t • star y) ∘ e
+  set N : ℝ := ∑ i, ‖y i‖ ^ 2
+  have h_eval : eval (t • star y) Q' = σ (eval z Q) := by
+    unfold Q'
+    rw [Q.as_sum]
+    simp [z, e, monomial_eq, ← C_mul']
+  have hz : ∑ i, ‖σ (z i)‖ ^ 2 ≤ T * (2 * L + 2) * (N / (2 * L + 2)) :=
+    calc ∑ i, ‖σ (z i)‖ ^ 2 = ‖σ c‖ ^ 2 / P.bigOmega s * ∑ i, ‖y (e i)‖ ^ 2 := by
+          simp [z, mul_sum, mul_pow, hΛ.norm_scale_sq, div_eq_mul_inv, mul_assoc]
+      _ ≤ T * N := by grw [e.sum_comp fun i ↦ ‖y i‖ ^ 2, hT]
+      _ = T * (2 * L + 2) * (N / (2 * L + 2)) := by field
+  calc ‖eval (t • star y) Q' * realVac y *
+          Λ (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V))) (realVec y)‖
+    _ ≤ A * exp (w + L * (N / (2 * L + 2))) * exp (-N / 2) *
+          exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2) := by
+        grw [norm_mul₃_le, hΛ.norm_map_intVacuum_le x g, h_eval, hQ z _ hz, norm_realVac]
+    _ = A * exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
+          exp (-(2 * L + 2 : ℝ)⁻¹ * N) := by
+        simp only [mul_assoc, ← exp_add]
+        congr 2
+        field
+
 /-- Cauchy's estimate for the jets of one finite translate `ϱ(x) ω(g) (intVacuum V)` of the integral
 vacuum `intVacuum V` of a standard space `V` (all signs `+1`, the point the identity matrix), at
 scale `c * P.jetScale s`. If `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
@@ -616,26 +663,8 @@ lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 
   -- the polynomial and the vacuum `exp (-|y|² / 2)` multiply to `exp (-R)`.
   have h_integrand (y : P.Φ s × n' × n → ℂ) :
       ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖ ≤
-        A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
-    let e : P.Φ s × n' × n ≃ P.Φ s × n' × n := (placePerm s σ).prodCongr 1
-    let z : P.Φ s × n' × n → ℂ := c • σ.symm ∘ (t • star y) ∘ e
-    set N : ℝ := ∑ i, ‖y i‖ ^ 2
-    have h_eval : eval (t • star y) Q' = σ (eval z Q) := by
-      unfold Q'
-      rw [Q.as_sum]
-      simp [z, e, monomial_eq, ← C_mul']
-    have hz : ∑ i, ‖σ (z i)‖ ^ 2 ≤ T * (2 * L + 2) * (N / (2 * L + 2)) :=
-      calc ∑ i, ‖σ (z i)‖ ^ 2 = ‖σ c‖ ^ 2 / P.bigOmega s * ∑ i, ‖y (e i)‖ ^ 2 := by
-            simp [z, mul_sum, mul_pow, hΛ.norm_scale_sq, div_eq_mul_inv, mul_assoc]
-        _ ≤ T * N := by grw [e.sum_comp fun i ↦ ‖y i‖ ^ 2, hT]
-        _ = T * (2 * L + 2) * (N / (2 * L + 2)) := by field
-    calc ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖
-      _ ≤ A * exp (w + L * (N / (2 * L + 2))) * exp (-N / 2) * exp M := by
-          grw [norm_mul₃_le, hΛ.norm_map_intVacuum_le x g, h_eval, hQ z _ hz, norm_realVac]
-      _ = A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * N) := by
-          simp only [mul_assoc, ← exp_add]
-          congr 2
-          field
+        A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) :=
+    P.norm_eval_realVac_mul_le hΛ hT hQ x g y
   calc ‖σ (jetPairing Q (V.jetSeries (c * P.jetScale s) F))‖
     _ = ‖∫ y : P.Φ s × n' × n → ℂ, eval (t • star y) Q' * realVac y * Λ F (realVec y)
           ∂normalizedVolume (P.Φ s × n' × n)‖ := by

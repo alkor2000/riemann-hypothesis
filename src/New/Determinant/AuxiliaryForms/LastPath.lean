@@ -886,6 +886,126 @@ lemma IsPathDatum.sum_lastPathPairing_mul_level (hΨ : IsPathDatum N (TwoGridPat
   convert hΨ.sum_lastPathPairing_omega_invariant a ha β β' <;>
     simp [a, ← hβ, ← hβ', chain_equivariant, hy _, lastPathBlockPoint, ← map_mul]
 
+/-- Every level along the last path acts freely on finite points (`classAut = ⊥`), since it lies
+in the principal level `D.chosenLevel`. -/
+private lemma classAut_lastPathLevel_eq_bot (z : Bool) {j : ℕ} (hj : j ≤ D.m)
+    (g : Gf D.E (D.LastPathIndex z j)) :
+    classAut stdRatPoints (lastPathLevel ϑ z j) g = ⊥ :=
+  D.classAut_eq_bot_of_le_chosenLevel ((lastPathLevel_le_principalLevel ϑ z j).trans
+    (D.principalLevel_le_chosenLevel piM_dvd_gridLevelGen)) (card_lastPathIndex_le z hj) g
+
+/-- As `Ψ S` is a sum of at most `N` roots of unity for a path datum `Ψ` on the last path, summing
+`Ψ S * D.lastPathPairing (v' S) (v S)` over `S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges` lies in
+`#W • N • {a : ℂ | ‖σ (M * a)‖ ≤ R}` whenever each pairing satisfies `‖σ (M * _)‖ ≤ R`. -/
+private lemma IsPathDatum.sum_lastPathPairing_mem_nsmul
+    (hΨ : IsPathDatum N (TwoGridPath.last D.m).edges Ψ)
+    {F : Type*} {M : ℂ} {R : ℝ} [NormedField F] (σ : ℂ →+* F)
+    {v' : EdgeTuple ϑ → D.LastPathVector false D.m} {v : EdgeTuple ϑ → D.LastPathVector true D.m}
+    (h_pair : ∀ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges,
+      ‖σ (M * D.lastPathPairing (v' S) (v S))‖ ≤ R) :
+    ∑ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges, Ψ S * D.lastPathPairing (v' S) (v S) ∈
+      #(tuplesOn ϑ (TwoGridPath.last D.m).edges) • N • {a : ℂ | ‖σ (M * a)‖ ≤ R} := by
+  let A : Set ℂ := {a : ℂ | ‖σ (M * a)‖ ≤ R}
+  rw [← sum_const]
+  refine Set.finsetSum_mem_finsetSum _ _ _ fun S hS ↦ ?_
+  have h_zero : 0 ∈ A := by simpa [A] using (norm_nonneg _).trans (h_pair S hS)
+  refine (hΨ.isSumOfRootsOfUnity S).mul_mem_nsmul h_zero fun c hc ↦ ?_
+  have h_norm : ‖σ c‖ = 1 := (σ.isOfFinOrder hc).norm_eq_one
+  rw [Set.mem_ofPred_eq, mul_left_comm, map_mul, norm_mul, h_norm, one_mul]
+  exact h_pair S hS
+
+/-- The chain in the grid of the `Ỹ` is a sum over classes: for a fixed point `g` of `Y^m_m` and a
+linear map `β` on the tensor of `Y`-side lift data whose values on the tuples `S` are reached, the
+sum over `S` of `Ψ S * D.lastPathPairing (β (pure ...)) ((lastPathChain S true D.m (y true)).val
+(lastPathBlockPoint ϑ g))` lies in `classes true • #W • N • {a : ℂ | ‖σ (M * a)‖ ≤ R}`. -/
+private lemma IsPathDatum.sum_lastPathPairing_tildeChain_mem_nsmul
+    (hΨ : IsPathDatum N (TwoGridPath.last D.m).edges Ψ)
+    {y : ∀ z : Bool, D.GridForm z 0 D.m} (hy : FixedByOuterLevels ϑ y)
+    (IsReached : ∀ (z : Bool) (j : ℕ), Gf D.E (D.LastPathIndex z j) → D.LastPathVector z j → Prop)
+    {F : Type*} {M : ℂ} {R : ℝ} [NormedField F] (σ : ℂ →+* F)
+    (h_step : ∀ (S : EdgeTuple ϑ) (z : Bool), ∀ j < D.m, ∀ (g : Gf D.E (D.LastPathIndex z j))
+      (h : Gf D.E (D.LastPathIndex z (j + 1))) (v : D.LastPathVector z j), IsReached z j g v →
+      IsReached z (j + 1) h ((lastPathKernel ϑ z j).jetMap
+        ((lastPathKernel ϑ z j).ω (g, h) (lastPathEdgeDatum S z j)) v))
+    (h_start : ∀ (z : Bool) (g : Gf D.E (D.LastPathIndex z 0)),
+      IsReached z 0 g ((D.lastPathToAlgForm z (y z)).val g))
+    (h_bound : ∀ {g : Gf D.E (D.LastPathIndex false D.m)} {v' : D.LastPathVector false D.m}
+      {v : D.LastPathVector true D.m}, IsReached false D.m g v' →
+      IsReached true D.m (lastPathBlockPoint ϑ g) v →
+      ‖σ (M * D.lastPathPairing v' v)‖ ≤ R)
+    (g : Gf D.E (D.LastPathIndex false D.m))
+    (β : TensorChain (D.LastPathFiniteDatum false) D.m →ₗ[ℂ] D.LastPathVector false D.m)
+    (hβ : ∀ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges,
+      IsReached false D.m g (β (pure (lastPathEdgeDatum S false) D.m))) :
+    ∑ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges, Ψ S *
+        D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m))
+          ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)) ∈
+      (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) •
+        #(tuplesOn ϑ (TwoGridPath.last D.m).edges) • N • {a : ℂ | ‖σ (M * a)‖ ≤ R} := by
+  let W : Finset (EdgeTuple ϑ) := tuplesOn ϑ (TwoGridPath.last D.m).edges
+  have h_inv : IsJointlyInvariant (lastPathKernel ϑ true) D.m W
+      (fun S ↦ Ψ S • D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m)))
+      fun S ↦ lastPathEdgeDatum S true := by
+    -- Use the family that is `a` in this grid and `1` in the other one.
+    intro a ha β'
+    have h_ends : (a D.m).val =
+        U.block (D.gridDiagEquiv D.m) ((1 : lastPathLevel ϑ false D.m).val, 1) := by
+      simp [ha, Prod.mk_one_one]
+    simpa [Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec 1 a) h_ends β β'
+  exact h_inv.sum_chain_mem_nsmul (lastPathKernel ϑ true)
+    (fun j hj ↦ classAut_lastPathLevel_eq_bot true hj.le) (hy true) (IsReached true)
+    (fun S _ ↦ h_step S true) (h_start true) fun _ hβ' ↦
+      hΨ.sum_lastPathPairing_mem_nsmul σ fun S hS ↦ h_bound (hβ S hS) (hβ' S hS)
+
+/-- Both chains along the last path are sums over classes: for a fixed point `g` of `Y^m_m`, the
+sum over `S` of `Ψ S * D.lastPathPairing ((lastPathChain S false D.m (y false)).val g)
+((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g))` lies in
+`classes false • classes true • #W • N • {a : ℂ | ‖σ (M * a)‖ ≤ R}`. -/
+private lemma IsPathDatum.sum_lastPathPairing_bothChains_mem_nsmul
+    (hΨ : IsPathDatum N (TwoGridPath.last D.m).edges Ψ)
+    {y : ∀ z : Bool, D.GridForm z 0 D.m} (hy : FixedByOuterLevels ϑ y)
+    (IsReached : ∀ (z : Bool) (j : ℕ), Gf D.E (D.LastPathIndex z j) → D.LastPathVector z j → Prop)
+    {F : Type*} {M : ℂ} {R : ℝ} [NormedField F] (σ : ℂ →+* F)
+    (h_step : ∀ (S : EdgeTuple ϑ) (z : Bool), ∀ j < D.m, ∀ (g : Gf D.E (D.LastPathIndex z j))
+      (h : Gf D.E (D.LastPathIndex z (j + 1))) (v : D.LastPathVector z j), IsReached z j g v →
+      IsReached z (j + 1) h ((lastPathKernel ϑ z j).jetMap
+        ((lastPathKernel ϑ z j).ω (g, h) (lastPathEdgeDatum S z j)) v))
+    (h_start : ∀ (z : Bool) (g : Gf D.E (D.LastPathIndex z 0)),
+      IsReached z 0 g ((D.lastPathToAlgForm z (y z)).val g))
+    (h_bound : ∀ {g : Gf D.E (D.LastPathIndex false D.m)} {v' : D.LastPathVector false D.m}
+      {v : D.LastPathVector true D.m}, IsReached false D.m g v' →
+      IsReached true D.m (lastPathBlockPoint ϑ g) v →
+      ‖σ (M * D.lastPathPairing v' v)‖ ≤ R)
+    (g : Gf D.E (D.LastPathIndex false D.m)) :
+    ∑ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges, Ψ S *
+        D.lastPathPairing ((lastPathChain S false D.m (y false)).val g)
+          ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)) ∈
+      (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ false j))) •
+        (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) •
+        #(tuplesOn ϑ (TwoGridPath.last D.m).edges) • N • {a : ℂ | ‖σ (M * a)‖ ≤ R} := by
+  let W : Finset (EdgeTuple ϑ) := tuplesOn ϑ (TwoGridPath.last D.m).edges
+  obtain ⟨β', hβ'⟩ :
+      ∃ β' : TensorChain (D.LastPathFiniteDatum true) D.m →ₗ[ℂ] D.LastPathVector true D.m,
+        ∀ S : EdgeTuple ϑ, (lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g) =
+          β' (pure (lastPathEdgeDatum S true) D.m) :=
+    (exists_linearMap_chain_eq_apply_pure (lastPathKernel ϑ true) D.m
+      (D.lastPathToAlgForm true (y true)) (lastPathBlockPoint ϑ g)).imp
+      fun _ h_value S ↦ h_value (lastPathEdgeDatum S true)
+  have h_inv : IsJointlyInvariant (lastPathKernel ϑ false) D.m W
+      (fun S ↦ Ψ S • D.lastPathPairing.flip
+        ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)))
+      fun S ↦ lastPathEdgeDatum S false := by
+    intro a ha β
+    have h_ends : (1 : lastPathLevel ϑ true D.m).val =
+        U.block (D.gridDiagEquiv D.m) ((a D.m).val, 1) := by
+      simp [ha, Prod.mk_one_one]
+    simpa [hβ', Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec a 1)
+      h_ends β β'
+  exact h_inv.sum_chain_mem_nsmul (lastPathKernel ϑ false)
+    (fun j hj ↦ classAut_lastPathLevel_eq_bot false hj.le) (hy false) (IsReached false)
+    (fun S _ ↦ h_step S false) (h_start false)
+    (hΨ.sum_lastPathPairing_tildeChain_mem_nsmul hy IsReached σ h_step h_start h_bound g)
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
 /-- Let `Ψ` be a path datum whose values are sums of at most `N` roots of unity, and let the forms
@@ -918,86 +1038,24 @@ theorem exists_lastPathPeriod_mem_smul_norm_le {ϑ : D.MFoldTwist} {N : ℕ} {Ψ
       (L * ∏ z : Bool, ∏ j ∈ range (D.m + (!z).toNat),
         Nat.card (StdClasses (lastPathLevel ϑ z j))) • {a : ℂ | ‖σ (M * a)‖ ≤ R} := by
   -- The sum against `Ψ` is invariant under the levels, so the last integral and both chains of
-  -- lifts are plain sums over classes. Each term is a sum over the tuples `S` of pairings of
-  -- reached vectors, with coefficients `Ψ S`.
+  -- lifts are plain sums over classes.
   let W : Finset (EdgeTuple ϑ) := tuplesOn ϑ (TwoGridPath.last D.m).edges
-  let A : Set ℂ := {a : ℂ | ‖σ (M * a)‖ ≤ R}
-  let classes (z : Bool) : ℕ := ∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ z j))
-  -- For the half `z` and the tuple `S`: the tensor of the data of the lifts, and the lifted form.
-  let data (z : Bool) (S : EdgeTuple ϑ) : TensorChain (D.LastPathFiniteDatum z) D.m :=
-    pure (lastPathEdgeDatum S z) D.m
-  let value (z : Bool) (S : EdgeTuple ϑ) :
-      Gf D.E (D.LastPathIndex z D.m) → D.LastPathVector z D.m :=
-    (lastPathChain S z D.m (y z)).val
-  have h_free (z : Bool) (j : ℕ) (hj : j ≤ D.m) :
-      ∀ g : Gf D.E (D.LastPathIndex z j), classAut stdRatPoints (lastPathLevel ϑ z j) g = ⊥ :=
-    D.classAut_eq_bot_of_le_chosenLevel ((lastPathLevel_le_principalLevel ϑ z j).trans
-      (D.principalLevel_le_chosenLevel piM_dvd_gridLevelGen)) (card_lastPathIndex_le z hj)
-  -- As `Ψ S` is a sum of at most `N` roots of unity, each tuple gives `N` numbers in `A`.
-  have h_tuples {g : Gf D.E (D.LastPathIndex false D.m)}
-      {v' : EdgeTuple ϑ → D.LastPathVector false D.m} {v : EdgeTuple ϑ → D.LastPathVector true D.m}
-      (hv' : ∀ S ∈ W, IsReached false D.m g (v' S))
-      (hv : ∀ S ∈ W, IsReached true D.m (lastPathBlockPoint ϑ g) (v S)) :
-      ∑ S ∈ W, Ψ S * D.lastPathPairing (v' S) (v S) ∈ #W • N • A := by
-    rw [← sum_const]
-    refine Set.finsetSum_mem_finsetSum _ _ _ fun S hS ↦ ?_
-    have h_pair : ‖σ (M * D.lastPathPairing (v' S) (v S))‖ ≤ R := h_bound (hv' S hS) (hv S hS)
-    have h_zero : 0 ∈ A := by simpa [A] using (norm_nonneg _).trans h_pair
-    refine (hΨ.isSumOfRootsOfUnity S).mul_mem_nsmul h_zero fun c hc ↦ ?_
-    have h_norm : ‖σ c‖ = 1 := (σ.isOfFinOrder hc).norm_eq_one
-    rwa [Set.mem_ofPred_eq, mul_left_comm, map_mul, norm_mul, h_norm, one_mul]
-  -- The chain in the grid of the `Ỹ` is a sum over classes.
-  have h_sum_tilde_chain (g : Gf D.E (D.LastPathIndex false D.m))
-      (β : TensorChain (D.LastPathFiniteDatum false) D.m →ₗ[ℂ] D.LastPathVector false D.m)
-      (hβ : ∀ S ∈ W, IsReached false D.m g (β (data false S))) :
-      ∑ S ∈ W, Ψ S * D.lastPathPairing (β (data false S)) (value true S (lastPathBlockPoint ϑ g)) ∈
-        classes true • #W • N • A := by
-    have h_inv : IsJointlyInvariant (lastPathKernel ϑ true) D.m W
-        (fun S ↦ Ψ S • D.lastPathPairing (β (data false S)))
-        fun S ↦ lastPathEdgeDatum S true := by
-      -- Use the family that is `a` in this grid and `1` in the other one.
-      intro a ha β'
-      have h_ends : (a D.m).val =
-          U.block (D.gridDiagEquiv D.m) ((1 : lastPathLevel ϑ false D.m).val, 1) := by
-        simp [ha, Prod.mk_one_one]
-      simpa [data, Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec 1 a)
-        h_ends β β'
-    exact h_inv.sum_chain_mem_nsmul (lastPathKernel ϑ true) (fun j hj ↦ h_free true j hj.le)
-      (hy true) (IsReached true) (fun S _ ↦ h_step S true) (h_start true)
-      fun _ hβ' ↦ h_tuples hβ hβ'
-  -- So is the chain in the grid of the `Y`.
-  have h_sum_both_chains (g : Gf D.E (D.LastPathIndex false D.m)) :
-      ∑ S ∈ W, Ψ S * D.lastPathPairing (value false S g) (value true S (lastPathBlockPoint ϑ g)) ∈
-        classes false • classes true • #W • N • A := by
-    obtain ⟨β', hβ'⟩ :
-        ∃ β' : TensorChain (D.LastPathFiniteDatum true) D.m →ₗ[ℂ] D.LastPathVector true D.m,
-          ∀ S : EdgeTuple ϑ, value true S (lastPathBlockPoint ϑ g) = β' (data true S) :=
-      (exists_linearMap_chain_eq_apply_pure (lastPathKernel ϑ true) D.m
-        (D.lastPathToAlgForm true (y true)) (lastPathBlockPoint ϑ g)).imp
-        fun _ h_value S ↦ h_value (lastPathEdgeDatum S true)
-    have h_inv : IsJointlyInvariant (lastPathKernel ϑ false) D.m W
-        (fun S ↦ Ψ S • D.lastPathPairing.flip (value true S (lastPathBlockPoint ϑ g)))
-        fun S ↦ lastPathEdgeDatum S false := by
-      intro a ha β
-      have h_ends : (1 : lastPathLevel ϑ true D.m).val =
-          U.block (D.gridDiagEquiv D.m) ((a D.m).val, 1) := by
-        simp [ha, Prod.mk_one_one]
-      simpa [hβ', data, Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec a 1)
-        h_ends β β'
-    exact h_inv.sum_chain_mem_nsmul (lastPathKernel ϑ false) (fun j hj ↦ h_free false j hj.le)
-      (hy false) (IsReached false) (fun S _ ↦ h_step S false) (h_start false) (h_sum_tilde_chain g)
   -- The integrands are smooth and left invariant, so the integral commutes with the sum.
   have h_swap : lastPathPeriod Ψ y = classIntegral stdRatPoints (lastPathLevel ϑ false D.m) fun g ↦
-      ∑ S ∈ W, Ψ S * D.lastPathPairing (value false S g) (value true S (lastPathBlockPoint ϑ g)) :=
+      ∑ S ∈ W, Ψ S * D.lastPathPairing ((lastPathChain S false D.m (y false)).val g)
+        ((lastPathChain S true D.m (y true)).val (lastPathBlockPoint ϑ g)) :=
     (classIntegral_sum W (fun S ↦ .mulLeft (Ψ S)) 1
-      (fun S ↦ lastPathPairing_lastPathChain_mem_smoothInvariants S y) (by simp [value])).symm
+      (fun S ↦ lastPathPairing_lastPathChain_mem_smoothInvariants S y) (by simp)).symm
   have h_count : ∏ z : Bool, ∏ j ∈ range (D.m + (!z).toNat),
       Nat.card (StdClasses (lastPathLevel ϑ z j)) =
-        classes true * classes false * Nat.card (StdClasses (lastPathLevel ϑ false D.m)) := by
-    simp [classes, prod_range_succ, mul_assoc]
+        (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) *
+          (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ false j))) *
+          Nat.card (StdClasses (lastPathLevel ϑ false D.m)) := by
+    simp [prod_range_succ, mul_assoc]
   refine ⟨N * #W, Nat.mul_le_mul_left N (card_tuplesOn_edges_le _), ?_⟩
   rw [h_swap, h_count, mul_nsmul, mul_nsmul, mul_nsmul, mul_nsmul]
-  refine classIntegral_mem_nsmul (h_free false D.m le_rfl) ?_ h_sum_both_chains
+  refine classIntegral_mem_nsmul (classAut_lastPathLevel_eq_bot false le_rfl) ?_
+    (hΨ.sum_lastPathPairing_bothChains_mem_nsmul hy IsReached σ h_step h_start h_bound)
   -- The integrand is right invariant under the level of `Y^m_m`.
   rintro _ ⟨u, hu, rfl⟩ g
   exact hΨ.sum_lastPathPairing_mul_level hy hu g

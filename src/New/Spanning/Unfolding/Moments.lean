@@ -890,6 +890,73 @@ lemma integral_extendedBesselChar_conj_eq {T : Finset (FinPlace E)} [T.StarStabl
           mul_smul_comm]
 
 omit [WeilData E] ok in
+/-- For admissible filling data `S` of shape `𝔰` over the CM field `E`, a finite conjugation-stable
+set `T` of chosen places and their conjugates off which `S.ideleM⁻¹` is integral, and a filling
+datum `F` (`S.IsFillingData T F`), let `K` be the group of integral points of
+`(S.latticeMiddle (LocProd T)).G` and put
+`a z = ∫ y in K, extendedBesselChar F.levelUnit (y * z * y⁻¹) ∂F.groupMeasure`. For a finite
+family `σ` in `S.latticeStabilizer` whose members have distinct reductions in `S.ResidueGL`,
+`(∑ s, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * vol(K(M)) ≤ 2 * vol(K) ^ 2 * vol(K(M))`, where
+`K(M) = F.congruenceSubgroup` and `vol = F.groupMeasure`. -/
+private lemma sum_enorm_sq_integral_extendedBesselChar_conjugate_mul_le
+    {T : Finset (FinPlace E)} [T.StarStable] [Fact (S.ideleM⁻¹.val ∈ integralOff T)]
+    (hT : T ⊆ S.chosenPlacesAndConj) [hInt : IntegralPlace (LocProd T)]
+    {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T))
+      (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)}
+    (hF : S.IsFillingData T F) {ι : Type*} [Fintype ι] {σ : ι → S.latticeStabilizer}
+    (hσ : Function.Injective fun s : ι ↦ S.reduction (σ s)) :
+    (∑ s : ι,
+        ‖∫ y : (S.latticeMiddle (LocProd T)).G
+            in unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram,
+          extendedBesselChar F.levelUnit (y * S.toPlaces T (σ s) * y⁻¹)
+            ∂F.groupMeasure‖ₑ ^ 2) *
+        F.groupMeasure F.congruenceSubgroup ≤
+      2 * F.groupMeasure
+          (unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram) ^ 2 *
+        F.groupMeasure F.congruenceSubgroup := by
+  set K : Subgroup (U (S.latticeMiddle (LocProd T)).splitGram) :=
+    unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram
+  let a (z : (S.latticeMiddle (LocProd T)).G) : ℂ := ∫ y in K,
+    extendedBesselChar F.levelUnit (y * z * y⁻¹) ∂F.groupMeasure
+  -- `a` is constant on the cosets `C s = σ(s) K(M)`: `K` normalises `K(M)`, and `χ_M` is right
+  -- invariant under `K(M)`.
+  let C (s : ι) : Set (U (S.latticeMiddle (LocProd T)).splitGram) :=
+    ((S.toPlaces T (σ s))⁻¹ * ·) ⁻¹' F.congruenceSubgroup
+  have hC_meas (s : ι) : MeasurableSet (C s) := measurable_const_mul _ measurableSet_unitaryLevel
+  have ha_const (s : ι) : ∀ z ∈ C s, a z = a (S.toPlaces T (σ s)) := fun z hz ↦
+    setIntegral_congr_fun measurableSet_unitaryLevel fun y hy ↦ by
+      simpa only [mul_assoc, inv_mul_cancel_left, mul_inv_cancel_left] using
+        extendedBesselChar_mul_of_mem_unitaryLevel (y := y * S.toPlaces T (σ s) * y⁻¹)
+          (conj_mem_unitaryLevel hy hz)
+  -- The cosets are disjoint, since the `σ s` have different reductions.
+  have hC_disj : Pairwise (Function.onFun Disjoint C) := by
+    intro s t hst
+    refine Set.disjoint_left.mpr fun z hs ht ↦ hst <| hσ <| (hF.reduction_eq_iff _ _).2 ?_
+    have h := mul_mem hs.out (inv_mem ht.out)
+    rwa [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at h
+  -- The integral of `|a|²` over these cosets is at most `massIntegral K = ∫ |a|²`; bound this by
+  -- `IsLargeLatticeData.massIntegral_le_main_add_error` with `Q = 2`, and by
+  -- `2⁻¹ ^ n ≤ groupMeasure(K)`.
+  have h_coset (s : ι) : ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure =
+      ‖a (S.toPlaces T (σ s))‖ₑ ^ 2 * F.groupMeasure F.congruenceSubgroup := by
+    rw [setLIntegral_congr_fun (hC_meas s) fun z hz ↦ by rw [ha_const s z hz]]
+    rw [setLIntegral_const, measure_preimage_mul]
+  have h_rank : 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k := by
+    obtain ⟨h₁, h₂, h₃⟩ := S.pow_chain
+    linarith [Nat.le_self_pow (n := 4) (by norm_num) 𝔰.n]
+  calc (∑ s : ι, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * F.groupMeasure F.congruenceSubgroup
+      = ∑' s : ι, ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := by
+        simp only [h_coset, sum_mul, tsum_fintype]
+    _ = ∫⁻ z in ⋃ s, C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := (lintegral_iUnion hC_meas hC_disj _).symm
+    _ ≤ F.massIntegral K := setLIntegral_le_lintegral ..
+    _ ≤ F.groupMeasure K * F.groupMeasure F.congruenceSubgroup * (F.groupMeasure K + 2⁻¹ ^ 𝔰.n) :=
+        hF.massIntegral_le_main_add_error ⟨_, unitaryLevel_le_unitaryLevel_one, le_rfl⟩ le_rfl
+          IsLargeLatticeData.modulus_le_half h_rank
+    _ ≤ 2 * F.groupMeasure K ^ 2 * F.groupMeasure F.congruenceSubgroup := by
+        grw [hF.inv_two_pow_le_groupMeasure (volume_integers_diff_intUnits_le hT)]
+        exact le_of_eq (by ring)
+
+omit [WeilData E] ok in
 /-- Let `S` be admissible filling data for a unitary group `G` over the CM field `E`, which carries
 Weil data, and let `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue
 fields at the chosen places above the two level primes `p₀`, `p₁`. Let `M = p₀ p₁`, and let `T` be a
@@ -922,46 +989,10 @@ lemma sum_sq_norm_integral_extendedBesselChar_conjugate_le {T : Finset (FinPlace
     unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram
   let a (z : (S.latticeMiddle (LocProd T)).G) : ℂ := ∫ y in K,
     extendedBesselChar F.levelUnit (y * z * y⁻¹) ∂F.groupMeasure
-  -- `a` is constant on the cosets `C s = σ(s) K(M)`: `K` normalises `K(M)`, and `χ_M` is right
-  -- invariant under `K(M)`.
-  let C (s : ι) : Set (U (S.latticeMiddle (LocProd T)).splitGram) :=
-    ((S.toPlaces T (σ s))⁻¹ * ·) ⁻¹' F.congruenceSubgroup
-  have hC_meas (s : ι) : MeasurableSet (C s) := measurable_const_mul _ measurableSet_unitaryLevel
-  have ha_const (s : ι) : ∀ z ∈ C s, a z = a (S.toPlaces T (σ s)) := fun z hz ↦
-    setIntegral_congr_fun measurableSet_unitaryLevel fun y hy ↦ by
-      simpa only [mul_assoc, inv_mul_cancel_left, mul_inv_cancel_left] using
-        extendedBesselChar_mul_of_mem_unitaryLevel (y := y * S.toPlaces T (σ s) * y⁻¹)
-          (conj_mem_unitaryLevel hy hz)
-  -- The cosets are disjoint, since the `σ s` have different reductions.
-  have hC_disj : Pairwise (Function.onFun Disjoint C) := by
-    intro s t hst
-    refine Set.disjoint_left.mpr fun z hs ht ↦ hst <| hσ <| (hF.reduction_eq_iff _ _).2 ?_
-    have h := mul_mem hs.out (inv_mem ht.out)
-    rwa [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at h
-  -- The integral of `|a|²` over these cosets is at most `massIntegral K = ∫ |a|²`; bound this by
-  -- `IsLargeLatticeData.massIntegral_le_main_add_error` with `Q = 2`, and by
-  -- `2⁻¹ ^ n ≤ groupMeasure(K)`.
   have h_lintegral :
       (∑ s : ι, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * F.groupMeasure F.congruenceSubgroup ≤
-        2 * F.groupMeasure K ^ 2 * F.groupMeasure F.congruenceSubgroup := by
-    have h_coset (s : ι) : ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure =
-        ‖a (S.toPlaces T (σ s))‖ₑ ^ 2 * F.groupMeasure F.congruenceSubgroup := by
-      rw [setLIntegral_congr_fun (hC_meas s) fun z hz ↦ by rw [ha_const s z hz]]
-      rw [setLIntegral_const, measure_preimage_mul]
-    have h_rank : 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k := by
-      obtain ⟨h₁, h₂, h₃⟩ := S.pow_chain
-      linarith [Nat.le_self_pow (n := 4) (by norm_num) 𝔰.n]
-    calc (∑ s : ι, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * F.groupMeasure F.congruenceSubgroup
-        = ∑' s : ι, ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := by
-          simp only [h_coset, sum_mul, tsum_fintype]
-      _ = ∫⁻ z in ⋃ s, C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := (lintegral_iUnion hC_meas hC_disj _).symm
-      _ ≤ F.massIntegral K := setLIntegral_le_lintegral ..
-      _ ≤ F.groupMeasure K * F.groupMeasure F.congruenceSubgroup * (F.groupMeasure K + 2⁻¹ ^ 𝔰.n) :=
-          hF.massIntegral_le_main_add_error ⟨_, unitaryLevel_le_unitaryLevel_one, le_rfl⟩ le_rfl
-            IsLargeLatticeData.modulus_le_half h_rank
-      _ ≤ 2 * F.groupMeasure K ^ 2 * F.groupMeasure F.congruenceSubgroup := by
-          grw [hF.inv_two_pow_le_groupMeasure (volume_integers_diff_intUnits_le hT)]
-          exact le_of_eq (by ring)
+        2 * F.groupMeasure K ^ 2 * F.groupMeasure F.congruenceSubgroup :=
+    sum_enorm_sq_integral_extendedBesselChar_conjugate_mul_le S hT hF hσ
   -- Pass to real numbers and cancel `groupMeasure(K(M)) > 0`.
   have h_pos : 0 < F.groupMeasure.real F.congruenceSubgroup :=
     toReal_pos ((unitaryLevel_open_compact.1 (g := F.levelUnit)).measure_ne_zero _ (by simp))

@@ -559,6 +559,31 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
   · exact h_off w hw
 
 open scoped Classical in
+/-- For a CM field `E`, a finite index type `ι`, a semilocal field `F` with integers `O`, a set `S`
+of finite places of `E`, a ring map `π` from `𝔸f E` to `F` reading `S` (`h : ReadsAt S π`), and a
+tuple `y` of finite adeles indexed by `ι`, the indicator that every `y i` is integral off `S ∪ S̄`
+times the product over `i` of the integral over `O` of `h.ψ (π (star (y i)) * u)` restricted to
+`π (y i) ∈ O` equals `1` if every `y i` lies in `Ô E` and `0` otherwise. -/
+private lemma ReadsAt.ite_mul_prod_setIntegral_psi_eq {ι : Type*} [Fintype ι] (h : ReadsAt S π)
+    (y : ι → 𝔸f E) :
+    (if ∀ i : ι, idem S.conjClosureᶜ * y i ∈ Ô E then (1 : ℂ) else 0) *
+        ∏ i : ι, ∫ u : F in (O : Subring F),
+          h.ψ (π (Star.star (y i)) * u) * (if π (y i) ∈ O then 1 else 0) =
+      if ∀ i : ι, y i ∈ Ô E then 1 else 0 := by
+  -- integrality off `S` and its conjugate, on the conjugate and on `S` is integrality everywhere
+  have h_int : (∀ i : ι, y i ∈ Ô E) ↔
+      (∀ i : ι, idem S.conjClosureᶜ * y i ∈ Ô E) ∧
+        ∀ i : ι, π (Star.star (y i)) ∈ O ∧ π (y i) ∈ O := by
+    simp only [← forall_and]
+    exact forall_congr' fun i ↦ h.mem_Ô_iff (y i)
+  have h_integral (i : ι) :
+      ∫ u : F in (O : Subring F),
+          h.ψ (π (Star.star (y i)) * u) * (if π (y i) ∈ O then 1 else 0) =
+        if π (Star.star (y i)) ∈ O ∧ π (y i) ∈ O then 1 else 0 := by
+    rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
+  simp only [h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
+
+open scoped Classical in
 /-- Let `Φ` be a Schwartz–Bruhat function, and write `y` for the finite part of `x`. Suppose that
 on the matrices `w` whose first block in the frame of `D` is `π y`, the function `Φ` is `G` of the
 first two blocks if `w` is integral and `0` otherwise (`stdDatum`). Then `D.homSlice` (translate
@@ -609,22 +634,16 @@ lemma ReadsAt.homSlice_localDatum [Fintype a] [DecidableEq a]
       simp [IsIntMatrix, forall_and, matrixToVec, vecToMatrix, and_comm]
     rw [h_std _ (A.blocks_mul_K (y.map π) (vecToMatrix z) w), A.stdDatum_blocks, h_prod]
     simp [Ψ, ← ite_and, and_assoc, and_comm]
-  -- integrality off `S` and its conjugate, on the conjugate and on `S` is integrality everywhere
   have h_scalar (c : ℂ) :
       (if ∀ i : a × b, idem S.conjClosureᶜ * (matrixToVec x i).2 ∈ Ô E then c else 0) *
           ∏ i : a × b,
             ∫ t : F in (O : Subring F), h.ψ (π (Star.star (matrixToVec x i).2) * t) * f i t =
         if IsIntMatrix (Ô E) y then c else 0 := by
     have h_coord (i : a × b) : (matrixToVec x i).2 = matrixToVec y i := rfl
-    have h_int : IsIntMatrix (Ô E) y ↔
-        (∀ i : a × b, idem S.conjClosureᶜ * matrixToVec y i ∈ Ô E) ∧
-          ∀ i : a × b, π (Star.star (matrixToVec y i)) ∈ O ∧ π (matrixToVec y i) ∈ O := by
-      simp [IsIntMatrix, h.mem_Ô_iff (y _ _), forall_and, matrixToVec]
-    have h_integral (i : a × b) :
-        ∫ t : F in (O : Subring F), h.ψ (π (Star.star (matrixToVec y i)) * t) * f i t =
-          if π (Star.star (matrixToVec y i)) ∈ O ∧ π (matrixToVec y i) ∈ O then 1 else 0 := by
-      rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
-    simp only [h_coord, h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
+    have h_int_iff : IsIntMatrix (Ô E) y ↔ ∀ i : a × b, matrixToVec y i ∈ Ô E :=
+      ⟨fun h i ↦ h i.1 i.2, fun h i j ↦ h (i, j)⟩
+    have h_one := congrArg (c * ·) (h.ite_mul_prod_setIntegral_psi_eq (matrixToVec y))
+    simpa only [h_coord, ← h_int_iff, f, ← mul_assoc, mul_ite, mul_one, mul_zero] using h_one
   have h_scale : matrixToVec (scaleIdele E • x) = scaleIdele E • matrixToVec x := rfl
   have h_real : (isAdapted_homSource D V).mixedModel.slice
       (fun q : NumberField.InfinitePlace E × (a × b) ↦ (matrixToVec x q.2).1 q.1) v =

@@ -164,7 +164,8 @@ lemma exists_z_pow_eq {n N : ℕ} (h_le : c.e * n ≤ N) :
 
 /-- Truncation of a power series at order `D`, evaluated at `X = z ^ N / p ^ 2`: after clearing the
 denominator `p ^ (2 * D)` the truncation lies in `S` and the tail is a multiple of `z ^ (N * D)`. -/
-lemma exists_p_pow_mul_ev_eq_add_z_pow_mul {N : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
+lemma exists_p_pow_mul_ev_eq_add_z_pow_mul {N : ℕ} {F : Type*} [FunLike F c.S⟦X⟧ BPlus]
+    [AlgHomClass F c.S c.S⟦X⟧ BPlus] {ev : F}
     (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (D : ℕ) (G : c.S⟦X⟧) :
     ∃ s : c.S, ∃ G' : c.S⟦X⟧,
       p ^ (2 * D) * ev G = ainfToBPlus s + ainfToBPlus c.z ^ (N * D) * ev G' := by
@@ -176,11 +177,13 @@ lemma exists_p_pow_mul_ev_eq_add_z_pow_mul {N : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S
     refine ⟨p ^ 2 * (s + constantCoeff G' * c.z ^ (N * D)), .mk fun i ↦ coeff (i + 1) G', ?_⟩
     rw [G'.eq_X_mul_shift_add_const] at hs
     linear_combination (norm :=
-      (simp [pow_mul, hX, C_eq_algebraMap, Subalgebra.algebraMap_def, sub_eq_zero]
+      (simp [pow_mul, hX, C_eq_algebraMap, AlgHomClass.commutes, Subalgebra.algebraMap_def,
+        sub_eq_zero]
        ring) ) p ^ 2 * hs
 
 /-- Values of `ev` at `X = z ^ N / p ^ 2` are fixed by the projection onto `S_B`. -/
-lemma extendedCoord_oneIndex_ev {N : ℕ} (hN : 0 < N) {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
+lemma extendedCoord_oneIndex_ev {N : ℕ} (hN : 0 < N) {F : Type*} [FunLike F c.S⟦X⟧ BPlus]
+    [AlgHomClass F c.S c.S⟦X⟧ BPlus] {ev : F}
     (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (G : c.S⟦X⟧) :
     c.extendedCoord c.oneIndex (ev G) = ev G := by
   -- The projection fixes the truncations, so the difference is divisible by every power of `z`.

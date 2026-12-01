@@ -231,6 +231,42 @@ lemma detPeriod_mul_upsilonU1_insert {p : D.CriticalPair} {ϑ ϑ' : D.TameChar} 
   simpa [hχ, hψ] using
     detPeriod_insert (n := Fin 2) (h := hasWeight_mul_upsilonU1 p ϑ') h_off v h_notMem h_places
 
+/-- Let `P : Parameters`, `D : Data P`, `p : D.CriticalPair`, and `ϑ`, `ϑ' : D.TameChar` satisfy
+`ϑ'.Q = ϑ.Q`. Write `c : D.Φ → ℕ` for `fun τ : D.Φ ↦ p.negWeight τ - 1`, and suppose
+`(p.character * ϑ'.toAutChar * upsilonU1 ^ 1).HasWeight (fun τ : D.Φ ↦ -(c τ : ℤ))
+(p.tamePart * ϑ'.tamePart)`. Then
+`detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1) c (D.twistModulus ϑ' 2)
+(p.tamePart * ϑ'.tamePart)` equals
+`stdClassSum (stdLevel D.E (Fin 2)) fun x : Gf D.E (Fin 2) ↦
+∑ y : GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
+ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) *
+detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1) c (D.twistModulus ϑ 2)
+(Pi.single 1 1) (x * (liftMod y).val)`. -/
+private lemma detPeriod_eq_stdClassSum_sum_mul_detKernel (p : D.CriticalPair) (ϑ ϑ' : D.TameChar)
+    (hQ : ϑ'.Q = ϑ.Q)
+    (h_weight : (p.character * ϑ'.toAutChar * upsilonU1 ^ 1).HasWeight
+      (fun τ : D.Φ ↦ -((p.negWeight τ - 1 : ℕ) : ℤ)) (p.tamePart * ϑ'.tamePart)) :
+    detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1) (fun τ : D.Φ ↦ p.negWeight τ - 1)
+      (D.twistModulus ϑ' 2) (p.tamePart * ϑ'.tamePart) =
+      stdClassSum (stdLevel D.E (Fin 2)) fun x ↦ ∑ y :
+        GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
+        ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) *
+          detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1)
+            (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ 2) (Pi.single 1 1)
+            (x * (liftMod y).val) := by
+  have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
+      detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) (fun τ : D.Φ ↦ p.negWeight τ - 1)
+          (D.twistModulus ϑ 2) (Pi.single 1 1) x =
+        μ.val (detFin 1 x) *
+          detKernel (Fin 2) (p.character * TameChar.one.toAutChar * upsilonU1 ^ 1)
+            (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ 2) (Pi.single 1 1) x := by
+    simp [detKernel, modKernel_twist]
+    ac_rfl
+  obtain ⟨μ, Q, ψ⟩ := ϑ'
+  subst hQ
+  simp_rw [← h_twist]
+  exact detPeriod_eq_stdClassSum_sum (p.tamePart_mul_tamePart_apply_eq_one_of_notMem _)
+
 /-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
 there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
 the modulus of every tame character `ϑ`: on the characters `ϑ'` with `ϑ'.Q = ϑ.Q` it is a sum
@@ -285,24 +321,14 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
       (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
       ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
     simp [variableMinor, det_apply]
-  have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
-      detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) c (D.twistModulus ϑ 2) (Pi.single 1 1) x =
-        μ.val (detFin 1 x) * θ x := by
-    simp [θ, detKernel, modKernel_twist]
-    ac_rfl
   -- So the period at a character of modulus `ϑ.Q` is a sum of multiples of its values.
   have h_period (ϑ' : D.TameChar) (hQ : ϑ'.Q = ϑ.Q) :
       detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1) c (D.twistModulus ϑ' 2)
         (p.tamePart * ϑ'.tamePart) =
         stdClassSum (stdLevel D.E (Fin 2)) fun x ↦ ∑ y :
           GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
-          ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) * θ (x * (liftMod y).val) := by
-    have h_weight : (p.character * ϑ'.toAutChar * upsilonU1 ^ 1).HasWeight (-c ·)
-      (p.tamePart * ϑ'.tamePart) := weight ϑ'
-    obtain ⟨μ, Q, ψ⟩ := ϑ'
-    subst hQ
-    simp_rw [← h_twist]
-    exact detPeriod_eq_stdClassSum_sum (p.tamePart_mul_tamePart_apply_eq_one_of_notMem _)
+          ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) * θ (x * (liftMod y).val) :=
+    detPeriod_eq_stdClassSum_sum_mul_detKernel p ϑ ϑ' hQ (weight ϑ')
   refine .norm_sq _ ⟨_, inferInstance, fun x ↦ detFin 1 (g x), coeff, h_coeff, fun ϑ' hQ ↦ ?_⟩
   simp [↓h_period ϑ' hQ, coeff, g, c, classSum, mul_sum, Fintype.sum_prod_type, Rat.smul_def,
     division_def, ↓finsum_eq_sum_of_fintype]

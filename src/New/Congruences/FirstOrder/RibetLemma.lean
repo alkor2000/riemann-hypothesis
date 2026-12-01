@@ -63,11 +63,30 @@ attribute [local instance] algebraMvPolynomial
 
 section Steps
 
-variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
-  [Group G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
-  (𝒥 : Submodule S (Y → MvPolynomial J L))
+section
 
-variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]}
+variable {O L Y J : Type} [CommSemiring O] [CommSemiring L] [Algebra O L]
+  {S : Subalgebra O (Y → MvPolynomial J L)}
+
+/-- If `S` holds the variables `X j`, the map from `O[X j]` to the constant families factors through
+`S`. -/
+lemma exists_ringHom_comp_eq_algebraMap (hS_X : ∀ j : J, (fun _ : Y ↦ MvPolynomial.X j) ∈ S) :
+    ∃ κ : MvPolynomial J O →+* S, (algebraMap S (Y → MvPolynomial J L)).comp κ =
+      algebraMap (MvPolynomial J O) (Y → MvPolynomial J L) := by
+  let X' : J → S := fun j ↦ ⟨fun _ ↦ MvPolynomial.X j, hS_X j⟩
+  refine ⟨(MvPolynomial.aeval X').toRingHom, MvPolynomial.ringHom_ext (fun c ↦ ?_) fun j ↦ ?_⟩
+  · ext
+    simp
+  · ext
+    simp [X']
+
+end
+
+variable {O L Y G J σ W : Type} [CommRing O] [CommRing L] [Algebra O L] [Fintype σ] [DecidableEq σ]
+
+section
+
+variable [Monoid G] (u : Y → G →* Matrix σ σ O)
 
 /-! ### The gluing -/
 
@@ -104,6 +123,84 @@ lemma det_polyAction_rowValue {ι : Type} [Fintype ι] {gen : ι → G} {z : G �
   rw [polyAction_rowValue_coordRows, h_comb]
   simp [det_apply']
 
+/-- The characteristic polynomial of an element `g` acting through `polyAction J ρ`, read over
+`L[X j]`, has the constant coefficients given by the characteristic polynomial of `ρ g`. -/
+lemma coeff_charpoly_map_polyAction_single (ρ : G →* Matrix σ σ O) (g : G) (k : ℕ) :
+    ((polyAction J ρ (.single g 1)).map
+        (algebraMap (MvPolynomial J O) (MvPolynomial J L))).charpoly.coeff k =
+      MvPolynomial.C (algebraMap O L ((ρ g).charpoly.coeff k)) := by
+  have h_map : (polyAction J ρ (.single g 1)).map
+      (algebraMap (MvPolynomial J O) (MvPolynomial J L)) =
+        (ρ g).map (MvPolynomial.C.comp (algebraMap O L)) := by
+    ext1
+    simp [polyAction_single]
+  rw [h_map, charpoly_map, Polynomial.coeff_map, RingHom.comp_apply]
+
+/-- If `u x` is a block `ρ` plus characters `ξ e` with `ξ 0 = 1`, every combination
+`∑ ω g (u x g - 1)` has determinant zero: its column at `ξ 0` is zero. -/
+lemma det_linearCombination_sub_one_eq_zero {r : Type} {t : ℕ} [NeZero t]
+    (blockEquiv : r ⊕ Fin t ≃ σ) {x : Y} {ρ : G → Matrix r r O} {ξ : Fin t → G →* O} (hξ₀ : ξ 0 = 1)
+    (hu : ∀ g : G, u x g = reindex blockEquiv blockEquiv
+      (fromBlocks (ρ g) 0 0 (diagonal fun e : Fin t ↦ ξ e g)))
+    (ω : G →₀ O) : (linearCombination O (fun g : G ↦ u x g - 1) ω).det = 0 := by
+  have h_column (g : G) (i : σ) :
+      u x g i (blockEquiv (inr 0)) = (1 : Matrix σ σ O) i (blockEquiv (inr 0)) := by
+    obtain ⟨i | i, rfl⟩ := blockEquiv.surjective i
+    · simp [hu]
+    · simp +contextual [hu, hξ₀, Matrix.one_apply, diagonal_apply]
+  refine det_eq_zero_of_column_eq_zero (blockEquiv (inr 0)) fun i ↦ ?_
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, Matrix.sum_apply, h_column]
+
+/-- The projector to the characters: if every block `ρ x` has an element `γ x` acting by a scalar
+`y x` with `y x - 1` a unit, on which every character is `1`, then some element of `O[X j][G]` is
+`1` on every character and `0` on every block. -/
+lemma exists_character_projector {r : Type} [Fintype r] [DecidableEq r] {t : ℕ}
+    {𝓧 : Type} [Fintype 𝓧] (ρ : 𝓧 → G →* Matrix r r O) {ξ : Fin t → G →* O} {γ : 𝓧 → G} {y : 𝓧 → O}
+    (hργ : ∀ x : 𝓧, ρ x (γ x) = y x • 1) (hy_unit : ∀ x : 𝓧, IsUnit (y x - 1))
+    (hξγ : ∀ (x : 𝓧) (e : Fin t), ξ e (γ x) = 1) :
+    ∃ k : (MvPolynomial J O)[G],
+      (∀ e : Fin t, polyChar J (ξ e) k = 1) ∧
+      ∀ x : 𝓧, polyAction J (ρ x) k = 0 := by
+  refine exists_forall_eq_one_and_forall_eq_zero (fun e ↦ polyChar J (ξ e))
+    (fun x ↦ polyAction J (ρ x))
+    fun x ↦ ?_
+  obtain ⟨c, hc⟩ : ∃ c : O, c * (y x - 1) = 1 := (hy_unit x).exists_left_inv
+  let w : (MvPolynomial J O)[G] :=
+    (MvPolynomial.C (y x) : MvPolynomial J O) • 1 - MonoidAlgebra.single (γ x) 1
+  have h_char (e : Fin t) : polyChar J (ξ e) w = MvPolynomial.C (y x - 1) := by
+    simp [w, polyChar_single, hξγ]
+  have h_block : polyAction J (ρ x) w = 0 := by
+    simp [w, polyAction_single, hργ, smul_one_eq_diagonal]
+  refine ⟨(MvPolynomial.C c : MvPolynomial J O) • w, fun e ↦ ?_, ?_⟩
+  · rw [map_smul, h_char, smul_eq_mul, ← map_mul, hc, map_one]
+  · rw [map_smul, h_block, smul_zero]
+
+/-- Finitely many generators. Let `u x` (`x : Y`) be finitely many matrix representations of `G`
+over the discrete valuation ring `O`. There are a finite `s₀ ⊆ G` and vectors `z g` over `O` with
+`u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`), where `gen` lists
+the `δ w`, the members of `s₀` and those of `s` (`ribetGenerators`). -/
+lemma exists_areCoordinates_ribetGenerators (u : Y → G →* Matrix σ σ O) [DVR O] [Fintype Y]
+    [Fintype W] (δ : W → G) (s : Finset G) :
+    ∃ (s₀ : Finset G) (z : G → W ⊕ s₀ ⊕ s → O),
+      AreCoordinates u (ribetGenerators δ s₀ s) z := by
+  classical
+  let v (g : G) : Y → Matrix σ σ O := fun x ↦ u x g - 1
+  obtain ⟨s₀, hs₀⟩ :=
+    ((fg_iff_compact (⨆ g : G, O ∙ v g)).1 .of_finite).exists_finset_of_le_iSup _ le_rfl
+  let T := Fintype.linearCombination O fun i ↦ v (ribetGenerators δ s₀ s i)
+  have h_range : ⨆ g ∈ s₀, (O ∙ v g) ≤ T.range := iSup₂_le fun g hg ↦
+    (span_singleton_le_iff_mem _ _).2 ⟨Pi.single (inr (inl ⟨g, hg⟩)) 1, by simp [T]⟩
+  choose z hz using fun g ↦
+    LinearMap.mem_range.1 (hs₀.trans h_range (mem_iSup_of_mem g (mem_span_singleton_self _)))
+  exact ⟨s₀, z, hz⟩
+
+end
+
+variable [Group G] (u : Y → G →* Matrix σ σ O) {S : Subalgebra O (Y → MvPolynomial J L)}
+  (𝒥 : Submodule S (Y → MvPolynomial J L))
+
+variable {p : O} {τ φ : J × Bool → G} {ε : J → O[X]}
+
 /-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). A row `r` over
 `O[X j][G]` is tied (`tiedRows`) if `∑ r i (gen i - 1)` lies in `tieIdeal`, the left ideal of
@@ -135,31 +232,6 @@ lemma exists_mulVec_eq_add_mul_of_mem_tiedRows {ι : Type} [Fintype ι] {gen : �
   exact exists_mem_span_add_mul_eq_add_mul 𝒥 (fun x ↦ polyAction J (u x)) (polyChar J 1)
     (by simp [polyChar_single]) _ h_gen ρ₀ hb (RingHom.mem_ker.1 hm)
 
-/-- If `S` holds the variables `X j`, the map from `O[X j]` to the constant families factors through
-`S`. -/
-lemma exists_ringHom_comp_eq_algebraMap (hS_X : ∀ j : J, (fun _ : Y ↦ MvPolynomial.X j) ∈ S) :
-    ∃ κ : MvPolynomial J O →+* S, (algebraMap S (Y → MvPolynomial J L)).comp κ =
-      algebraMap (MvPolynomial J O) (Y → MvPolynomial J L) := by
-  let X' : J → S := fun j ↦ ⟨fun _ ↦ MvPolynomial.X j, hS_X j⟩
-  refine ⟨(MvPolynomial.aeval X').toRingHom, MvPolynomial.ringHom_ext (fun c ↦ ?_) fun j ↦ ?_⟩
-  · ext
-    simp
-  · ext
-    simp [X']
-
-/-- The characteristic polynomial of a group element `g` acting through `polyAction J ρ`, read over
-`L[X j]`, has the constant coefficients given by the characteristic polynomial of `ρ g`. -/
-lemma coeff_charpoly_map_polyAction_single (ρ : G →* Matrix σ σ O) (g : G) (k : ℕ) :
-    ((polyAction J ρ (.single g 1)).map
-        (algebraMap (MvPolynomial J O) (MvPolynomial J L))).charpoly.coeff k =
-      MvPolynomial.C (algebraMap O L ((ρ g).charpoly.coeff k)) := by
-  have h_map : (polyAction J ρ (.single g 1)).map
-      (algebraMap (MvPolynomial J O) (MvPolynomial J L)) =
-        (ρ g).map (MvPolynomial.C.comp (algebraMap O L)) := by
-    ext1
-    simp [polyAction_single]
-  rw [h_map, charpoly_map, Polynomial.coeff_map, RingHom.comp_apply]
-
 /-- The determinants of all combinations `∑ ω g (u x g - 1)`, as families of constant polynomials,
 lie in `S` when `S` holds the variables and the coefficients of the characteristic polynomials of
 the `u x g`. Here `z g` are coordinates of `u · g - 1` in the `u · (gen i) - 1`
@@ -178,21 +250,6 @@ lemma C_det_linearCombination_mem
   rw [← det_polyAction_rowValue u hz]
   refine Selmer.det_mem_of_coeff_mem (fun x ↦ polyAction J (u x)) κ hκ (fun g k ↦ ?_) _
   simpa only [coeff_charpoly_map_polyAction_single] using hS_charpoly g k
-
-/-- If `u x` is a block `ρ` plus characters `ξ e` with `ξ 0 = 1`, every combination
-`∑ ω g (u x g - 1)` has determinant zero: its column at `ξ 0` is zero. -/
-lemma det_linearCombination_sub_one_eq_zero {r : Type} {t : ℕ} [NeZero t]
-    (blockEquiv : r ⊕ Fin t ≃ σ) {x : Y} {ρ : G → Matrix r r O} {ξ : Fin t → G →* O} (hξ₀ : ξ 0 = 1)
-    (hu : ∀ g : G, u x g = reindex blockEquiv blockEquiv
-      (fromBlocks (ρ g) 0 0 (diagonal fun e : Fin t ↦ ξ e g)))
-    (ω : G →₀ O) : (linearCombination O (fun g : G ↦ u x g - 1) ω).det = 0 := by
-  have h_column (g : G) (i : σ) :
-      u x g i (blockEquiv (inr 0)) = (1 : Matrix σ σ O) i (blockEquiv (inr 0)) := by
-    obtain ⟨i | i, rfl⟩ := blockEquiv.surjective i
-    · simp [hu]
-    · simp +contextual [hu, hξ₀, Matrix.one_apply, diagonal_apply]
-  refine det_eq_zero_of_column_eq_zero (blockEquiv (inr 0)) fun i ↦ ?_
-  simp [Finsupp.linearCombination_apply, Finsupp.sum, Matrix.sum_apply, h_column]
 
 /-- The gluing. Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). On `𝓧`, `u x` is,
@@ -282,49 +339,6 @@ lemma exists_traceIdeal_multiplier_eq_sum_det {r : Type} [Fintype r] [DecidableE
       ext1
       simp [η, hkξ]
     simp [hf_eq, hκS_apply, h_block, h_chars, map_sum, ψ, η, Λ]
-
-/-- The projector to the characters: if every block `ρ x` has an element `γ x` acting by a scalar
-`y x` with `y x - 1` a unit, on which every character is `1`, then some element of `O[X j][G]` is
-`1` on every character and `0` on every block. -/
-lemma exists_character_projector {r : Type} [Fintype r] [DecidableEq r] {t : ℕ}
-    {𝓧 : Type} [Fintype 𝓧] (ρ : 𝓧 → G →* Matrix r r O) {ξ : Fin t → G →* O} {γ : 𝓧 → G} {y : 𝓧 → O}
-    (hργ : ∀ x : 𝓧, ρ x (γ x) = y x • 1) (hy_unit : ∀ x : 𝓧, IsUnit (y x - 1))
-    (hξγ : ∀ (x : 𝓧) (e : Fin t), ξ e (γ x) = 1) :
-    ∃ k : (MvPolynomial J O)[G],
-      (∀ e : Fin t, polyChar J (ξ e) k = 1) ∧
-      ∀ x : 𝓧, polyAction J (ρ x) k = 0 := by
-  refine exists_forall_eq_one_and_forall_eq_zero (fun e ↦ polyChar J (ξ e))
-    (fun x ↦ polyAction J (ρ x))
-    fun x ↦ ?_
-  obtain ⟨c, hc⟩ : ∃ c : O, c * (y x - 1) = 1 := (hy_unit x).exists_left_inv
-  let w : (MvPolynomial J O)[G] :=
-    (MvPolynomial.C (y x) : MvPolynomial J O) • 1 - MonoidAlgebra.single (γ x) 1
-  have h_char (e : Fin t) : polyChar J (ξ e) w = MvPolynomial.C (y x - 1) := by
-    simp [w, polyChar_single, hξγ]
-  have h_block : polyAction J (ρ x) w = 0 := by
-    simp [w, polyAction_single, hργ, smul_one_eq_diagonal]
-  refine ⟨(MvPolynomial.C c : MvPolynomial J O) • w, fun e ↦ ?_, ?_⟩
-  · rw [map_smul, h_char, smul_eq_mul, ← map_mul, hc, map_one]
-  · rw [map_smul, h_block, smul_zero]
-
-/-- Finitely many generators. Let `u x` (`x : Y`) be finitely many matrix representations of `G`
-over the discrete valuation ring `O`. There are a finite `s₀ ⊆ G` and vectors `z g` over `O` with
-`u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`), where `gen` lists
-the `δ w`, the members of `s₀` and those of `s` (`ribetGenerators`). -/
-lemma exists_areCoordinates_ribetGenerators (u : Y → G →* Matrix σ σ O) [DVR O] [Fintype Y]
-    [Fintype W] (δ : W → G) (s : Finset G) :
-    ∃ (s₀ : Finset G) (z : G → W ⊕ s₀ ⊕ s → O),
-      AreCoordinates u (ribetGenerators δ s₀ s) z := by
-  classical
-  let v (g : G) : Y → Matrix σ σ O := fun x ↦ u x g - 1
-  obtain ⟨s₀, hs₀⟩ :=
-    ((fg_iff_compact (⨆ g : G, O ∙ v g)).1 .of_finite).exists_finset_of_le_iSup _ le_rfl
-  let T := Fintype.linearCombination O fun i ↦ v (ribetGenerators δ s₀ s i)
-  have h_range : ⨆ g ∈ s₀, (O ∙ v g) ≤ T.range := iSup₂_le fun g hg ↦
-    (span_singleton_le_iff_mem _ _).2 ⟨Pi.single (inr (inl ⟨g, hg⟩)) 1, by simp [T]⟩
-  choose z hz using fun g ↦
-    LinearMap.mem_range.1 (hs₀.trans h_range (mem_iSup_of_mem g (mem_span_singleton_self _)))
-  exact ⟨s₀, z, hz⟩
 
 section CharacterRows
 

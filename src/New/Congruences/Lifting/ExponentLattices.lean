@@ -88,11 +88,12 @@ def cost (a : ℕ) (n : ℤ) : ℕ := padicValInt p n + (k.differentBound + 3 * 
 
 /-- For a unit `ω` and an integer `n`, the elements `ω ^ |n| - 1` and `ω ^ n - 1` are associated:
 for negative `n` they differ by the unit `-ω ^ n`. -/
-lemma associated_pow_natAbs_sub_one {R : Type*} [CommRing R] (ω : Rˣ) (n : ℤ) :
+lemma associated_pow_natAbs_sub_one {R : Type*} [Ring R] (ω : Rˣ) (n : ℤ) :
     Associated (ω.val ^ n.natAbs - 1) ((ω ^ n).val - 1) := by
   cases n with
   | ofNat m => simp
-  | negSucc m => exact ⟨-ω⁻¹ ^ (m + 1), by simp [sub_mul, ← mul_pow]⟩
+  | negSucc m =>
+    exact ⟨-ω⁻¹ ^ (m + 1), by simp [sub_mul, ← (Commute.refl (ω : R)).units_inv_right.mul_pow]⟩
 
 /-- If `g` in the Galois group `Γ'` of the chart multiplies `E` by `ω`, then `ω - 1` is divisible
 by the product `k.zTau` of the coordinate `z` with the element `τ = [ε^{1/p}] - 1` of `A_inf`. -/

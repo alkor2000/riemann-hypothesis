@@ -545,6 +545,16 @@ variable {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)} {R : CommR
   {g : κ → GL D.Index (𝔸f E)} {ℓ : κ → Matrix D.Index D.Index ℂ}
   {x : ∀ k : κ, ThetaTorus D (g k) (ℓ k) V} {c : D.levelTorsion → LineBundle S D.dualTorsion}
 
+section ThetaCoords
+
+variable (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
+  (hx : ∀ (i : κ) (ω : D.levelTorsion),
+    (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
+      (x i).thetaCoord k ((x i).torsionLift ω))
+  (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
+    IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
+include hc hx h_index
+
 /-- Suppose `c` attaches to each class `ω` in `D.levelTorsion` a linear system on `S` with charts
 indexed by `D.dualTorsion`, whose homogeneous coordinates at each `η i` are the theta coordinates of
 `x i` at the torsion lift of `ω`, and that for each point `t` and each `s : D.dualTorsion` some `a`
@@ -553,14 +563,8 @@ the chart `k` of `c l` whenever `l + k = a`). Then the bicharacters of the theta
 functions near each point. A point `t` of `S` with values in a local ring lands in an open `W` with
 regular functions `r l m`, whose value at each `η i` in `W` is the bicharacter of `x i` at the
 torsion lift of `l`, evaluated at `m`. -/
-lemma Variety.exists_isRegularOn_bicharacter
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
-    {B : Type} [CommRing B] [IsLocalRing B] (t : Spec (CommRingCat.of B) ⟶ S) :
+lemma Variety.exists_isRegularOn_bicharacter {B : Type} [CommRing B] [IsLocalRing B]
+    (t : Spec (CommRingCat.of B) ⟶ S) :
     ∃ (W : S.Opens) (r : D.dualTorsion → D.dualTorsion → PointFn S), LandsIn t W ∧
       (∀ l m : D.dualTorsion, IsRegularOn (r l m) W) ∧
       ∀ (l m : D.dualTorsion) (i : κ), LandsIn (η i) W →
@@ -602,28 +606,17 @@ lemma Variety.exists_isRegularOn_bicharacter
   choose r hr hr_val using h_cocycle
   exact ⟨W, r, hW, hr, hr_val⟩
 
-variable {V κ : Type} [FinComplexSpace V] {E : Type} [Field E] [CMBase E] {D : PEL E} {S : Scheme}
-  {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)} {R : CommRingCat} {g : κ → GL D.Index (𝔸f E)}
-  {ℓ : κ → Matrix D.Index D.Index ℂ} {x : ∀ k : κ, ThetaTorus D (g k) (ℓ k) V}
-  {c : D.levelTorsion → LineBundle S D.dualTorsion}
-
 /-- Riemann's relation has regular coefficients near every point `t` of `S`. Let `c` have
 nonvanishing indices, let `#D.dualTorsion` be a unit in `R`, and let `p`, `q` be Riemann tuples (`q`
 starting with `(1, 0), (1, 0)`). Then there are indices `μ' s` and a function `r` regular near `t`
 with the following property at each `η i` near `t`. The theta product of `x i` (the product of theta
 coordinates `θ_{μ l}(a_l z + b_l y)`) for the pairs `doubledCoeffs p q` (the `(0, b)` of `q`, then
 `p`) is `r` times the sum over `s` of those for `doubledCoeffs q p` at `μ' s`. -/
-lemma Variety.exists_isRegularOn_riemann_coefficient
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
-    {K : Type} [Fintype K] {p q : Bool ⊕ K → 𝓞 E × 𝓞 E} (π : S ⟶ Spec R)
-    (hT : IsUnit (Nat.card D.dualTorsion : R)) (hp : IsRiemannTuple p D) (hq : IsRiemannTuple q D)
+lemma Variety.exists_isRegularOn_riemann_coefficient {K : Type} [Fintype K]
+    {p q : Bool ⊕ K → 𝓞 E × 𝓞 E} (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R))
+    (hp : IsRiemannTuple p D) (hq : IsRiemannTuple q D)
     (hq_inl : ∀ l : Bool, q (Sum.inl l) = (1, 0)) (μ : (Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion)
-      (t : S) :
+    (t : S) :
     ∃ U : S.Opens, t ∈ U ∧ ∃ (μ' : D.dualTorsion → (Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion)
       (r : PointFn S),
       IsRegularOn r U ∧ ∀ (i : κ) (y z : V), LandsIn (η i) U →
@@ -661,17 +654,11 @@ lemma Variety.exists_isRegularOn_riemann_coefficient
 `doubledCoeffs q p` the map `(z, y) ↦ a z + b y` of the tori extends to `ψ l : A ⊗ A ⟶ A`, then the
 maps for `doubledCoeffs p q` extend to morphisms `G l`, and the pull-backs of `N` along the `G l`
 and along the `ψ l` have products of the same class. -/
-lemma Variety.exists_maps_of_riemann_relation
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
-    {K : Type} [Fintype K] {p q : Bool ⊕ K → 𝓞 E × 𝓞 E} (π : S ⟶ Spec R)
-    (hT : IsUnit (Nat.card D.dualTorsion : R)) (hp : IsRiemannTuple p D) (hq : IsRiemannTuple q D)
-    (hp_inl : ∀ l : Bool, p (Sum.inl l) = (1, 0)) (hq_inl : ∀ l : Bool, q (Sum.inl l) = (1, 0))
-    {A : Over S} {N : LineBundle A.left D.dualTorsion} (hN : N.IsProjEmbedding A.hom)
+lemma Variety.exists_maps_of_riemann_relation {K : Type} [Fintype K] {p q : Bool ⊕ K → 𝓞 E × 𝓞 E}
+    (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R)) (hp : IsRiemannTuple p D)
+    (hq : IsRiemannTuple q D) (hp_inl : ∀ l : Bool, p (Sum.inl l) = (1, 0))
+    (hq_inl : ∀ l : Bool, q (Sum.inl l) = (1, 0)) {A : Over S}
+    {N : LineBundle A.left D.dualTorsion} (hN : N.IsProjEmbedding A.hom)
     {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
@@ -731,10 +718,15 @@ lemma Variety.exists_maps_of_riemann_relation
   · rw [← hM_class, ← hG_pull]
     simp [← pull_comp, pull_pi]
 
+omit hc hx h_index in
 /-- The first two pairs of a padding tuple are `(1, 0)`. -/
 lemma paddingTuple_inl (a : Fin (D.paddedNorm - 3) → 𝓞 E) (d : 𝓞 E) (l : Bool) :
     paddingTuple a d (Sum.inl l) = (1, 0) := by
   simp [paddingTuple]
+
+variable (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R))
+include π hT
+
 /-- The addition of `V` and the action of `𝓞 E` on the tori `x i` extend to `A`. Assume the linear
 systems `c ω` have the theta values of `x i` at the torsion lifts as coordinates at `η i`, that
 nonvanishing indices exist at every point of `S`, and that `#D.dualTorsion` is a unit in `R`. Let
@@ -743,15 +735,7 @@ coordinates are the theta functions of `x i` at `z` and whose pairs separate `A 
 extend to a section `o` of `A`. Then there are a morphism `add : A ⊗ A ⟶ A` with `e i (y + z)` equal
 to `add` applied to `(e i y, e i z)`, and for each `d : 𝓞 E` an endomorphism `f` of `A` with
 `e i z ≫ f = e i ((x i).intAction d z)`, where `intAction d` is the action of `d` on the torus. -/
-lemma Variety.exists_add_and_intAction
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
-    (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R)) {A : Over S}
-      {N : LineBundle A.left D.dualTorsion}
+lemma Variety.exists_add_and_intAction {A : Over S} {N : LineBundle A.left D.dualTorsion}
     (hN : N.IsProjEmbedding A.hom) {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
@@ -801,15 +785,8 @@ of `η i` and the index condition `h_index`, and let #`D.dualTorsion` be a unit 
 maps from `V` to the points of `A` over `η i` that respect the action (`he_smul`), whose homogeneous
 coordinates are the theta functions of `x i` and whose pairs separate `A ⊗ A`. Then the class of `N`
 satisfies `D.HasClassLaws`: the parallelogram law and the two pairing laws for `β`. -/
-lemma Variety.hasClassLaws_picClass
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
-    (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R)) {A : Over S} [AddObj A]
-    [ModuleObj (𝓞 E) A] {N : LineBundle A.left D.dualTorsion} (hN : N.IsProjEmbedding A.hom)
+lemma Variety.hasClassLaws_picClass {A : Over S} [AddObj A] [ModuleObj (𝓞 E) A]
+    {N : LineBundle A.left D.dualTorsion} (hN : N.IsProjEmbedding A.hom)
     {e : ∀ i : κ, V →+ (Over.mk (η i) ⟶ A)}
     (he_coords : ∀ (i : κ) (z : V),
       N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
@@ -862,13 +839,6 @@ torsion. Then for a base change `T` of `A` along `t : Spec B ⟶ S`, `B` local, 
 and `σ` on `D.dualTorsion` form a theta structure (`IsThetaStructure`) for the Lagrangian, with some
 characters `C s`. -/
 lemma Variety.exists_isThetaStructure
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
-    (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R))
     (hη_sep : IsSeparatingFamily fun i : κ ↦ (toUnit (Over.mk (η i))).left)
     {A : Over S} [AddObj A] [ModuleObj (𝓞 E) A] {N : LineBundle A.left D.dualTorsion}
     (hN : N.IsProjEmbedding A.hom) {e : ∀ i : κ, V →+ (Over.mk (η i) ⟶ A)}
@@ -943,6 +913,8 @@ lemma Variety.exists_isThetaStructure
     simpa using! h_ext (r₁ := ∑ l : D.lagrangian.addSubgroupOf D.dualTorsion, r s l ^ 2) (r₂ := 0)
       (by simp +contextual [IsRegularOn, hr _ _ _]) (by simp [IsRegularOn])
       fun i hi ↦ by simpa [hr_val _ _ _ hi] using! (x i).sum_bicharacter_sq_eq_zero hs
+
+end ThetaCoords
 
 /-- Sections of `A` that restrict at each `η i` to `e i` of the lift of the level point are the
 function of an `𝓞 E`-linear map `ς`, when the `e i` respect the action of `𝓞 E` and vanish on the

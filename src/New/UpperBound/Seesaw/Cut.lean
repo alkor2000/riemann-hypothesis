@@ -163,10 +163,14 @@ lemma mk_mem_cutPoints_zero {hj : 0 ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y 0)} :
   exact ⟨fun ⟨x', hx', h_eq⟩ ↦ (mul_mem_cancel_left (inv_mem hx')).1
     (levelY_le_chosenLevel ϑ 0 (QuotientGroup.eq.1 h_eq)), fun hx ↦ ⟨x, hx, rfl⟩⟩
 
+section CutPoints
+
+variable {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y j)} (hx : ↑x ∈ cutPoints ϑ j hj)
+include hx
+
 /-- A point whose class lies in `cutPoints ϑ j` is integral at every place that does not divide
 `ϑ.normQ`. -/
-lemma mem_localLevel_of_mem_cutPoints {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y j)}
-    (hx : ↑x ∈ cutPoints ϑ j hj) :
+lemma mem_localLevel_of_mem_cutPoints :
     x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} := by
   cases j with
   | zero => exact stdLevel_le_localLevel (levelOf_le_stdLevel ((mk_mem_cutPoints_zero ϑ).1 hx))
@@ -174,11 +178,12 @@ lemma mem_localLevel_of_mem_cutPoints {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {x : G
 
 /-- If the class of a point `x` lies in `cutPoints ϑ j`, then its multiplicity
 `cutMultiplicity ϑ j hj x` divides some power `ϑ.normQ ^ n` of `ϑ.normQ`. -/
-lemma exists_cutMultiplicity_dvd {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} {x : Gf D.E (D.Y j)}
-    (hx : ↑x ∈ cutPoints ϑ j hj) : ∃ n : ℕ, cutMultiplicity ϑ j hj x ∣ ϑ.normQ ^ n := by
+lemma exists_cutMultiplicity_dvd : ∃ n : ℕ, cutMultiplicity ϑ j hj x ∣ ϑ.normQ ^ n := by
   cases j with
   | zero => exact ⟨0, one_dvd _⟩
   | succ k => exact (isStageCut_cutPoints ϑ k hj).multiplicity_dvd_pow x hx
+
+end CutPoints
 
 /-- The image in `U(Y_j)` of a finite point of `U(X_j)` lies in the finite Bessel subgroup. -/
 lemma inclXFin_gradingY_mem_besselFin {j : ℕ} (hj : j ≤ 2 * D.ϱ + 1) (b : Gf D.E (D.X j)) :

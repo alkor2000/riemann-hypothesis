@@ -370,11 +370,14 @@ lemma coeff_zero_mul_coeff_star {P : Parameters} {D : Data P} {n M : Type} [Fint
   rw [h_zero, h_first, h_star, ← h_one]
   ring
 
+section Attached
+
+variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters} {D : Data P}
+
 /-- If `r` is attached to the system `Q` of Hecke polynomials, then `r`, read in the Galois group
 through `conjGal`, is attached to the system `w ↦ Q (star w)`. -/
-private lemma attached_comp_conjGal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters}
-    {D : Data P} {n : Type} [Fintype n] [DecidableEq n] {Q : FinPlace D.E → ℂ[X]}
-    {r : GalRep ℓ D.E n} (hr : Attached Q r) :
+private lemma attached_comp_conjGal {n : Type} [Fintype n] [DecidableEq n]
+    {Q : FinPlace D.E → ℂ[X]} {r : GalRep ℓ D.E n} (hr : Attached Q r) :
     Attached (fun w : FinPlace D.E ↦ Q (star w)) r conjGal := by
   -- `conjGal` is a homeomorphism that carries Frobenius elements at `w` to Frobenius elements at
   -- `star w`.
@@ -394,8 +397,7 @@ let r be an ℓ-adic Galois representation attached to Q. Then r satisfies
 `New.Selmer.IsConjSelfDual`: it is continuous, has non-degenerate trace form, and is conjugate
 self-dual on traces, tr r(cgc) = cyc(g)^{1−n} tr r(g⁻¹) for all g, with c complex conjugation and
 cyc the cyclotomic character. -/
-lemma isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters}
-    {D : Data P} {n M : Type} [Fintype n] [DecidableEq n] {f : Gf D.E n → M → ℂ}
+lemma isConjSelfDual_of_attached {n M : Type} [Fintype n] [DecidableEq n] {f : Gf D.E n → M → ℂ}
     {Q : FinPlace D.E → ℂ[X]} {r : GalRep ℓ D.E n} (h_eigen : IsEigenform f Q)
     (hr : Attached Q r) : IsConjSelfDual (card n) r := by
   -- With `card n = k + 1`, compare the coefficients of degree `0`, `1` and `k`, first for the
@@ -443,6 +445,8 @@ lemma isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : 
     (by simp [GeneralLinearGroup.det_ne_zero]) ?_
   rw [add_tsub_cancel_right]
   linear_combination -h_lim
+
+end Attached
 
 end New.Selmer
 

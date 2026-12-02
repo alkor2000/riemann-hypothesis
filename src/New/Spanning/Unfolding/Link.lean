@@ -785,14 +785,19 @@ lemma _root_.New.mem_link_iff_orthogonal {γ : S.G E} {p : 𝔰.MiddleIndex ⊕ 
 
 /-! ### The link on the second frame, and the vanishing of `termDisc` -/
 
+section FrameImage
+
+variable {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E} {c' : E}
+  (h_products : S.frameProducts γ *ᵥ c = Pi.single 𝔰.top c')
+include h_products
+
 /-- Let `S` be a filling over the CM field `E`, with the prime `N = S.N`, and let `γ` lie in
 `S.G E`. The columns of `frameImage γ` are the images under `γ` of the frame
 `f = (e_1, …, e_ϱ, z_N)`. Let their combination `y = γ f · c` have the products `(0, …, 0, c')` with
 `f`. Let `y₀` be the `X₀`-part of `y` and `c_z = c 𝔰.top` the last coefficient. Then
 `linkIsometry γ`, the isometry of `X₀ ⊥ E z⁺` read off from the link of `γ`, where `z⁺` has the norm
 `N`, sends `y₀ + c_z z⁺` to `-(c' / N) z⁺`. -/
-theorem linkIsometry_frameImage_mulVec {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E} {c' : E}
-    (h_products : S.frameProducts γ *ᵥ c = Pi.single 𝔰.top c') :
+theorem linkIsometry_frameImage_mulVec :
     linkIsometry γ (((frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) ⊕ᵥ fun _ : Unit ↦ c 𝔰.top) =
       (0 : 𝔰.κ → E) ⊕ᵥ fun _ : Unit ↦ -(c' / S.N) := by
   -- The classes of `y` and `γ⁻¹ y = f · c` are `y₀ - (c' / N) z_N` and `c_z z_N`.
@@ -809,8 +814,7 @@ theorem linkIsometry_frameImage_mulVec {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E
 /-- Let `f = (e_1, …, e_ϱ, z)` be the frame and let `y = γ f · c` have the products
 `S.frameProducts γ *ᵥ c = (0, …, 0, c')` with `f`. Then `y` is a combination of `f` if and only if
 its `X₀`-part vanishes. -/
-lemma exists_frameImage_eq_iff {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E} {c' : E}
-    (h_products : S.frameProducts γ *ᵥ c = Pi.single 𝔰.top c') :
+lemma exists_frameImage_eq_iff :
     (∃ x : Fin (𝔰.ϱ + 1) → E, frameImage 1 *ᵥ x = frameImage γ *ᵥ c) ↔
       (frameImage γ *ᵥ c) ∘ 𝔰.indexX₀ = 0 := by
   constructor
@@ -821,6 +825,8 @@ lemma exists_frameImage_eq_iff {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E} {c' : 
     have h_middle (i : 𝔰.κ) : (frameImage γ *ᵥ c) (𝔰.indexX₀ i) = 0 := congrFun h_zero i
     simp [↓frameImage_one_mulVec, init, frameImage_mulVec_eStar_eq_zero h_products, h_middle,
       funext_iff]
+
+end FrameImage
 
 /-- Let `f = (e_1, …, e_ϱ, z)` be the frame. If `y = frameImage γ *ᵥ c` is orthogonal to the whole
 frame `f`, that is `S.frameProducts γ *ᵥ c = 0`, then `y` equals `frameImage 1 *ᵥ x` for some `x`,

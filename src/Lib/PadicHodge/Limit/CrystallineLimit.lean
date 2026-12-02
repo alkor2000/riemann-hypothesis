@@ -515,18 +515,23 @@ lemma separated_and_complete_of_free (M : Type) [AddCommGroup M] [Module Amax M]
   simpa only [isAdicComplete_iff, isHausdorff_iff, isPrecomplete_iff, SModEq.sub_mem, sub_zero,
     mem_span_pow_smul_top_iff] using IsAdicComplete.of_finite_projective (R := Amax) (.span {↑p}) M
 
+section AdicComplete
+
+variable {M : Type} [AddCommGroup M] [Module Amax M] [Free Amax M] [Module.Finite Amax M]
+
 /-- In a finite free `Amax`-module, an element that lies in `p ^ k M` for every `k` is zero. -/
-lemma eq_zero_of_forall_mem_nsmulRange {M : Type} [AddCommGroup M] [Module Amax M] [Free Amax M]
-    [Module.Finite Amax M] {x : M} (hx : ∀ k : ℕ, x ∈ nsmulRange (p ^ k) M) : x = 0 :=
+lemma eq_zero_of_forall_mem_nsmulRange {x : M} (hx : ∀ k : ℕ, x ∈ nsmulRange (p ^ k) M) :
+    x = 0 :=
   (separated_and_complete_of_free M).left x hx
 
 /-- In a finite free `Amax`-module, a sequence `s` with `s k - s m ∈ p ^ k M` for `k ≤ m` has a
 limit `x`: `s k - x ∈ p ^ k M` for every `k`. -/
-lemma exists_forall_sub_mem_nsmulRange_of_sub_mem {M : Type} [AddCommGroup M] [Module Amax M]
-    [Free Amax M] [Module.Finite Amax M] {s : ℕ → M}
+lemma exists_forall_sub_mem_nsmulRange_of_sub_mem {s : ℕ → M}
     (hs : ∀ {k m : ℕ}, k ≤ m → s k - s m ∈ nsmulRange (p ^ k) M) :
     ∃ x : M, ∀ k : ℕ, s k - x ∈ nsmulRange (p ^ k) M :=
   (separated_and_complete_of_free M).right s hs
+
+end AdicComplete
 
 /-- For finite families `b k` in a module with topological basis `c` there are increasing finite
 sets `S k` of indices that give every `b k i` modulo `I ^ k`; the other coordinates of `b k i` lie

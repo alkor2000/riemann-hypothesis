@@ -381,11 +381,14 @@ structure IsNewAuxiliaryPrime (i : ι) (P : FinPlace E) (l : AuxPrimeData E (ℓ
 
 variable [CommRing O]
 
-open scoped Classical in
+namespace IsTiedPrimes
+
+open scoped Classical
+
 /-- Let `J` be a set of tied primes (`IsTiedPrimes`): primes of `E` outside `S₀`, no one of them
 conjugate to another or to itself. Then for `v, w ∈ J` the character of `w` takes the value
 `1 ∈ ℤ / ℓ ^ N` at the tame generator of `v` if `w = v`, and the value `0` otherwise. -/
-lemma IsTiedPrimes.character_tameGenerator_eq_ite (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J x)
+lemma character_tameGenerator_eq_ite (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     {v : FinPlace E} (hv : v ∈ J) (w : FinPlace E) (hw : w ∈ J) :
     (x w).1.character (x v).1.tameGenerator = if w = v then Multiplicative.ofAdd 1 else 1 := by
   obtain ⟨h_inertia, h_char, -⟩ := (hJ.isAuxPrimeDataAt v hv).tame_gen
@@ -397,11 +400,10 @@ lemma IsTiedPrimes.character_tameGenerator_eq_ite (hJ : IsTiedPrimes ℓ S₀ V 
     exact (hJ.isAuxPrimeDataAt w hw).eq_one_of_mem_inertiaAbove _
       ⟨v, h_notMem, (x v).1.place, (hJ.isAuxPrimeDataAt v hv).isPlaceOver, h_inertia⟩
 
-open scoped Classical in
 /-- A new auxiliary prime `P` with data `l` may be added to a set `J` of tied primes, with slope `t`
 for datum `i` and slope `0` for the other data: the result is again a set of tied primes with first
 prime `P₀`. -/
-lemma IsTiedPrimes.insert_of_isNewAuxiliaryPrime [DecidableEq ι]
+lemma insert_of_isNewAuxiliaryPrime [DecidableEq ι]
     (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) {i : ι} {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
     (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (t : O) :
     IsTiedPrimes ℓ S₀ V W N P₀ (insert P J) (Function.update x P (l, Pi.single i t)) := by
@@ -438,6 +440,8 @@ lemma IsTiedPrimes.insert_of_isNewAuxiliaryPrime [DecidableEq ι]
       simpa [idOrConjInv] using And.intro (hl.apply_idOrConjInv_frob true)
         (hl.apply_idOrConjInv_frob false)
     · simpa [h_old v hv] using hp.frob_of_slope_ne_zero v hv j (by simpa [h_old v hv] using hj)
+
+end IsTiedPrimes
 
 end Eligible
 

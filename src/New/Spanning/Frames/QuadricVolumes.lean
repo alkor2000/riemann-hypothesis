@@ -468,6 +468,14 @@ lemma Gauge.sectionPoint_mem_vecsOfSize_of_isNear {y n ν : T.G} (hp : Γ.IsHead
   rw [orbitPoint_weylElem_mul, mulVec_single_one]
   exact mem_ofSize_mono (Γ.mul_mem_ofSize h_unit (h_col k))
 
+namespace Gauge
+
+section SectionMeasure
+
+variable {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
+  (hB : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (j + 5), φ w ≤ B)
+include hB
+
 /-- If φ is measurable and has integral at most B over the vectors of size j + 5 of X', then for a
 unit c the integral of φ(y_X) for `heisenbergMeasure a` over the n for which
 y = `sectionPoint a c n` has size j is at most |c⁻¹|^(r + 1/2) Λ^(j+3) Λ^(99 𝔰.n (j+7)) B. Here
@@ -475,9 +483,7 @@ y_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y` is the vector of the produc
 of X' with y; |c⁻¹|^(r + 1/2) is `F.floorModulus a c⁻¹`, with |c| = `modulus c` and r the rank of
 the vector part of the Heisenberg group of floor a; Λ = `Γ.loss`; and `𝔰.n` = ϱ + 1 is the number
 of vectors in the frame (e_1, …, e_ϱ, z). -/
-lemma Gauge.lintegral_indicator_sectionPoint_le {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
-    (hB : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (j + 5), φ w ≤ B)
-    (hφ : Measurable φ := by fun_prop) :
+lemma lintegral_indicator_sectionPoint_le (hφ : Measurable φ := by fun_prop) :
     ∫⁻ n : T.G, (Γ.vecsOfSize j).indicator
       (fun y ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y)) (sectionPoint a c.val n)
         ∂heisenbergMeasure a ≤
@@ -507,9 +513,7 @@ points y of size j of the section ⟨e_a, y⟩ = c, for a unit c. Here
 y_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y` is the vector of the products of the basis vectors
 of X', which are indexed by `F.FreeIndex`, with y; the section carries `sectionMeasure T a c`;
 |c| = `modulus c`, Λ = `Γ.loss` and n = `𝔰.n`. -/
-lemma Gauge.setLIntegral_sectionMeasure_le {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
-    (hB : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (j + 5), φ w ≤ B)
-    (hφ : Measurable φ := by fun_prop) :
+lemma setLIntegral_sectionMeasure_le (hφ : Measurable φ := by fun_prop) :
     ∫⁻ y : 𝔰.BesselIndex → A in Γ.vecsOfSize j,
         φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y) ∂sectionMeasure T a c ≤
       modulus c⁻¹.val ^ (2⁻¹ : ℝ) * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B)) := by
@@ -524,5 +528,9 @@ lemma Gauge.setLIntegral_sectionMeasure_le {φ : (F.FreeIndex → A) → ℝ≥0
   -- The power of `|c|` in `sectionMeasure` cancels against that in `F.floorModulus a c⁻¹`,
   -- leaving `|c|^(-1/2)`.
   simp [floorModulus, ← mul_assoc, ← mul_pow, ENNReal.mul_inv_cancel]
+
+end SectionMeasure
+
+end Gauge
 
 end New.Floors

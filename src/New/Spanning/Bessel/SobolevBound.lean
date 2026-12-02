@@ -677,6 +677,14 @@ lemma New.RealPlace.norm_convolutionWeight_le {R : ℝ} (hR : 0 < R) {φ : 𝔰.
     grw [norm_div, norm_mul, entry_le, inv_entry_le]
     simp [abs_of_pos hR, hR.ne', ← sq]
 
+namespace New.RealPlace
+
+section IntegralDeriv
+
+variable {I : Type} [Fintype I] {R : ℝ} (hR : 0 < R)
+  {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
+include hR
+
 /-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `0 < R`. Let
 `V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)`,
 `ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ`, `i : List 𝔰.ConvolutionDerivIndex`,
@@ -691,10 +699,7 @@ Suppose further that for all `a`, `b`, `c`, `d : 𝔰.BesselIndex`,
 Then `s ↦ ψ i y • V (i.map Prod.fst) (γ s * y)` (for `s : ℝ`) has derivative
 `∑ l : 𝔰.ConvolutionDerivIndex, (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y •
 V ((l :: i).map Prod.fst) (γ t * y)` at `t`. -/
-private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I]
-    {R : ℝ} (hR : 0 < R)
-    {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
-    {ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ}
+private lemma hasDerivAt_smul_comp_mul_right {ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ}
     {i : List 𝔰.ConvolutionDerivIndex} {γ : ℝ → 𝔰.G₁}
     {X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ} {t : ℝ} {y : 𝔰.G₁}
     (V_deriv : ∀ (γ' : ℝ → 𝔰.G₁) (Y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ),
@@ -734,9 +739,7 @@ which the weight gains an entry of `y⁻¹` and an entry of `y`. If the integrab
 these factors divided by `R ^ 2`, the integrals `W i g = ∫ ψ i y • V (i.map Prod.fst) (g y)` satisfy
 `HasDerivWords W (R ^ 2)`: along a curve with `γ' = γ X` and `‖X‖ ≤ C` the derivative of `W i ∘ γ`
 exists and has norm at most `R ^ 2 C ∑ l, ‖W (l :: i) γ‖`, over the letters `l = ((a, b), c, d)`. -/
-lemma New.RealPlace.hasDerivWords_integral {I : Type} [Fintype I] {R : ℝ} (hR : 0 < R)
-    {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
-    (V_bounded : ∀ w : List 𝔰.EntryIndex, IsBoundedMeasurable (V w))
+lemma hasDerivWords_integral (V_bounded : ∀ w : List 𝔰.EntryIndex, IsBoundedMeasurable (V w))
     (V_deriv : ∀ (w : List 𝔰.EntryIndex) (γ : ℝ → 𝔰.G₁)
       (X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) (t : ℝ),
       HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * X) t →
@@ -788,6 +791,10 @@ lemma New.RealPlace.hasDerivWords_integral {I : Type} [Fintype I] {R : ℝ} (hR 
           fun l _ ↦ (T_int (l :: i) (γ t₀)).smul (coeff t₀ l)).trans
           (Finset.sum_congr rfl fun l _ ↦ integral_smul _ _)]
     _ ≤ _ := by grw [norm_sum_le, norm_smul_le, coeff_le t₀ t₀_mem]
+
+end IntegralDeriv
+
+end New.RealPlace
 
 /-- Let `P ≥ 8 r`, where `r = 𝔰.r` is the size of the matrices in `G₁`, and let `n = ϱ + 1`. Let `F`
 and its iterated right derivatives `V w` be Bessel functions of type `rep`, that is, bounded

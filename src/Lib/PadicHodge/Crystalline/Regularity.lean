@@ -215,6 +215,8 @@ lemma le_of_fixed_mem_of_saturated {W W' : Submodule Bmax (ι →₀ Bmax)}
     (mul_eq_zero_iff_left hk).mp ((hv_coord i).symm.trans hi)
   exact ⟨u, ⟨u_mem, h_fixed u u_mem h_fix⟩, ⟨k, hu_k⟩, hu_supp⟩
 
+namespace IsAdmissible
+
 /-- Let `nearOne Γ ≤ F` (`nearOne Γ`: the filter of `g` with `toGp g` near `1`). If `ρ` is
 admissible along `F`, that is, the elements of `Bmax ⊗ T` fixed by `F`-almost all `g` span it over
 `Bmax`, then `Bmax ⊗ T` has a `Bmax`-basis of such fixed elements.
@@ -222,7 +224,7 @@ admissible along `F`, that is, the elements of `Bmax ⊗ T` fixed by `F`-almost 
 A form, over `Bmax` and for invariants along `F`, of the statement in Fontaine's admissibility
 formalism that the period module of an admissible representation has a basis of invariant
 elements. -/
-lemma IsAdmissible.exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) :
+lemma exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) :
     ∃ s : Set (fixedPeriods ρ Bmax F), ∃ v : Basis s Bmax (Bmax ⊗[ℤ_[p]] T), ∀ i : s,
       v i ∈ fixedPeriods ρ Bmax F := by
   -- Take a maximal linearly independent family `s` of fixed elements. A fixed `y` outside `s` has
@@ -260,7 +262,7 @@ all `g` span `Bmax ⊗ S i` over `Bmax`. Let `Bmax`-linear maps `Φ i : Bmax ⊗
 commute, for `F`-almost all `g`, with the diagonal actions `b ⊗ x ↦ (toGp g • b) ⊗ ρ' g x` and
 `b ⊗ y ↦ (toGp g • b) ⊗ τ i g y`; if `LinearMap.pi Φ` also has a `Bmax`-linear left inverse `Ψ`,
 then `ρ'` is admissible along `F` in the same sense. -/
-lemma IsAdmissible.of_retraction (hF : nearOne Γ ≤ F) (hA : ∀ i : κ, IsAdmissible (τ i) F)
+lemma of_retraction (hF : nearOne Γ ≤ F) (hA : ∀ i : κ, IsAdmissible (τ i) F)
     (Φ : ∀ i : κ, Bmax ⊗[ℤ_[p]] T' →ₗ[Bmax] Bmax ⊗ S i)
     (hΦ : ∀ i : κ, ∀ᶠ g : Γ in F, ∀ x : Bmax ⊗[ℤ_[p]] T',
       Φ i (tensorAction Bmax (toGp g) (ρ' g) x) = tensorAction Bmax (toGp g) (τ i g) (Φ i x))
@@ -302,10 +304,12 @@ equivariant for `F`-almost all `g` (`hf`), then `ρ'` is admissible along `F`.
 
 A form of Fontaine's stability of admissible representations under finite direct sums and
 subrepresentations. -/
-lemma IsAdmissible.of_jointly_injective : IsAdmissible ρ' F := by
+lemma of_jointly_injective : IsAdmissible ρ' F := by
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine .of_retraction hF hA (fun i ↦ (f i).baseChange Bmax) (fun i ↦ ?_) Ψ hΨ
   filter_upwards [hf i] with g hg x using (tensorAction_periodTensorMap hg _ x).symm
+
+end IsAdmissible
 
 end
 

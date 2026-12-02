@@ -399,20 +399,22 @@ lemma Space.entireTheta_vacElem_ne_zero : entireTheta V.vacElem ≠ 0 :=
 
 variable [V.IsStd]
 
+namespace Space
+
 /-- Let `V` be a standard space, meaning that all its signs are `+1` and its point is the identity,
 and let `γ` be a vector of `Eⁿ` with finite image `x = α⁻¹ γ`. For every vector `φ` of `𝒮 V`, the
 theta function of the translate of `φ` by the adelic vector `finVec x`, with finite part `α x = γ`
 and real part zero, is `ratShift (-γ)` of the theta function `entireTheta φ`, that is, its
 translate by minus the real image of `γ`, twisted by the exponential factor of the standard
 Hermitian form. -/
-lemma Space.entireTheta_rho (γ : n → E) (φ : 𝒮 V) :
+lemma entireTheta_rho (γ : n → E) (φ : 𝒮 V) :
     entireTheta (V.ϱ (finVec (finiteImage γ)) φ) = ratShift (-γ) (entireTheta φ) := by
   rw [entireTheta_translate_finiteImage γ V fockForm_apply, ratShift, realImage_neg]
 
 /-- Let `V` be a standard space and let `φ` lie in its finite part, the span of the finite
 translates of the vacuum. The values of `φ` at the finite adelic vectors are the values at `0` of
 the translates `T_γ = ratShift γ` of the theta function of `φ`, for the rational vectors `γ`. -/
-lemma Space.range_apply_finVec_eq_range_ratShift_entireTheta {φ : 𝒮 V} (hφ : φ ∈ V.finitePart) :
+lemma range_apply_finVec_eq_range_ratShift_entireTheta {φ : 𝒮 V} (hφ : φ ∈ V.finitePart) :
     Set.range (fun x : n → 𝔸f E ↦ φ (finVec x)) =
       Set.range (fun γ : n → E ↦ ratShift γ (entireTheta φ) 0) := by
   -- The value of `φ` at `finVec (finiteImage (-γ))` is the value at `0` of the theta function of
@@ -440,7 +442,7 @@ the idele of the Weil data. The operator `V.finHeisenbergOp x` is the Heisenberg
 scaled by the semicharacter `semichar x`. It sends the theta function `entireTheta φ` to
 `signedShift (-γ)` of it, namely its translate by `T_(-γ)` times the semicharacter at the finite
 image of `-γ`. -/
-lemma Space.entireTheta_finHeisenbergOp (γ : n → E) (φ : 𝒮 V) :
+lemma entireTheta_finHeisenbergOp (γ : n → E) (φ : 𝒮 V) :
     entireTheta (V.finHeisenbergOp (finiteImage γ) φ) = signedShift (-γ) (entireTheta φ) := by
   have h_smul : entireTheta (V.finHeisenbergOp (finiteImage γ) φ) =
       semichar (finiteImage γ) • entireTheta (V.ϱ (finVec (finiteImage γ)) φ) := by
@@ -449,11 +451,13 @@ lemma Space.entireTheta_finHeisenbergOp (γ : n → E) (φ : 𝒮 V) :
   rw [h_smul, V.entireTheta_rho, signedShift_apply, map_neg, semichar_neg]
 
 /-- For a standard space `V`, the theta function of the vacuum is a theta function for `𝔞₀ⁿ`. -/
-lemma Space.isThetaFunction_vacElem :
+lemma isThetaFunction_vacElem :
     IsThetaFunction (idealLattice E n) (entireTheta V.vacElem) := by
   refine ⟨differentiable_entireTheta (IsStd.signs_eq_one V) V.projReal_vacElem, fun γ hγ ↦ ?_⟩
   rw [← neg_neg γ, ← V.entireTheta_finHeisenbergOp,
     finHeisenbergOp_vacElem (mem_idealLattice.1 (neg_mem hγ))]
+
+end Space
 
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by
 `conj (Φ w traceOne)`, where `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. A function `G` on

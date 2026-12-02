@@ -911,10 +911,13 @@ lemma Uniformisation.holomorphicAt (z : V) : HolomorphicAt (atGeneric u.expMap) 
 
 namespace HasThetaCoords
 
+variable (h : HasThetaCoords L e N B χ θ)
+include h
+
 /-- Let `N` have theta coordinates `θ` along `e`, let `F` be a complex linear map that sends `L'`
 into `L`, and let `f` send the point `e' z` to `e (F z)`. Then the pull-back of `N` along `f` has
 theta coordinates `θ ∘ F` along `e'`, of the type pulled back along `F`. -/
-lemma pull (h : HasThetaCoords L e N B χ θ) {S' : AlgebraicGeometry.Scheme} {L' : Submodule ℤ V'}
+lemma pull {S' : AlgebraicGeometry.Scheme} {L' : Submodule ℤ V'}
     {e' : V' → (AlgebraicGeometry.Spec (CommRingCat.of ℂ) ⟶ S')} {f : S' ⟶ S} (F : V' →L[ℂ] V)
     (he : ∀ z : V', e (F z) = e' z ≫ f) (hF : ∀ l ∈ L', F l ∈ L) :
     HasThetaCoords L' e' (N.pull f) (B.pullForm F) (χ ∘ F) (θ ∘ F) where
@@ -932,7 +935,7 @@ lemma pull (h : HasThetaCoords L e N B χ θ) {S' : AlgebraicGeometry.Scheme} {L
 
 /-- If θ gives theta coordinates of type (B, χ) for N along e, then the monomials of degree m in
 θ give theta coordinates of type (mB, χ^m) for the m-th power of N. -/
-lemma pow (h : HasThetaCoords L e N B χ θ) (m : ℕ) :
+lemma pow (m : ℕ) :
     HasThetaCoords L e (N.pow m) (m • B) (χ ^ m) fun (z : V) (i : Fin m → ι) ↦
       ∏ a : Fin m, θ z (i a) := by
   have θ_diff (i : ι) : Differentiable ℂ fun z : V ↦ θ z i := (h.mem_thetaSpace i).1
@@ -953,7 +956,7 @@ lemma pow (h : HasThetaCoords L e N B χ θ) (m : ℕ) :
 `thetaShift B a` of the coordinates `θ`, z ↦ exp(−(B(a, z) + B(a, a)/2))·θ(z + a), are theta
 coordinates for the pull-back of `N` along `f`; the form `B` stays, and `χ l` is multiplied by
 `exp (2 π i E(l, a))`, with `E` the Riemann form of `B`. -/
-lemma pull_translate (h : HasThetaCoords L e N B χ θ) {f : S ⟶ S} {a : V}
+lemma pull_translate {f : S ⟶ S} {a : V}
     (he : ∀ z : V, e (z + a) = e z ≫ f) :
     HasThetaCoords L e (N.pull f) B (fun l : V ↦ χ l * B.riemannPhase l a)
       fun (z : V) (i : ι) ↦ B.thetaShift a (fun x : V ↦ θ x i) z where
@@ -966,9 +969,14 @@ lemma pull_translate (h : HasThetaCoords L e N B χ θ) {f : S ⟶ S} {a : V}
     rw [← he z]
     exact (h.hasFieldCoords (z + a)).smul (exp_ne_zero _).isUnit
 
+section Pair
+
+variable (h' : HasThetaCoords L e M B' χ' θ')
+include h'
+
 /-- Let θ and θ' give theta coordinates of types (B, χ) for N and (B', χ') for M along e. Then the
 products θ_i·θ'_a give theta coordinates for the tensor product N ⊗ M, of type (B + B', χχ'). -/
-lemma mul (h : HasThetaCoords L e N B χ θ) (h' : HasThetaCoords L e M B' χ' θ') :
+lemma mul :
     HasThetaCoords L e (N.mul M) (B + B') (χ * χ') fun (z : V) (p : ι × κ) ↦ θ z p.1 * θ' z p.2
     where
   isLinearSystem := h.isLinearSystem.mul h'.isLinearSystem
@@ -981,8 +989,7 @@ holomorphic everywhere, for the lattice `L`, with Appell–Humbert data `(B, χ)
 respectively. Let `w` be a section of `N ⊗ M⁻¹` whose values along `e` are unchanged by translation
 by `L`. Then there is a theta function `G` of type `(B - B', χ * χ'⁻¹)` such that `w (i, a)` at
 `e z` equals `G z * θ' z a / θ z i` whenever `θ z i` and `θ' z a` are both nonzero. -/
-lemma exists_theta_of_isSection (h : HasThetaCoords L e N B χ θ)
-    (h' : HasThetaCoords L e M B' χ' θ') {w : ι × κ → PointFn S}
+lemma exists_theta_of_isSection {w : ι × κ → PointFn S}
     (hw : (N.mul M.inv).IsSection w) (he : ∀ z : V, HolomorphicAt e z)
     (hL : ∀ l ∈ L, ∀ (z : V) (q : ι × κ),
       w q (CommRingCat.of ℂ) (e (z + l)) = w q (CommRingCat.of ℂ) (e z)) :
@@ -1037,8 +1044,7 @@ lemma exists_theta_of_isSection (h : HasThetaCoords L e N B χ θ)
 that is periodic for `L`, and let `w` be a frame of `N ⊗ M⁻¹`. Then the two Riemann forms agree,
 the two multipliers agree on `L`, and along `e` the frame is `c * exp ((B - B') z z / 2) * θ' / θ`
 for a constant `c`. -/
-lemma riemannForm_eq_of_isFrame (h : HasThetaCoords L e N B χ θ)
-    (h' : HasThetaCoords L e M B' χ' θ') [IsFullRankLattice L] {w : ι × κ → PointFn S}
+lemma riemannForm_eq_of_isFrame [IsFullRankLattice L] {w : ι × κ → PointFn S}
     (hw : (N.mul M.inv).IsFrame w) (he : ∀ z : V, HolomorphicAt e z)
     (hL : ∀ l ∈ L, ∀ z : V, e (z + l) = e z) :
     B.riemannForm = B'.riemannForm ∧ (∀ l ∈ L, χ l = χ' l) ∧
@@ -1063,6 +1069,8 @@ lemma riemannForm_eq_of_isFrame (h : HasThetaCoords L e N B χ θ)
   · simpa [add_neg_eq_zero] using h_riem
   · simpa [div_eq_mul_inv] using h_χ l hl
   · simp [hwG i a z hi ha, h_exp z, sub_eq_add_neg, mul_comm (G 0)]
+
+end Pair
 
 end HasThetaCoords
 

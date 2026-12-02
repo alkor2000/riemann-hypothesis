@@ -615,10 +615,14 @@ lemma depthOperator_apply (g : k.galMonoid) (υ : Ainf) (x : S.extensionLattice.
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩) :=
   rfl
 
+section DepthOperator
+
+variable (g : k.galMonoid) (υ : Ainf) {x : S.extensionLattice.kisinLoc}
+
 /-- An operator turns depth into orders: if `g • x - x` has orders `o` at the letter `i`, then so
 does `S.depthOperator g υ x`, the retraction of `υ (g x - x) / (z τ)` to the Kisin module of the
 extension. -/
-lemma depthOperator_mem_withOrders (g : k.galMonoid) (υ : Ainf) {x : S.extensionLattice.kisinLoc}
+lemma depthOperator_mem_withOrders
     (hx_deep : g • x.val - x.val ∈ S.extensionLattice.withOrders i o) :
     (S.depthOperator g υ x).val ∈ S.extensionLattice.withOrders i o := by
   have h_quot : k.zTauUnit⁻¹ • (g • x.val - x.val) ∈ S.extensionLattice.withOrders i o :=
@@ -627,8 +631,8 @@ lemma depthOperator_mem_withOrders (g : k.galMonoid) (υ : Ainf) {x : S.extensio
 
 /-- The operator `S.depthOperator g υ`, the retraction of `x ↦ υ (g x - x) / (z τ)`, sends a point
 over a constant at the letter `i` to a vector over `0`. -/
-lemma projTrivial_depthOperator_eq_zero (g : k.galMonoid) (υ : Ainf)
-    {x : S.extensionLattice.kisinLoc} (hx_over : S.projTrivial.wittMap x.val = S.constantAt i c) :
+lemma projTrivial_depthOperator_eq_zero
+    (hx_over : S.projTrivial.wittMap x.val = S.constantAt i c) :
     S.projTrivial.wittMap (S.depthOperator g υ x).val = 0 := by
   -- `g` fixes the constant below `x`, and the projection commutes with the retraction
   have h_quot : S.projTrivial.wittMap (υ • k.zTauUnit⁻¹ • (g • x.val - x.val)) = 0 := by
@@ -638,12 +642,13 @@ lemma projTrivial_depthOperator_eq_zero (g : k.galMonoid) (υ : Ainf)
 
 /-- The operator `S.depthOperator g υ` sends an element of `S.deepElements i o` into
 `S.kerWithOrders i o`, the vectors over `0` with orders `o` at `i`. -/
-lemma depthOperator_mem_kerWithOrders (g : k.galMonoid) (υ : Ainf) {x : S.extensionLattice.kisinLoc}
-    (hx : x ∈ S.deepElements i o) :
+lemma depthOperator_mem_kerWithOrders (hx : x ∈ S.deepElements i o) :
     S.depthOperator g υ x ∈ locKisinPart (S.kerWithOrders i o) := by
   obtain ⟨⟨c, hx_over⟩, hx_deep⟩ := hx
   exact ⟨depthOperator_mem_withOrders g υ (hx_deep g),
     projTrivial_depthOperator_eq_zero g υ hx_over.symm⟩
+
+end DepthOperator
 
 /-- One step of depth at the level `a` (the place `φ ^ a E`) for a side `S` of the chart `k`. Some
 additive map `B` of cost `cost a n = v_p(n) + k.differentBound + 3 a` has the property below. Cost

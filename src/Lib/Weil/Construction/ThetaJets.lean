@@ -72,12 +72,14 @@ variable {E : Type} [Field E] [CMType E] [WeilData E]
   {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   {s : n → ℤˣ} (V : Space E n s)
 
+namespace Space
+
 /-- The series in which the coefficient of `z ^ α` is `a ^ |α| / α!` times the theta functional of
 `v ⊗ f`, where `v` is the Fock vector of the monomial `z ^ α`. If all signs of `V` are `+1` and `f`
 lies in the finite part, it is the Taylor series at `0` of `z ↦ V.entireTheta f (a • z)`; this is
 proved on each line through `0` in `New.Space.taylor_line_eq_subst_jetSeries`. -/
 @[simps! -isSimp apply]
-def Space.jetSeries (a : ℂ) : 𝒮 V →ₗ[ℂ] MvPowerSeries (InfinitePlace E × n) ℂ :=
+def jetSeries (a : ℂ) : 𝒮 V →ₗ[ℂ] MvPowerSeries (InfinitePlace E × n) ℂ :=
   LinearMap.pi fun α ↦
     (a ^ α.degree / α.prod fun _ k ↦ (k ! : ℂ)) •
       (V.θ ∘L V.integrated (polyVector (realSigns E s) (monomial α 1))).toLinearMap
@@ -87,7 +89,7 @@ def Space.jetSeries (a : ℂ) : 𝒮 V →ₗ[ℂ] MvPowerSeries (InfinitePlace 
 `z ^ α`. Its jet `P(∂) (V.jetSeries a f)` at `0` is `V.θ` of `v ⊗ f` (`V.integrated v f`), where `v`
 is the Fock vector of the polynomial `z ↦ P(a z)`. -/
 @[simp]
-lemma Space.jet_jetSeries_eq_theta (f : 𝒮 V) (P : MvPolynomial (InfinitePlace E × n) ℂ) (a : ℂ) :
+lemma jet_jetSeries_eq_theta (f : 𝒮 V) (P : MvPolynomial (InfinitePlace E × n) ℂ) (a : ℂ) :
     jetPairing P (V.jetSeries a f) =
       V.θ
         (V.integrated (polyVector (realSigns E s) (aeval (fun i : InfinitePlace E × n ↦ a • X i) P))
@@ -102,6 +104,8 @@ lemma Space.jet_jetSeries_eq_theta (f : 𝒮 V) (P : MvPolynomial (InfinitePlace
       smul_pow, field, C_mul', prod_smul, prod_pow_eq_pow_sum, degree_apply,
       MvPowerSeries.coeff_apply]
   | add P Q hP hQ => simp [hP, hQ]
+
+end Space
 
 /-- The number of boxes in the columns of height below `N`, where `κ τ h` is the number of columns
 of height `h` at the place `τ`. -/

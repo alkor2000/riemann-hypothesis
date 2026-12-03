@@ -486,6 +486,41 @@ private lemma finrank_le_of_semilinear_and_dual (h_ker : RingHom.ker x.baseHom �
   have h_const (y : placeTorsion x k) : g y l = 0 := LinearMap.congr_fun (congrArg Prod.fst hl) y
   exact h_zero l h_const fun j hj hj_lt ↦ congrFun (congrArg Prod.snd hl) ⟨⟨j, hj_lt⟩, hj⟩
 
+/-- For a nonzero prime `w = ker x.baseHom` with residue field `F` of cardinality `q`, suppose
+`ν : torsionBySet (AdelicTorsion E D.Index) w →+ placeTorsion x k` has the property that over `k`
+every fibre cardinality kills some element of `k`, and `τ ^ Nat.card ν.ker = 0`. Then
+`τ ^ q ^ i ≠ 0` implies `i < card D.Index - finrank F (placeTorsion x k)`. -/
+private lemma lt_sub_finrank_of_pow_card_ne_zero (h_ker : RingHom.ker x.baseHom ≠ ⊥)
+    [_root_.Finite (placeTorsion x k)]
+    (ν : Submodule.torsionBySet (NumberField.RingOfIntegers E)
+      (AdelicTorsion E D.Index) (RingHom.ker x.baseHom) →+ placeTorsion x k)
+    (hν_pow : ∀ z : placeTorsion x k, ∃ t : k,
+      t ^ Nat.card {a : _ // ν a = placeTorsionMap (AlgHom.id k k) z} = 0)
+    {B : Type} [CommRing B] {τ : B} (hτ_pow : τ ^ Nat.card ν.ker = 0)
+    {i : ℕ} (hi : τ ^ Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) ^ i ≠ 0) :
+    letI : (RingHom.ker x.baseHom).IsMaximal := (ker_isPrime x.baseHom).isMaximal h_ker
+    letI : Field (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) := Quotient.field _
+    i < card D.Index -
+      finrank (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) (placeTorsion x k) := by
+  let F : Type := NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom
+  have h_max : (ker x.baseHom).IsMaximal := (ker_isPrime x.baseHom).isMaximal h_ker
+  let F_field : Field F := Quotient.field _
+  set q : ℕ := Nat.card F
+  -- The `q ^ n` torsion sections map onto the `k`-points, so `q ^ (n - dim)` pass through `0`.
+  have hν : Function.Surjective ν := fun z ↦ by
+    -- `hν_pow` gives `t ^ N = 0` in `k`, so `N ≠ 0`: the fibre of `ν` over `z` is not empty.
+    obtain ⟨t, ht⟩ := hν_pow z
+    obtain ⟨-, h_card_ne⟩ := pow_eq_zero_iff'.mp ht
+    obtain ⟨h_nonempty, -⟩ := Nat.card_ne_zero.mp h_card_ne
+    simpa [placeTorsionMap] using h_nonempty
+  have h_count : q ^ card D.Index = Nat.card ν.ker * q ^ finrank F (placeTorsion x k) := by
+    rw [← natCard_eq_pow_finrank, AddSubgroup.card_ker_mul_card_of_surjective hν,
+      card_torsionBySet_adelicTorsion h_ker, Ideal.absNorm_eq_natCard]
+  have h_lt_card : q ^ i < Nat.card ν.ker := by
+    simpa using (fun h_le ↦ pow_eq_zero_of_le h_le hτ_pow).mt hi
+  rw [lt_tsub_iff_right, ← pow_lt_pow_iff_right₀ (Finite.one_lt_card (α := F)), pow_add, h_count]
+  exact Nat.mul_lt_mul_of_pos_right h_lt_card (pow_pos Nat.card_pos _)
+
 /-- Let `x` over `k` be the reduction, at a good place `w = ker x.baseHom` (which gives some `p ≠ 0`
 in `w` and a tangent line at `0` on which `𝓞 E` acts through `x.baseHom`), of an object `y` over a
 valuation subring of `ℂ` with a full structure. Let `f` attach to each `l ∈ W` a function
@@ -532,22 +567,10 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
   have h_max : (ker x.baseHom).IsMaximal := (ker_isPrime x.baseHom).isMaximal h_ker
   let F_field : Field F := Quotient.field _
   set q : ℕ := Nat.card F
-  -- The `q ^ n` torsion sections map onto the `k`-points, so `q ^ (n - dim)` pass through `0`.
-  have hν : Function.Surjective ν := by
-    intro z
-    -- `h_card` gives `t ^ N = 0` in `k`, so `N ≠ 0`: the fibre of `ν` over `z` is not empty.
-    obtain ⟨t, -, ht, -⟩ := h_card k z (AlgHom.id k k)
-    obtain ⟨-, h_card_ne⟩ := pow_eq_zero_iff'.mp ht
-    obtain ⟨h_nonempty, -⟩ := Nat.card_ne_zero.mp h_card_ne
-    simpa [placeTorsionMap] using h_nonempty
-  have h_count : q ^ card D.Index = Nat.card ν.ker * q ^ finrank F (placeTorsion x k) := by
-    rw [← natCard_eq_pow_finrank, AddSubgroup.card_ker_mul_card_of_surjective hν,
-      card_torsionBySet_adelicTorsion h_ker, Ideal.absNorm_eq_natCard]
-  have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) : i < card D.Index - finrank F (placeTorsion x k) := by
-    have h_lt_card : q ^ i < Nat.card ν.ker := by
-      simpa using (fun h_le ↦ pow_eq_zero_of_le h_le hT.pow_eq_zero).mt hi
-    rw [lt_tsub_iff_right, ← pow_lt_pow_iff_right₀ (Finite.one_lt_card (α := F)), pow_add, h_count]
-    exact Nat.mul_lt_mul_of_pos_right h_lt_card (pow_pos Nat.card_pos _)
+  have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) : i < card D.Index - finrank F (placeTorsion x k) :=
+    lt_sub_finrank_of_pow_card_ne_zero h_ker ν
+      (fun z ↦ by obtain ⟨t, -, ht, -⟩ := h_card k z (AlgHom.id k k); exact ⟨t, ht⟩)
+      hT.pow_eq_zero hi
   have h_pos : 0 < card D.Index - finrank F (placeTorsion x k) :=
     h_lt fun h_zero ↦ hT.snd_ne_zero (by rw [pow_zero, pow_one] at h_zero; simp [h_zero])
   -- Values on `k`-points (`g = f k`) and coefficients of `τ ^ q ^ j` (`c j = γ (q ^ j) ∘ₗ f B u`)

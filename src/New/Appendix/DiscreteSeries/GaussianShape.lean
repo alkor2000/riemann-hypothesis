@@ -295,6 +295,12 @@ lemma exists_weightMinors_neg_paramAddRho_eq_cexp (hl : l.HasGap h) (g : USign �
     weightMinors_neg_paramAddRho_eq_cexp h_range (h_det k) hr_eq,
     norm_weightMinors_remainder_le h_range hg hZ_le hr_le⟩
 
+/-- The squared modulus `k ↦ ‖weightMinors w k‖ ^ 2` is integrable on the compact group
+`maxCompactU ε`. -/
+private lemma integrable_norm_weightMinors_sq (w : n → ℤ) :
+    Integrable (fun k : maxCompactU ε ↦ ‖weightMinors w k‖ ^ 2) (haarK ε) :=
+  integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+
 /-- Let `y` be invertible. Flensted-Jensen's integral `l.flenstedJensen g y` at the identity matrix
 `g = 1` is the mean over `k ∈ K = maxCompactU ε` of `|weightMinors μ k| ^ 2 / weightMinors
 (-paramAddRho l) (kᴴ y k)`, divided by the mean `μ.kTypeNormSq` of `|weightMinors μ k| ^ 2`. Suppose
@@ -323,7 +329,7 @@ lemma flenstedJensen_div_exp_sub {y : Matrix n n ℂ} {θ : ℂ} {r : maxCompact
     field_simp
   have h_sq : Integrable (fun k : maxCompactU ε ↦
       ((‖weightMinors l.lowestKType k‖ ^ 2 : ℝ) * Real.exp (-q) : ℂ)) (haarK ε) :=
-    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+    (integrable_norm_weightMinors_sq l.lowestKType).ofReal.mul_const _
   have h_int : ∫ k : maxCompactU ε,
       (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε =
         (∫ k : maxCompactU ε, F k ∂haarK ε) / cexp θ -
@@ -398,7 +404,7 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
   -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
   have h_sq : Integrable (fun k : maxCompactU ε ↦
       Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=
-    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+    (integrable_norm_weightMinors_sq l.lowestKType).const_mul _
   have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
   rw [h_mean, norm_div, Complex.norm_of_nonneg h_pos.le, div_le_iff₀ h_pos]
   calc _ ≤ ∫ k : maxCompactU ε, Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 +

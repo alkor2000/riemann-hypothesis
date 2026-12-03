@@ -289,6 +289,26 @@ private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly [IsAlgClosed k]
   · obtain ⟨-, hs_coin, -⟩ := hs w.fst
     exact (hS_def w).2 (hs_coin w.snd (by simpa using hw))
 
+/-- If a polynomial `Q` over an infinite field `k` has vanishing `h`-th coefficient and agrees at
+every `t : k` with the weighted sum of `P ⟨i, w⟩.eval t / P ⟨i, w⟩.eval 1` over `i : b.support`
+and `w ∈ s i`, then the corresponding weighted `h`-th coefficients add up to zero. -/
+private lemma New.Variety.finsum_coeff_div_eval_one_eq_zero [Infinite k] {α : Type*}
+    {s : b.support → Finset α} {P : (Σ _ : b.support, α) → k[X]} {Q : k[X]} {h : ℕ}
+    (hQ : Q.coeff h = 0)
+    (hQeval : ∀ t : k, Q.eval t =
+      ∑ i : b.support, b i * ∑ w ∈ s i, (P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) :
+    ∑ᶠ w ∈ (univ.sigma s : Set (Σ _ : b.support, α)),
+      b w.fst * (P w).coeff h / (P w).eval 1 = 0 := by
+  -- The polynomial is determined by its values at every scale.
+  have h_local : Q = ∑ i : b.support, ∑ w ∈ s i,
+      (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩ := by
+    apply Polynomial.funext
+    intro t
+    rw [hQeval t]
+    simp [eval_finsetSum, mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm]
+  rw [finsum_mem_coe_finset, sum_sigma]
+  simpa [h_local, finsetSum_coeff, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hQ
+
 /-- Half of the Atiyah–Bott formula. Let `Y` be proper and `W` projective over `R`, a subalgebra of
 `E`; let `R → E → k → ℚ̄_p` with `E`, `k` fields of characteristic 0 and `k` algebraically closed
 (`EmbeddedInQpBar p k`); let `Y` over `E` and `W` over `k` have atlases of dimension `d`
@@ -347,15 +367,8 @@ lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed 
   obtain ⟨Q, hQ, hQeval⟩ :=
     exists_polynomial_scaledGraph_coeff_eq_zero hY_atlas h_null c φ δ
   -- The diagonal formula identifies the polynomial by its values at every scale.
-  have h_local : Q = ∑ i : b.support, ∑ w ∈ s i,
-      (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩ := by
-    apply Polynomial.funext
-    intro t
-    change Q.eval t = _
-    rw [hQeval]
-    change (∑ i : b.support, b i * φ (hodgeTateMap d (Φ t i δ))) = _
-    simp [h_fix, hφ, eval_finsetSum, mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm]
   rw [hS]
-  refine ⟨finite_toSet _, ?_⟩
-  rw [finsum_mem_coe_finset, sum_sigma]
-  simpa [h_local, finsetSum_coeff, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hQ
+  refine ⟨finite_toSet _, finsum_coeff_div_eval_one_eq_zero hQ fun t ↦ ?_⟩
+  rw [hQeval]
+  change (∑ i : b.support, b i * φ (hodgeTateMap d (Φ t i δ))) = _
+  simp [h_fix, hφ]

@@ -70,11 +70,12 @@ lemma exists_unitriangular_map_eq {ι : Type*} {F : ι → Type*} [∀ p : ι, C
   · rw [unitriangularEquiv_symm_apply_of_lt lev lift h_free, h_lift]
   · rw [u.property i j h_fixed, hs p i j h_fixed, map_matrix_one_apply]
 
-/-- The level function `BesselIndex.level` has the block sizes `1, …, 1, m, 1, …, 1`, with `ϱ` ones
-on each side and `m` the cardinality of `μ`. It has `(2ϱ choose 2) + 2ϱ m` free entries. -/
-lemma card_freeEntry_level (ϱ : ℕ) (μ : Type) [Fintype μ] :
-    Nat.card (FreeEntry (BesselIndex.level (ϱ := ϱ) (μ := μ))) =
-      (2 * ϱ).choose 2 + 2 * ϱ * Fintype.card μ := by
+/-- For `SplitIndex ϱ μ` with level function `BesselIndex.level`, summing the number of higher-level
+entries over all rows `i` gives `ϱ.choose 2 + ϱ * (card μ + ϱ) + card μ * ϱ + ϱ.choose 2`. -/
+private lemma sum_freeEntry_row (ϱ : ℕ) (μ : Type) [Fintype μ] :
+    ∑ i : SplitIndex ϱ μ, ∑ j : SplitIndex ϱ μ,
+        (if BesselIndex.level i < BesselIndex.level j then 1 else 0) =
+      ϱ.choose 2 + ϱ * (Fintype.card μ + ϱ) + Fintype.card μ * ϱ + ϱ.choose 2 := by
   -- The row `i` has its free entries at the indices of higher level. Count them for `i` in each
   -- of the three blocks of indices, of level `< ϱ`, `= ϱ` and `> ϱ`.
   let row (i : SplitIndex ϱ μ) : ℕ :=
@@ -92,12 +93,21 @@ lemma card_freeEntry_level (ϱ : ℕ) (μ : Type) [Fintype μ] :
     rw [← Fintype.sum_prod_type', ← card_filter, Fintype.card_product_filter_lt, Fintype.card_fin]
   have h_pairs_gt : ∑ a : Fin ϱ, ∑ b : Fin ϱ, (if b < a then 1 else 0) = ϱ.choose 2 :=
     sum_comm.trans h_pairs_lt
+  change ∑ i : SplitIndex ϱ μ, row i = _
+  simp [h_low, h_mid, h_high, sum_add_distrib, h_pairs_lt, h_pairs_gt, add_assoc, -sum_boole]
+
+/-- The level function `BesselIndex.level` has the block sizes `1, …, 1, m, 1, …, 1`, with `ϱ` ones
+on each side and `m` the cardinality of `μ`. It has `(2ϱ choose 2) + 2ϱ m` free entries. -/
+lemma card_freeEntry_level (ϱ : ℕ) (μ : Type) [Fintype μ] :
+    Nat.card (FreeEntry (BesselIndex.level (ϱ := ϱ) (μ := μ))) =
+      (2 * ϱ).choose 2 + 2 * ϱ * Fintype.card μ := by
   have h_choose : (2 * ϱ).choose 2 = ϱ.choose 2 + ϱ * ϱ + ϱ.choose 2 := by
     simp [two_mul, Nat.add_choose_eq, Finset.Nat.antidiagonal_succ, add_assoc]
-  calc _ = ∑ i : SplitIndex ϱ μ, row i := by
+  calc _ = ∑ i : SplitIndex ϱ μ, ∑ j : SplitIndex ϱ μ,
+          if BesselIndex.level i < BesselIndex.level j then 1 else 0 := by
         rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter, Fintype.sum_prod_type]
-    _ = ϱ.choose 2 + ϱ * (Fintype.card μ + ϱ) + Fintype.card μ * ϱ + ϱ.choose 2 := by
-        simp [h_low, h_mid, h_high, sum_add_distrib, h_pairs_lt, h_pairs_gt, add_assoc, -sum_boole]
+    _ = ϱ.choose 2 + ϱ * (Fintype.card μ + ϱ) + Fintype.card μ * ϱ + ϱ.choose 2 :=
+        sum_freeEntry_row ϱ μ
     _ = (2 * ϱ).choose 2 + 2 * ϱ * Fintype.card μ := by linarith [h_choose]
 
 end Unitriangular

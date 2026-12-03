@@ -121,6 +121,34 @@ private lemma exists_eq_smul_of_dvd_theta {m : ℕ} {Q : (WittFq k.f)[X]}
   have h_right : p ^ m • rem x = rem (p ^ m * x) := h_uniq (p ^ m * x) _ h_mul
   exact ⟨(rem x).val, congrArg Subtype.val (h_left.trans h_right.symm)⟩
 
+/-- If `R` is a polynomial over `WittFq k.f` of degree `< k.e` and `p ^ m` divides
+`θ ((X ^ e - R)'(z))` in `O_C`, then `p ^ m` divides `e` in `ℕ`: the derivative has degree `< e`
+with leading coefficient `e`, so `exists_eq_smul_of_dvd_theta` gives `p ^ m ∣ e` in `WittFq k.f`,
+and passing through `θ` to `O_C` gives divisibility in `ℕ`. -/
+private lemma pow_dvd_e_of_dvd_theta_derivative {m : ℕ} {R : (WittFq k.f)[X]}
+    (hR : R ∈ (WittFq k.f)[X]_k.e)
+    (h_dvd : (p : OC) ^ m ∣ theta (aeval k.z (X ^ k.e - R).derivative).val) :
+    p ^ m ∣ k.e := by
+  have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by simpa [degreeLT] using hR
+  -- `P'` has degree `< e`, so it is `p ^ m` times a polynomial `Q`
+  have h_deg : (X ^ k.e - R).derivative ∈ (WittFq k.f)[X]_k.e := by
+    simp only [degreeLT, Submodule.mem_iInf, LinearMap.mem_ker, lcoeff_apply]
+    intro i _
+    simp [coeff_derivative, coeff_X_pow, hR_deg (i + 1) (by omega), show i + 1 ≠ k.e by omega]
+  obtain ⟨Q, h_eq⟩ := exists_eq_smul_of_dvd_theta h_deg h_dvd
+  -- the coefficient of `X ^ (e - 1)` in `P'` is `e`, so `p ^ m` divides `e` in `Λ`
+  have h_coeff : ((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
+    have h_top : (X ^ k.e - R).derivative.coeff (k.e - 1) = (k.e : WittFq k.f) := by
+      simp [coeff_derivative, hR_deg, NeZero.one_le]
+    exact ⟨Q.coeff (k.e - 1), by
+      rw [← h_top, h_eq, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul]⟩
+  -- pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms
+  have h_coeff_OC : ((p ^ m : ℕ) : OC) ∣ (k.e : OC) := by
+    simpa using (theta.comp (algebraMap (WittFq k.f) Ainf)).map_dvd h_coeff
+  have h_norm : ‖((k.e : ℤ) : ℚ_[p])‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := by
+    simpa [← PadicComplex.norm_extends', valRingCp.dvd_iff_norm_le, norm_p_eq_inv] using h_coeff_OC
+  exact_mod_cast (Padic.norm_int_le_pow_iff_dvd _ _).mp h_norm
+
 /-- Bound for the different of a chart: write the Kummer chart as S = Λ⟦z⟧ ⊂ A_inf with
 Λ = `WittFq k.f` (Witt vectors of a finite field), let E = `k.E` ∈ S be the image of X^e A + p, and
 let e be the ramification index of the chart. Then there is a polynomial P over Λ with E ∣ P(z) in S
@@ -145,29 +173,11 @@ lemma exists_derivative_dvd_p_pow :
       ext i
       simp [coeff_derivative, hR_deg (i + 1) (by omega)]
     simp [he_one, hR_derivative]
-  set m : ℕ := padicValNat p k.e + 1
-  -- divisibility in `O_C` is total, so it suffices to exclude `p ^ m ∣ θ (P'(z))`
+  -- divisibility in `O_C` is total, so it suffices to exclude `p ^ (v_p e + 1) ∣ θ (P'(z))`
   refine (dvd_total _ _).resolve_right fun h_dvd ↦ ?_
   apply pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e)
   rw [← Nat.padicValNat_def]
-  -- `P'` has degree `< e`, so it is `p ^ m` times a polynomial `Q`
-  have h_deg : (X ^ k.e - R).derivative ∈ (WittFq k.f)[X]_k.e := by
-    simp only [degreeLT, Submodule.mem_iInf, LinearMap.mem_ker, lcoeff_apply]
-    intro i _
-    simp [coeff_derivative, coeff_X_pow, hR_deg (i + 1) (by omega), show i + 1 ≠ k.e by omega]
-  obtain ⟨Q, h_eq⟩ := exists_eq_smul_of_dvd_theta h_deg h_dvd
-  -- the coefficient of `X ^ (e - 1)` in `P'` is `e`, so `p ^ m` divides `e` in `Λ`
-  have h_coeff : ((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
-    have h_top : (X ^ k.e - R).derivative.coeff (k.e - 1) = (k.e : WittFq k.f) := by
-      simp [coeff_derivative, hR_deg, NeZero.one_le]
-    exact ⟨Q.coeff (k.e - 1), by
-      rw [← h_top, h_eq, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul]⟩
-  -- pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms
-  have h_coeff_OC : ((p ^ m : ℕ) : OC) ∣ (k.e : OC) := by
-    simpa using (theta.comp (algebraMap (WittFq k.f) Ainf)).map_dvd h_coeff
-  have h_norm : ‖((k.e : ℤ) : ℚ_[p])‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := by
-    simpa [← PadicComplex.norm_extends', valRingCp.dvd_iff_norm_le, norm_p_eq_inv] using h_coeff_OC
-  exact_mod_cast (Padic.norm_int_le_pow_iff_dvd _ _).mp h_norm
+  exact pow_dvd_e_of_dvd_theta_derivative r.property h_dvd
 
 /-- The subgroup Γ', with the restriction of j, is a group over G_p: its image is open. -/
 @[simps]

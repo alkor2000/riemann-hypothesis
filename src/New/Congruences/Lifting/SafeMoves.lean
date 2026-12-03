@@ -117,6 +117,40 @@ lemma z_smul_map_mem_smallPart {ξ : (tateLattice O).Ambient}
   refine ⟨_, smul_of_tower_mem _ (P.toZp t) (z_mem_wittOfMaxIdeal (k := k)), ?_⟩
   simp [red, mul_smul, ← map_smul, smul_def', smul_comm]
 
+/-- Pairing a vector `ν₀` of `P.tateDualSide.extensionLattice` with orders
+`shiftedOrders l 0 νOrders` (where each `νOrders a` is antitone) against the tensor product
+`w₀ ⊗ y₀` of vectors `w₀ ∈ S.Ambient` and `y₀ ∈ S'.Ambient` with orders `wOrders` and `yOrders`
+yields an element of `(tateLattice O).withOrders i (stdOrders 0)`, provided the order sums are
+positive at all jump pairs. -/
+private lemma SidePairing.wittPairing_extensionForm_mem_stdOrders
+    {wOrders yOrders νOrders : ℕ → ℤ → ℤ}
+    {ν₀ : P.tateDualSide.extensionLattice.Ambient} {w₀ : S.Ambient} {y₀ : S'.Ambient}
+    (h_anti : ∀ a : ℕ, Antitone (νOrders a))
+    (hν₀ : ν₀ ∈ P.tateDualSide.extensionLattice.withOrders i (shiftedOrders l 0 νOrders))
+    (hw₀ : w₀ ∈ S.withOrders i wOrders) (hy₀ : y₀ ∈ S'.withOrders i yOrders)
+    (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
+      0 < shiftedOrders l 0 νOrders a (-u - u' - 1) + wOrders a u + yOrders a u') :
+    JumpLattice.wittPairing (C := tateLattice O) P.extensionForm ν₀
+        (JumpLattice.wittPairing (C := S.tensorLattice S')
+          (TensorProduct.mk O S.Carrier S'.Carrier) w₀ y₀) ∈
+      (tateLattice O).withOrders i (stdOrders 0) := by
+  -- Orders add under pairing, and the orders of `ν₀` decrease in the jump.
+  have wy_exp :
+      JumpLattice.wittPairing (C := S.tensorLattice S')
+          (TensorProduct.mk O S.Carrier S'.Carrier) w₀ y₀ ∈
+        (S.tensorLattice S').withOrders i
+          fun a v ↦ 1 - shiftedOrders l 0 νOrders a (-v - 1) := by
+    refine wittPairing_mem_withOrders (fun g s t ↦ by simp) hw₀ hy₀
+      fun a u hu u' hu' v _ h_le ↦ ?_
+    have h_jump : -v - 1 ≤ -u - u' - 1 := by omega
+    linarith only [h_pos a u hu u' hu', antitone_shiftedOrders h_anti l 0 a h_jump]
+  refine wittPairing_mem_withOrders (fun g s t ↦ P.extensionForm_equivariant g s t) hν₀ wy_exp
+    fun a u _ u' _ v hv h_le ↦ ?_
+  obtain rfl : v = -1 := by simpa using hv
+  have h_std : stdOrders 0 a (-1) = 1 := by simp [stdOrders]
+  have h_jump : u ≤ -u' - 1 := by omega
+  linarith [antitone_shiftedOrders h_anti l 0 a h_jump]
+
 /-- Let `ν` be a point of the Tate dual side `P.tateDualSide` of the pairing `P` over `p ^ κ` at the
 letter `i.stepBack l`, `l` steps before `i`, with orders `νOrders`, antitone in the jump, and any
 depth (`pointsOver`). Let `w` and `y` be vectors of the two extensions that lie over `0` with orders
@@ -143,22 +177,10 @@ lemma SidePairing.isSafe_of_orders {wOrders yOrders νOrders νDepth : ℕ → �
   obtain ⟨-, ν_over, ν_exp, -⟩ := phi_pow_smul_mem_pointsOver hν
   let wy : (S.tensorLattice S').Ambient := JumpLattice.wittPairing (C := S.tensorLattice S')
     (TensorProduct.mk O S.Carrier S'.Carrier) w y
-  -- orders add under pairing, and the orders of `φ ^ l • ν` decrease in the jump
-  have wy_exp : wy ∈ (S.tensorLattice S').withOrders i
-      fun a v ↦ 1 - shiftedOrders l 0 νOrders a (-v - 1) := by
-    refine wittPairing_mem_withOrders (fun g s t ↦ by simp) w_exp y_exp
-      fun a u hu u' hu' v _ h_le ↦ ?_
-    have h_jump : -v - 1 ≤ -u - u' - 1 := by omega
-    linarith only [h_pos a u hu u' hu', antitone_shiftedOrders h_anti l 0 a h_jump]
   let ξ : (tateLattice O).Ambient :=
     JumpLattice.wittPairing (C := tateLattice O) P.extensionForm (φ ^ l • ν) wy
-  have ξ_std : ξ ∈ (tateLattice O).withOrders i (stdOrders 0) := by
-    refine wittPairing_mem_withOrders (fun g s t ↦ P.extensionForm_equivariant g s t) ν_exp
-      wy_exp fun a u _ u' _ v hv h_le ↦ ?_
-    obtain rfl : v = -1 := by simpa using hv
-    have h_std : stdOrders 0 a (-1) = 1 := by simp [stdOrders]
-    have h_jump : u ≤ -u' - 1 := by omega
-    linarith [antitone_shiftedOrders h_anti l 0 a h_jump]
+  have ξ_std : ξ ∈ (tateLattice O).withOrders i (stdOrders 0) :=
+    P.wittPairing_extensionForm_mem_stdOrders h_anti ν_exp w_exp y_exp h_pos
   have τξ_int : tau ^ 1 • ξ ∈ (tateLattice O).ainfLattice :=
     (tateLattice O).tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 1 ξ_std (by simp)
   obtain ⟨⟨-, w_mem_letter⟩, -⟩ := w_exp

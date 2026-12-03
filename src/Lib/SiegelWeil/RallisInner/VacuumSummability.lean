@@ -89,12 +89,13 @@ section Summability
 variable (h_rank : 2 * card n < card m)
 include h_rank
 
-/-- For `2 * card n < card m`, the vacuum coefficients `vacuumCoeff (card m) 1` are absolutely
-summable over the cosets of the points integral at every place. -/
-lemma summable_norm_vacuumCoeff_univ :
-    Summable fun q : Gf E n ⧸ localLevel n Set.univ ↦
-      ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ := by
-  classical
+/-- For `2 * card n < card m`, the vacuum matrix coefficient of `(stdSpace E n).hom (stdSpace E m)`
+is integrable on `G E 1`, by applying `inner_product_formula` to the vacuum datum and the constant
+function `1`. -/
+private lemma integrable_weilMatrixCoeff_vacElem [DecidableEq m] :
+    Integrable fun g : G E (1 : n → ℤˣ) ↦
+      weilMatrixCoeff 1 ((stdSpace E n).hom (stdSpace E m)).vacElem
+        ((stdSpace E n).hom (stdSpace E m)).vacElem g := by
   -- The vacuum datum on `Hom(S, T)` for the definite spaces, paired with the constant `1`.
   let S : Space E n 1 := stdSpace E n
   let T : Space E m 1 := stdSpace E m
@@ -107,10 +108,21 @@ lemma summable_norm_vacuumCoeff_univ :
   -- The coefficient itself is integrable: the Petersson factor is the volume of `[U(S)]`.
   have h_const : S.petersson (fun _ ↦ (1 : ℂ)) (fun _ ↦ (1 : ℂ)) ≠ 0 := by
     simp [Space.petersson, measureReal_univ_ne_zero]
-  have h_coeff : Integrable fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g := by
-    refine (integrable_mul_const_iff (isUnit_iff_ne_zero.2 h_const) _).1 ?_
-    convert h_int using 3
-    rfl
+  refine (integrable_mul_const_iff (isUnit_iff_ne_zero.2 h_const) _).1 ?_
+  convert h_int using 3
+  rfl
+
+/-- For `2 * card n < card m`, the vacuum coefficients `vacuumCoeff (card m) 1` are absolutely
+summable over the cosets of the points integral at every place. -/
+lemma summable_norm_vacuumCoeff_univ :
+    Summable fun q : Gf E n ⧸ localLevel n Set.univ ↦
+      ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ := by
+  classical
+  let S : Space E n 1 := stdSpace E n
+  let T : Space E m 1 := stdSpace E m
+  let f : 𝒮 (S.hom T) := (S.hom T).vacElem
+  have h_coeff : Integrable fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g :=
+    integrable_weilMatrixCoeff_vacElem h_rank
   -- Cut the group into the cosets of `L`, the points whose finite part is integral everywhere.
   let L : Subgroup (G E (1 : n → ℤˣ)) :=
     (localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n))

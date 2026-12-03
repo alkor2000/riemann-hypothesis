@@ -74,6 +74,13 @@ lemma New.IsBesselFunction.integral_mul_conj_embedH_mul {𝔰 : Shape} {I : Type
   -- Equivariance: `s * (u * y) = (s * u * s⁻¹) * (s * y)`.
   simp [Subgroup.smul_def, ← mul_assoc]
 
+/-- If `W : X → EuclideanSpace ℂ I` is both integrable and essentially bounded, then every
+coordinate product `y ↦ W y i * conj (W y j)` is integrable. -/
+private lemma integrable_mul_conj_coord {X I : Type*} [MeasurableSpace X] [Fintype I]
+    {μ : Measure X} {W : X → EuclideanSpace ℂ I} (h_int : Integrable W μ) (h_top : MemLp W ⊤ μ)
+    (i j : I) : Integrable (fun y ↦ W y i * conj (W y j)) μ :=
+  (h_int.eval_piLp i).mul_of_top_left (h_top.eval_piLp j).star
+
 /-- Pairing two linear combinations of the coordinates of `W` uses the matrix
 of integrals of `Wᵢ conj Wⱼ`. -/
 private lemma integral_dotProduct_mul_conj {X I : Type*} [MeasurableSpace X] [Fintype I]
@@ -107,8 +114,7 @@ lemma New.IsBesselFunction.integral_mul_conj_eq {𝔰 : Shape} {I : Type} [Finty
   -- The matrix `M` of these integrals commutes with `rep`, so it is scalar; its trace is the
   -- squared norm of the function.
   let M : Matrix I I ℂ := of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure
-  have h_int_prod (k l : I) : Integrable (fun y ↦ W y k * conj (W y l)) besselQuotMeasure :=
-    (h_int.eval_piLp k).mul_of_top_left (hW.memLp_top.eval_piLp l).star
+  have h_int_prod := integrable_mul_conj_coord h_int hW.memLp_top
   have h_comm (s : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : Commute M (rep s : Matrix I I ℂ) := by
     let R : Matrix I I ℂ := rep s
     suffices h_conj : R * M * star R = M from
@@ -184,15 +190,12 @@ theorem lintegral_sq_inner_cut_le (v : EuclideanSpace ℂ I) :
   obtain ⟨c, ⟨-, hc_le⟩, h_scalar⟩ : ∃ c ∈ Set.Icc (0 : ℝ) 1, ∀ i j : I,
       ∫ y : 𝔰.G₁, W .cut y i * conj (W .cut y j) ∂besselQuotMeasure =
         if i = j then (c : ℂ) else 0 := hW.exists_integral_cut_mul_conj_eq h_irred
-  have h_int_prod (i j : I) :
-      Integrable (fun y ↦ W .cut y i * conj (W .cut y j)) besselQuotMeasure :=
-    (h_int.eval_piLp i).mul_of_top_left (h_memLp_top.eval_piLp j).star
   have h_integral : ∫ y, ‖inner ℂ v (W .cut y)‖ ^ 2 ∂besselQuotMeasure = c * ‖v‖ ^ 2 := by
     apply ofReal_injective
     rw [← integral_complex_ofReal]
     simp_rw [ofReal_pow, ← mul_conj', EuclideanSpace.inner_eq_star_dotProduct,
       dotProduct_comm _ (star v.ofLp)]
-    rw [integral_dotProduct_mul_conj h_int_prod]
+    rw [integral_dotProduct_mul_conj (integrable_mul_conj_coord h_int h_memLp_top)]
     simp [h_scalar, PiLp.norm_sq_eq_of_L2, Finset.mul_sum, mul_comm (c : ℂ),
       mul_right_comm _ (c : ℂ), conj_mul']
   grw [lintegral_enorm_sq (h_int.const_inner (𝕜 := ℂ) v) (h_memLp_top.const_inner (𝕜 := ℂ) v),

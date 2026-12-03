@@ -368,6 +368,46 @@ lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {
   refine ⟨ζ, hζ, hζ_far, fun i j hj ↦ ?_⟩
   simpa only [h_eq, eval_Ppow, add_sub_cancel] using hζ_val (i, ⟨j, hj⟩)
 
+/-- Given twist polynomials `X` at level `N ≥ h₀` and `ℓ ^ h₀`-th roots of unity `ζ` whose powers
+`1, …, m` keep the valuations of `X.datumPoly` and `X.systemPoly` within `ε / 2` of their values at
+the base points (with `s₀ * r ≤ ε / 2`, `ε < 1`, and `r < 1`), specializing `X` at `ζ` yields a
+character `ψ` whose powers `ψ ^ j` (`1 ≤ j ≤ m`) are small twists at tolerance `ε`. -/
+private lemma TwistPolynomials.exists_twist_isSmallTwist_pow {s₀ : ℕ} {r : ℚ≥0} {N h₀ m : ℕ}
+    {ε : ℝ≥0} (X : TwistPolynomials T Y s₀ r N) (hN : h₀ ≤ N) (hε_one : ε < 1)
+    (hr_ε : s₀ * (r : ℝ≥0) ≤ ε / 2) (hr_lt : r < 1) {ζ : X.auxPrimes → intQpBar ℓ}
+    (hζ : ∀ v : X.auxPrimes, ζ v ^ ℓ ^ h₀ = 1)
+    (hζ_far : ∀ v : X.auxPrimes, ellVal (ζ v - 1).val ≤ (↑(r / m) : ℝ≥0))
+    (hζ_val : ∀ s : ι ⊕ κ, ∀ j ∈ Set.Icc 1 m,
+      ellVal (eval (fun v : X.auxPrimes ↦ ζ v ^ j - 1)
+        (Sum.elim X.datumPoly X.systemPoly s)).val ≤
+        ellVal (eval (Sum.elim X.datumPoint X.systemPoint s)
+          (Sum.elim X.datumPoly X.systemPoly s)).val + (ε / 2 : ℝ≥0)) :
+    ∃ ψ : Gal(Ω/E) →* PadicAlgCl ℓ, ∀ j ∈ Set.Icc 1 m, IsSmallTwist T Y ε X.auxPrimes (ψ ^ j) := by
+  let β : ι ⊕ κ → ℝ≥0∞ := Sum.elim (fun i ↦ O.normLength (T i).β) fun k ↦ (Y k).β
+  let P : ι ⊕ κ → MvPolynomial X.auxPrimes (intQpBar ℓ) := Sum.elim X.datumPoly X.systemPoly
+  let x : ι ⊕ κ → X.auxPrimes → intQpBar ℓ := Sum.elim X.datumPoint X.systemPoint
+  have hP : ∀ s : ι ⊕ κ, ellVal (eval (x s) (P s)).val ≤ β s + s₀ * (r : ℝ≥0) :=
+    Sum.forall.2 ⟨X.ellVal_datumPoly_le, X.ellVal_systemPoly_le⟩
+  have hζ_N (v : X.auxPrimes) : (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1 := by
+    rw [← Nat.add_sub_of_le hN, pow_add, pow_mul, ← SubmonoidClass.coe_pow, hζ]
+    simp
+  have h_value (s : ι ⊕ κ) {j : ℕ} (hj : j ∈ Set.Icc 1 m) :
+      ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val ≤ β s + ε :=
+    calc
+      ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val
+          ≤ ellVal (eval (x s) (P s)).val + (ε / 2 : ℝ≥0) := hζ_val s j hj
+      _ ≤ β s + s₀ * (r : ℝ≥0) + (ε / 2 : ℝ≥0) := by grw [hP]
+      _ ≤ β s + (ε / 2 : ℝ≥0) + (ε / 2 : ℝ≥0) := by
+        gcongr
+        exact_mod_cast hr_ε
+      _ = β s + ε := by rw [add_assoc, ← ENNReal.coe_add, add_halves]
+  refine ⟨X.twist hζ_N, fun j hj ↦ ?_⟩
+  have h_far : ∀ v : X.auxPrimes, ellVal ((ζ ^ j) v - 1).val ≤ (r : ℝ≥0) :=
+    fun v ↦ ellVal_pow_sub_one_le hr_lt hj (hζ v) (hζ_far v)
+  rw [X.twist_pow hζ_N j]
+  exact X.isSmallTwist_twist _ hε_one (hr_ε.trans (half_le_self zero_le)) h_far
+    (fun i ↦ h_value (.inl i) hj) fun k ↦ h_value (.inr k) hj
+
 /-- The twisting theorem, general form. Let `E` be a CM number field inside the algebraic closure
 `Ω` of `ℚ`, let `ℓ` be a prime, `v` the valuation of `PadicAlgCl ℓ` with `v(ℓ) = 1`, and `O` the
 ring of integers of a finite Galois extension of `ℚ_ℓ`; lengths are scaled so that
@@ -434,26 +474,9 @@ theorem exists_anticyclotomic_twist [Finite ι] [Finite κ]
       ∀ s : ι ⊕ κ, ∀ j ∈ Set.Icc 1 m, ellVal (eval (fun v : X.auxPrimes ↦ ζ v ^ j - 1) (P s)).val ≤
         ellVal (eval (x s) (P s)).val + (ε / 2 : ℝ≥0) :=
     h_roots X.auxPrimes P x h_card hx hP_one
-  have hζ_N (v : X.auxPrimes) : (ζ v : PadicAlgCl ℓ) ^ ℓ ^ N = 1 := by
-    rw [← Nat.add_sub_of_le hN, pow_add, pow_mul, ← SubmonoidClass.coe_pow, hζ]
-    simp
-  have h_value (s : ι ⊕ κ) {j : ℕ} (hj : j ∈ Set.Icc 1 m) :
-      ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val ≤ β s + ε :=
-    calc
-      ellVal (eval (fun v ↦ (ζ ^ j) v - 1) (P s)).val
-          ≤ ellVal (eval (x s) (P s)).val + (ε / 2 : ℝ≥0) := hζ_val s j hj
-      _ ≤ β s + s₀ * (r : ℝ≥0) + (ε / 2 : ℝ≥0) := by grw [hP]
-      _ ≤ β s + (ε / 2 : ℝ≥0) + (ε / 2 : ℝ≥0) := by
-        gcongr
-        exact_mod_cast hr_ε
-      _ = β s + ε := by rw [add_assoc, ← ENNReal.coe_add, add_halves]
   have hr_lt : r < 1 := (le_mul_of_one_le_left hr_pos.le (mod_cast hs₀)).trans_lt hr_one
-  refine ⟨X.auxPrimes, X.twist hζ_N, X.auxiliary, fun j hj ↦ ?_⟩
-  have h_far : ∀ v : X.auxPrimes, ellVal ((ζ ^ j) v - 1).val ≤ (r : ℝ≥0) :=
-    fun v ↦ ellVal_pow_sub_one_le hr_lt hj (hζ v) (hζ_far v)
-  rw [X.twist_pow hζ_N j]
-  exact X.isSmallTwist_twist _ hε_one (hr_ε.trans (half_le_self hε.le)) h_far
-    (fun i ↦ h_value (.inl i) hj) fun k ↦ h_value (.inr k) hj
+  obtain ⟨ψ, hψ⟩ := X.exists_twist_isSmallTwist_pow T Y hN hε_one hr_ε hr_lt hζ hζ_far hζ_val
+  exact ⟨X.auxPrimes, ψ, X.auxiliary, hψ⟩
 
 end New.Selmer
 

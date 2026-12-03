@@ -99,6 +99,28 @@ lemma HasCellRank.exists_isotropic_inter_vector (hj : S.HasCellRank j γ) (d : F
     simpa using hx a.castSucc ha
   · exact ⟨0, 0, rfl, rfl, fun a ha ↦ by omega, by simp⟩
 
+/-- A vector `frameImage 1 *ᵥ x` in `A ∩ γ A` (with `x 𝔰.top = 0`, `y 𝔰.top = 0`, and
+`γ⁻¹ *ᵥ (frameImage 1 *ᵥ x) = frameImage 1 *ᵥ y`) maps to `0` under `linkMatrix γ`, because both
+`frameImage 1 *ᵥ x` and `frameImage 1 *ᵥ y` have zero middle coordinates. -/
+private lemma linkMatrix_mulVec_frameImage_eq_zero {x y : Fin (𝔰.ϱ + 1) → E}
+    (hx_top : x 𝔰.top = 0) (hy_top : y 𝔰.top = 0)
+    (hframe : γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x = frameImage 1 *ᵥ y) :
+    linkMatrix γ *ᵥ (frameImage 1 *ᵥ x) = 0 := by
+  rw [linkMatrix, fromRows_mulVec]
+  ext (i | i)
+  · change ((1 : S.G E).val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
+    rcases i with i | i <;> simp [frameImage_one_mulVec, hx_top]
+  · change (γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
+    rw [hframe]
+    rcases i with i | i <;> simp [frameImage_one_mulVec, hy_top]
+
+/-- Pairing a vector `u` with the dual isotropic basis vectors `e*_a` (`a ≥ j`) under `S.ratGram`
+reads off its coordinate at `e_a`. -/
+private lemma eStarCols_conjTranspose_mul_ratGram_mulVec (u : 𝔰.BesselIndex → E)
+    (a : IndexNotBelow j) :
+    (((eStarCols E j)ᴴ * S.ratGram) *ᵥ u) a = u (inl a.val) := by
+  simp [eStarCols, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply]
+
 /-- For filling data `S` of shape `𝔰` over a CM field `E`, let `γ` have cell rank `j`, let `A` be
 the span of the isotropic basis vectors `e₁, …, e_ϱ`, let `w` lie in `link γ`, and let
 `target : IndexNotBelow j → E`. Then there is a vector `u : 𝔰.BesselIndex → E` that is orthogonal
@@ -127,19 +149,10 @@ private lemma HasCellRank.exists_orthogonal_lift_vec (hj : S.HasCellRank j γ)
   · refine LinearMap.mem_ker.1 (orthogonal_isotropicFramePair_iff.2 ?_)
     rw [mulVec_add, hframe]
     simpa [frameImage_one_mulVec, ht_eStar] using ht_inv_eStar
-  · have h_link_zero : linkMatrix γ *ᵥ (frameImage 1 *ᵥ x) = 0 := by
-      rw [linkMatrix, fromRows_mulVec]
-      ext (i | i)
-      · change ((1 : S.G E).val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
-        rcases i with i | i <;> simp [frameImage_one_mulVec, hx_top]
-      · change (γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
-        rw [hframe]
-        rcases i with i | i <;> simp [frameImage_one_mulVec, hy_top]
-    rw [mulVec_add, h_link_zero, ht_link, add_zero]
+  · rw [mulVec_add, linkMatrix_mulVec_frameImage_eq_zero hx_top hy_top hframe, ht_link, add_zero]
   · ext a
-    -- The product with `e*_a` reads off the coordinate at `e_a`, where `x` is `d - t`.
-    simpa [d, not_lt.1 a.property, eStarCols, frameImage_one_mulVec, init, mulVec, dotProduct,
-      Matrix.mul_apply, Matrix.one_apply, eq_sub_iff_add_eq'] using hx a.val (not_lt.1 a.property)
+    simpa [eStarCols_conjTranspose_mul_ratGram_mulVec, d, not_lt.1 a.property,
+      frameImage_one_mulVec, init, eq_sub_iff_add_eq'] using hx a.val (not_lt.1 a.property)
 
 /-- Let `A` be the span of the isotropic basis vectors `e₁, …, e_ϱ`, and let `e*_b` be the isotropic
 basis vector dual to `e_b`. If `γ` has cell rank `j` and the columns of `v` span its link, then `v`

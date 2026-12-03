@@ -184,6 +184,23 @@ private lemma eq_zero_of_frobEnd_eq_mul_of_mu_sq_dvd {u : Amaxˣ}
     (existsUnique_sub_mul_frobEnd_eq (dvd_mul_right _ _) (0 : Amax)).unique h_z (by simp)
   simpa [hz_zero] using hz
 
+/-- For `t = μ * (p + μ * c)` in `Amax`, `μ ^ 2` divides `g • t - χ(g) • t` for every `g : Gp p`,
+since `g • μ ≡ χ(g) • μ` modulo `μ ^ 2`. -/
+private lemma mu_sq_dvd_smul_sub_of_eq_mul (c : Amax) (g : Gp p) :
+    (mu : Amax) ^ 2 ∣ g • ((mu : Amax) * (p + (mu : Amax) * c)) -
+      (cyclotomicGp g : ℤ_[p]) • ((mu : Amax) * (p + (mu : Amax) * c)) := by
+  -- `g μ = μ² d + χ(g) μ` and `t = μ (p + μ c)`; expand `g t - χ(g) t`.
+  set μ : Amax := ↑mu
+  set χ : ℤ_[p] := ↑(cyclotomicGp g)
+  obtain ⟨d, hd⟩ : mu ^ 2 ∣ g • mu - χ • mu := Lift.mu_sq_dvd_smul_mu_sub g
+  have h_gμ : g • μ = μ ^ 2 * d + algebraMap ℤ_[p] Amax χ * μ := by
+    simp [μ, χ, eq_add_of_sub_eq hd, Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
+  have h_gt : g • (μ * (p + μ * c)) = g • μ * (p + g • μ * g • c) := by
+    simp [smul_mul', smul_add]
+  refine ⟨p * d + (algebraMap ℤ_[p] Amax χ + μ * d) ^ 2 * g • c - χ • c, ?_⟩
+  rw [h_gt, h_gμ, Algebra.smul_def χ c, Algebra.smul_def χ (μ * (p + μ * c))]
+  ring
+
 /-- There is an element `t` of Colmez's period ring `Amax` (the p-adic completion of
 `A_inf[X]/(pX − ξ)`) that is a unit multiple of `μ p`, where `μ = [ε] − 1` is the element `mu` of
 `A_inf`. It satisfies `φ t = p t` and `g t = χ(g) t` for all `g` in `G_p = Gal(Q̄_p/Q_p)`, where `χ`
@@ -227,17 +244,9 @@ lemma exists_tPeriod : ∃ t : Amax,
       let φ : FrobGal := (Multiplicative.ofAdd 1, 1)
       exact smul_comm φ χ t
     simp [hδ, ← smul_frobEnd, phi_smul, phi_t, mul_sub]
-  have hδ_dvd : μ ^ 2 ∣ δ := by
-    -- `g μ = μ² d + χ(g) μ` and `t = μ (p + μ c)`; expand `g t - χ(g) t`.
-    obtain ⟨d, hd⟩ : mu ^ 2 ∣ g • mu - χ • mu := Lift.mu_sq_dvd_smul_mu_sub g
-    have h_gμ : g • μ = μ ^ 2 * d + algebraMap ℤ_[p] Amax χ * μ := by
-      simp [μ, χ, eq_add_of_sub_eq hd, Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
-    have h_gt : g • t = g • μ * (p + g • μ * g • c) := by simp [t, smul_mul', smul_add]
-    refine ⟨p * d + (algebraMap ℤ_[p] Amax χ + μ * d) ^ 2 * g • c - χ • c, ?_⟩
-    rw [hδ, h_gt, h_gμ, Algebra.smul_def χ c, Algebra.smul_def χ t]
-    ring
   -- A multiple of `μ²` with `φ δ = p δ` vanishes.
-  exact sub_eq_zero.mp (eq_zero_of_frobEnd_eq_mul_of_mu_sq_dvd phi_μ phi_δ hδ_dvd)
+  exact sub_eq_zero.mp
+    (eq_zero_of_frobEnd_eq_mul_of_mu_sq_dvd phi_μ phi_δ (mu_sq_dvd_smul_sub_of_eq_mul c g))
 
 /-- A chosen element `t` of `Amax` with the three properties of `exists_tPeriod`. These properties
 are unchanged when `t` is multiplied by a unit of `ℤ_[p]`, so they do not fix a normalisation. -/

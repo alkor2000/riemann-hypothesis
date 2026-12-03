@@ -635,6 +635,41 @@ private lemma New.Variety.trace_twistedWeylRep_inv {E : Type} [Field E] [CMType 
     if p v then y⁻¹.map (Φ v) else transposeGL (y.map (star (Φ v))))).trace ℂ _ = _
   rw [trace_toLin'_eq, trace_smul, smul_eq_mul]
 
+open scoped Classical in
+/-- For odd `a` and `p v := (Φ v).comp i = s₀`, if `u v j` are the Weyl exponents of `κ` and
+`l σ j = m + k σ j` are the shifted exponents (`a - 1 - u v j.rev` at `Φ v` and `u v j` at
+`star (Φ v)`), then on any `y : GL (Fin a) E` with separable characteristic polynomial, the trace of
+`twistedWeylRep κ p m y⁻¹` is the product over `σ` of `rootCoeffEval` of `genericSchur (l σ)` over
+`s₀` and `(-.X 0) ^ m` over `star s₀`. -/
+private lemma New.Variety.trace_twistedWeylRep_inv_eq_prod_rootCoeffEval {E : Type} [Field E]
+    [CMType E] {a d₀ : ℕ} [NeZero a] [HasQuadSubfield d₀ E] (ha : Odd a) (i : QuadField d₀ →+* E)
+    (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E) {m : ℕ}
+    {u : InfinitePlace E → Fin a → ℤ} {l : (E →+* ℂ) → Fin a → ℕ}
+    (hu : ∀ v j, u v j =
+      κ.2 v + ↑(diagramWeight (rankAt fun _ : InfinitePlace E ↦ Fin a) κ.1 (v, j.rev) + j))
+    (hl : ∀ (σ : E →+* ℂ) (j : Fin a), (l σ j : ℤ) =
+      m + if σ = Φ (.mk σ) then a - 1 - u (.mk σ) j.rev else u (.mk σ) j)
+    {y : GL (Fin a) E} (hy : y.val.charpoly.Separable) :
+    (twistedWeylRep κ (fun v ↦ (Φ v).comp i = s₀) m y⁻¹).trace ℂ (WeylIndex (Fin a) κ.1 → ℂ) =
+      ∏ σ : E →+* ℂ, rootCoeffEval (y.val.charpoly.map σ).roots
+        (if σ.comp i = s₀ then genericSchur (l σ) else (-.X 0) ^ m) := by
+  let p (v : InfinitePlace E) : Prop := (Φ v).comp i = s₀
+  let q (σ : E →+* ℂ) : MvPolynomial (Fin a) ℤ :=
+    if σ.comp i = s₀ then genericSchur (l σ) else (-.X 0) ^ m
+  have hl_pos (v : InfinitePlace E) (j : Fin a) : (l (Φ v) j : ℤ) = m + (a - 1 - u v j.rev) := by
+    simp [hl]
+  have hq_conj_pos (v : InfinitePlace E) (hv : p v) : q (star (Φ v)) = (-.X 0) ^ m := by
+    simp [q, show (Φ v).comp i = s₀ from hv]
+  have hl_neg (v : InfinitePlace E) (j : Fin a) : (l (star (Φ v)) j : ℤ) = m + u v j := by
+    simp [hl]
+  have hq_conj_neg (v : InfinitePlace E) (hv : ¬p v) :
+      q (star (Φ v)) = genericSchur (l (star (Φ v))) := by
+    simp [q, show ¬(Φ v).comp i = s₀ from hv, conjugate_eq_iff_ne]
+  rw [trace_twistedWeylRep_inv κ p m y]
+  exact mul_trace_weylRep_eq_prod_rootCoeffEval ha κ p (u := u) (l := l) hu
+    (fun v _ ↦ hl_pos v) (fun _ hv ↦ ite_eq_left hv) hq_conj_pos
+    (fun v _ ↦ hl_neg v) (fun _ hv ↦ ite_eq_right hv) hq_conj_neg hy
+
 /-- Let `a` be odd, `i` an embedding of the imaginary quadratic field `QuadField d₀` in `E` and `s₀`
 a complex embedding of `QuadField d₀`. A weight `κ` extends to a representation `ξ` of
 `GL (Fin a) E` on which the scalars from `(QuadField d₀)ˣ` (through `i`) act through exponents `A`
@@ -669,24 +704,10 @@ lemma New.Variety.exists_isCoefficientSystem {E : Type} [Field E] [CMType E] {a 
   let q (σ : E →+* ℂ) : MvPolynomial (Fin a) ℤ :=
     if σ.comp i = s₀ then genericSchur (l σ) else (-.X 0) ^ m
   let ξ : Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ) := twistedWeylRep κ p m
-  -- The exponents and polynomials at `Φ v` and at its conjugate, as
-  -- `mul_trace_weylRep_eq_prod_rootCoeffEval` needs them.
-  have hl_pos (v : InfinitePlace E) (j : Fin a) :
-      (l (Φ v) j : ℤ) = m + (a - 1 - u v j.rev) := by simp [hl, k]
-  have hq_conj_pos (v : InfinitePlace E) (hv : p v) : q (star (Φ v)) = (-.X 0) ^ m := by
-    simp [q, show (Φ v).comp i = s₀ from hv]
-  have hl_neg (v : InfinitePlace E) (j : Fin a) :
-      (l (star (Φ v)) j : ℤ) = m + u v j := by simp [hl, k]
-  have hq_conj_neg (v : InfinitePlace E) (hv : ¬p v) :
-      q (star (Φ v)) = genericSchur (l (star (Φ v))) := by
-    simp [q, show ¬(Φ v).comp i = s₀ from hv, conjugate_eq_iff_ne]
   have h_char (y : GL (Fin a) E) (hy : y.val.charpoly.Separable) :
       (ξ y⁻¹).trace ℂ (WeylIndex (Fin a) κ.1 → ℂ) =
-        ∏ σ, rootCoeffEval (y.val.charpoly.map σ).roots (q σ) := by
-    rw [trace_twistedWeylRep_inv κ p m y]
-    exact mul_trace_weylRep_eq_prod_rootCoeffEval ha κ p (u := u) (l := l) (fun _ _ ↦ rfl)
-      (fun v _ ↦ hl_pos v) (fun _ hv ↦ ite_eq_left hv) hq_conj_pos
-      (fun v _ ↦ hl_neg v) (fun _ hv ↦ ite_eq_right hv) hq_conj_neg hy
+        ∏ σ, rootCoeffEval (y.val.charpoly.map σ).roots (q σ) :=
+    trace_twistedWeylRep_inv_eq_prod_rootCoeffEval ha i s₀ κ (fun _ _ ↦ rfl) hl hy
   let μ : ℕ := m * a * Core.numInfPlaces E
   obtain ⟨A, h_scalar⟩ := exists_twistedWeylRep_scalar (a := a) i s₀ κ m
   -- Each jump at `σ` is some `k σ j = l σ j - m`, so adding `μ` gives the weight in

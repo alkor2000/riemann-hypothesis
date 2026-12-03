@@ -154,6 +154,28 @@ private lemma New.Selmer.isCupOrthogonal_of_comesFromClass [TopologicalSpace Γ]
   -- The cup product of `q ∘ a` and `z` under `b` is that of `a` and `z` under `P`.
   exact ⟨⟨cont_red hY q ha, cocycle_eq⟩, q ∘ a, rfl, fun z hz ↦ hz Y P hY a ha⟩
 
+/-- If `𝒥.toGp` is an open embedding and the lattice `matrixLattice σ` is potentially crystalline,
+then `actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ` defines a continuous action of `Γ` on the
+discrete module `(R / ℓ ^ m) ^ d`: each orbit map `g ↦ g • τ x` is a coboundary plus a constant. -/
+private lemma New.Selmer.continuous_actionRep_quotSpan [TopologicalSpace Γ]
+    [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {σ : Γ →* Matrix d d R}
+    (hL : IsPotentiallyCrystalline (matrixLattice σ).ρ) (m : ℕ)
+    [TopologicalSpace (QuotSpan (ℓ ^ m : R))] [DiscreteTopology (QuotSpan (ℓ ^ m : R))] :
+    Continuous fun p : Γ × (d → QuotSpan (ℓ ^ m : R)) ↦
+      actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ p.1 p.2 := by
+  let L : GalLattice R Γ := matrixLattice σ
+  let τ : (d → R) →ₗ[R] d → QuotSpan (ℓ ^ m : R) := (mkQ (R ∙ (ℓ : R) ^ m)).compLeft d
+  have τ_surj : Surjective τ := mk_surjective.comp_left
+  have τ_equiv (g : Γ) (x : L) : τ (L.ρ g x) = σ g • τ x :=
+    funext fun i ↦ map_sum (mkQ (R ∙ (ℓ : R) ^ m)) (fun j : d ↦ σ g i j * x j) Finset.univ
+  suffices ∀ x : L, Continuous fun g : Γ ↦ σ g • τ x by
+    simpa [τ_surj.forall, continuous_prod_of_discrete_right]
+  intro x
+  have h_cob : Continuous (τ ∘ fun g : Γ ↦ L.ρ g x - x) :=
+    continuous_comp h_emb hL τ.toAddMonoidHom (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (τ y))
+      (coboundary_mem x)
+  simpa [Function.comp_def, τ_equiv] using h_cob.add_const (τ x)
+
 /-- Let the map `𝒥.toGp` from `Γ` to the absolute Galois group of `ℚ_ℓ` be an open embedding, and
 let `R` be the integer ring of a finite extension of `ℚ_ℓ`. Let `InClass F K U` be the class of
 potentially crystalline `Γ`-lattices `Y` over `R` such that `Bmax ⊗ Y` is spanned by the periods
@@ -194,13 +216,9 @@ lemma New.Selmer.relLength_le_of_comesFromClass [TopologicalSpace Γ] [IsTopolog
       (ha : a ∈ crysCocycles Y.ρ) : Continuous ((τ ∘ₗ q) ∘ a) :=
     continuous_comp h_emb hY.isPotentiallyCrystalline (τ ∘ₗ q).toAddMonoidHom
       (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (τ (q y))) ha
-  -- So `L / ℓ ^ m` is a discrete `Γ`-module: `g ↦ g • τ x` is a coboundary plus a constant.
   have h_cont : Continuous fun p : Γ × (d → QuotSpan (ℓ ^ m : R)) ↦
-      actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ p.1 p.2 := by
-    suffices ∀ x : L, Continuous fun g : Γ ↦ σ g • τ x by
-      simpa [τ_surj.forall, continuous_prod_of_discrete_right]
-    intro x
-    simpa [τ_equiv] using (cont_red (Y := L) hL .id (coboundary_mem x)).add_const (τ x)
+      actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ p.1 p.2 :=
+    continuous_actionRep_quotSpan h_emb hL.isPotentiallyCrystalline m
   let V : DiscreteModule ℤ_[ℓ] Γ := .of (actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ) h_cont
   let A : Submodule R (Γ → d → QuotSpan (ℓ ^ m : R)) := (crysCocycles L.ρ).map (τ.compLeft Γ)
   let H : Submodule R (Γ → L.tateDual) := cupOrthogonal (InClass F K U) L.tateDual

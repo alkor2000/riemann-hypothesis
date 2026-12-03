@@ -107,20 +107,24 @@ instance besselGraphMeasure_sFinite : SFinite 𝔰.besselGraphMeasure := by
   unfold besselGraphMeasure
   infer_instance
 
+/-- Conjugation of an element of the unipotent subgroup `besselU` by `embedH h`. -/
+private def conjBesselU (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (u : (𝔰.middleGram (1 : ℂ)).besselU) :
+    (𝔰.middleGram (1 : ℂ)).besselU :=
+  ⟨embedH h * u * (embedH h)⁻¹, (𝔰.embedH_conj_mem_besselU_iff h _).2 u.property⟩
+
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is invariant under right multiplication. -/
 instance besselGraphMeasure_isMulRightInvariant :
     𝔰.besselGraphMeasure.IsMulRightInvariant := by
   -- Right multiplication by `h' u'` sends `(u, h)` to `(h'⁻¹ u h' u', h h')`, and conjugation by
   -- `h'⁻¹` preserves `du`.
   refine ⟨𝔰.besselGraphChart.surjective.forall.2 fun (u', h') ↦ ?_⟩
-  let conj (u : (𝔰.middleGram (1 : ℂ)).besselU) : (𝔰.middleGram (1 : ℂ)).besselU :=
-    ⟨embedH h'⁻¹ * u * (embedH h'⁻¹)⁻¹, (𝔰.embedH_conj_mem_besselU_iff h'⁻¹ _).2 u.property⟩
-  have h_conj : MeasurePreserving conj 𝔰.besselHaar 𝔰.besselHaar :=
+  have h_conj : MeasurePreserving (𝔰.conjBesselU h'⁻¹) 𝔰.besselHaar 𝔰.besselHaar :=
     measurePreserving_conj_bessel mem_besselU besselS_le_normalizer_besselU
       (𝔰.embedH_mem_besselS h'⁻¹)
-  have h_semiconj : Function.Semiconj 𝔰.besselGraphChart (Prod.map (conj · * u') (· * h'))
+  have h_semiconj : Function.Semiconj 𝔰.besselGraphChart
+      (Prod.map (𝔰.conjBesselU h'⁻¹ · * u') (· * h'))
       (· * 𝔰.besselGraphChart (u', h')) :=
-    fun q ↦ Subtype.ext (by simp [conj, mul_assoc])
+    fun q ↦ Subtype.ext (by simp [conjBesselU, mul_assoc])
   exact ((𝔰.besselGraphChart.measurable.measurePreserving _).of_semiconj
     ((h_conj.mul_right _ u').prod (measurePreserving_mul_right volume h')) h_semiconj
     (by fun_prop)).map_eq
@@ -131,15 +135,14 @@ instance besselGraphMeasure_isMulLeftInvariant :
   -- Left multiplication by `h' u'` sends `(u, h)` to `(c h * u, h' h)` with `c h = h⁻¹ u' h`: over
   -- each `h` this is a left translation of `U`.
   refine ⟨𝔰.besselGraphChart.surjective.forall.2 fun (u', h') ↦ ?_⟩
-  let c (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) : (𝔰.middleGram (1 : ℂ)).besselU :=
-    ⟨embedH k⁻¹ * u' * (embedH k⁻¹)⁻¹, (𝔰.embedH_conj_mem_besselU_iff k⁻¹ _).2 u'.property⟩
-  have h_skew : MeasurePreserving (fun q ↦ (h' * q.1, c q.1 * q.2))
+  have h_skew : MeasurePreserving (fun q ↦ (h' * q.1, 𝔰.conjBesselU q.1⁻¹ u' * q.2))
       (volume.prod 𝔰.besselHaar) (volume.prod 𝔰.besselHaar) :=
-    (measurePreserving_mul_left volume h').skew_product (by fun_prop)
-      (.of_forall fun k ↦ map_mul_left_eq_self _ (c k))
-  have h_semiconj : Function.Semiconj 𝔰.besselGraphChart (fun q ↦ (c q.2 * q.1, h' * q.2))
+    (measurePreserving_mul_left volume h').skew_product (by fun_prop [conjBesselU])
+      (.of_forall fun k ↦ map_mul_left_eq_self _ (𝔰.conjBesselU k⁻¹ u'))
+  have h_semiconj : Function.Semiconj 𝔰.besselGraphChart
+      (fun q ↦ (𝔰.conjBesselU q.2⁻¹ u' * q.1, h' * q.2))
       (𝔰.besselGraphChart (u', h') * ·) :=
-    fun q ↦ Subtype.ext (by simp [c, mul_assoc])
+    fun q ↦ Subtype.ext (by simp [conjBesselU, mul_assoc])
   exact ((𝔰.besselGraphChart.measurable.measurePreserving _).of_semiconj
     (Measure.measurePreserving_swap.comp (h_skew.comp Measure.measurePreserving_swap)) h_semiconj
     (by fun_prop)).map_eq

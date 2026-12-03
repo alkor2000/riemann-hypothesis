@@ -378,25 +378,23 @@ private lemma New.DiscreteSeries.isUnitary_and_dist_one_le_of_isotropic_projecti
     simp [abs_of_pos, inv_le_one₀, add_pos, hc, hc.le]
   simpa [y, q, norm_smul, hc, abs_of_pos] using h_norm
 
-/-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
-`J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
-within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
-factor `1 + c`: this element `g` has `g * A = (1 + c) • A`, and `wᴴ * J * g * v = wᴴ * J * v`
-whenever `Aᴴ * J * v = 0` and `Aᴴ * J * w = 0`. -/
-theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n] [DecidableEq n]
-    {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J] (hA : Aᴴ * (J * A) = 0)
-    (x : U J) {c : ℝ} (hc : 0 < c) :
-    ∃ y : U J,
-      dist (y : Matrix n n ℂ) 1 ≤ c ∧
-      (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos one_pos hc).ne')) ∈
-        dilationGroup A := by
-  -- Let `p` be the orthogonal projection onto the span of the columns of `x⁻¹ * A`, the
-  -- orthogonal complement of the kernel of `B = (x⁻¹ * A)ᴴ`, and `q = J * p * J`.
-  -- The dilation is `y = 1 + c • p - (c / (1 + c)) • q`.
-  let X : Matrix n n ℂ := x
+/-- For a hermitian involution `J`, an isotropic matrix `A` (`Aᴴ * (J * A) = 0`), and `x ∈ U J`,
+there is an orthogonal projection `p` onto the column space of `x⁻¹ * A` whose range is
+`J`-isotropic (`p * (J * p) = 0`), and which satisfies the orthogonality identities needed to
+construct a dilation along `A`. -/
+private lemma New.DiscreteSeries.exists_isotropic_projection_for_dilation {n m : Type} [Fintype n]
+    [DecidableEq n] {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J]
+    (hA : Aᴴ * (J * A) = 0) (x : U J) :
+    let X : Matrix n n ℂ := x
+    ∃ p : Matrix n n ℂ, IsStarProjection p ∧
+      p * (X⁻¹ * A) = X⁻¹ * A ∧
+      (∀ {l : Type} (v : Matrix n l ℂ), Aᴴ * (J * v) = 0 → p * (J * (X⁻¹ * v)) = 0) ∧
+      (∀ {l : Type} (w : Matrix n l ℂ), Aᴴ * (J * w) = 0 → ∀ z : Matrix n n ℂ,
+        wᴴ * (J * (X * (p * z))) = 0) ∧
+      p * (J * p) = 0 := by
+  intro X
   let B : Matrix m n ℂ := Aᴴ * (J * X * J)
   obtain ⟨p, hp, h_ker⟩ := exists_isStarProjection_mul_eq_zero_iff B
-  let q : Matrix n n ℂ := J * p * J
   have hp_herm : pᴴ = p := hp.isSelfAdjoint
   have hJ_herm : Jᴴ = J := hJ.isHermitian
   have hJ_cancel {l : Type} (v : Matrix n l ℂ) : J * (J * v) = v := by
@@ -419,12 +417,33 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
   -- As `A` is isotropic, so is the range of `p`.
   have h_isotropic : p * (J * p) = 0 := by
     simpa [h_ker, B, Matrix.mul_assoc, hJ_cancel] using h_kill_adjoint A hA 1
+  exact ⟨p, hp, h_fix, h_kill, h_kill_adjoint, h_isotropic⟩
+
+/-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
+`J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
+within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
+factor `1 + c`: this element `g` has `g * A = (1 + c) • A`, and `wᴴ * J * g * v = wᴴ * J * v`
+whenever `Aᴴ * J * v = 0` and `Aᴴ * J * w = 0`. -/
+theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n] [DecidableEq n]
+    {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J] (hA : Aᴴ * (J * A) = 0)
+    (x : U J) {c : ℝ} (hc : 0 < c) :
+    ∃ y : U J,
+      dist (y : Matrix n n ℂ) 1 ≤ c ∧
+      (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos one_pos hc).ne')) ∈
+        dilationGroup A := by
+  -- Take the isotropic orthogonal projection `p` onto the column space of `x⁻¹ * A`, and form
+  -- `y = 1 + c • p - (c / (1 + c)) • (J * p * J)`.
+  let X : Matrix n n ℂ := x
+  obtain ⟨p, hp, h_fix, h_kill, h_kill_adjoint, h_isotropic⟩ :=
+    exists_isotropic_projection_for_dilation hA x
+  let q : Matrix n n ℂ := J * p * J
+  have hJ_cancel (v : Matrix n n ℂ) : J * (J * v) = v := by simp [← J.mul_assoc, hJ.mul_self]
   let y : Matrix n n ℂ := 1 + c • (p - (1 + c)⁻¹ • q)
-  obtain ⟨hy, h_dist⟩ := isUnitary_and_dist_one_le_of_isotropic_projection hp hp_herm hJ_herm
-    hJ_cancel h_isotropic hc
+  obtain ⟨hy, h_dist⟩ := isUnitary_and_dist_one_le_of_isotropic_projection hp hp.isSelfAdjoint
+    hJ.isHermitian hJ_cancel h_isotropic hc
   refine ⟨of hJ.isUnit y hy, h_dist, ?_, fun v w hv hw ↦ ?_⟩
   · -- On `x⁻¹ * A` the projection `p` is the identity and `q` vanishes.
-    simp [y, q, X, Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_add, h_fix,
+    simp [y, q, Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_add, h_fix,
       h_kill A hA, add_smul]
   · -- Between vectors `J`-orthogonal to `A` the terms with `p` and with `q` both vanish.
     suffices wᴴ * (J * (X * y * X⁻¹ * v)) = wᴴ * (J * v) by simpa [X] using this

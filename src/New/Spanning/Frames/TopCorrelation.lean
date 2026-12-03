@@ -621,6 +621,39 @@ private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     simp only [π, Φ, Ψ]
     rw [h_weight, unfoldedPairing_mul_inv Z p q hkτ hgσ, mul_assoc (φ _)]
 
+omit h in
+/-- Evaluating the inner integral of the substituted integrand `Ψ` over
+`(F.measureH × F.floorMeasure 𝔰.ϱ)²` at a fixed `(x, y)` gives
+`F.formIntegrand 𝔰.ϱ p q Z.besselVector x φ y`. -/
+private lemma integral_unfoldedPairing_inner (φ : T.G → ℂ) (z : T.G × T.G)
+    (hz : Integrable
+      (fun w : (T.G × T.G) × (T.G × T.G) ↦
+        let ((k, τ), (g, σ)) := w
+        let u : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * z.2
+        φ (σ * τ⁻¹) * ⟪Z.besselVector (g * σ * z.2), Z.besselVector (g * σ * z.2 * z.1)⟫_ℂ *
+          ⟪Z.besselVector (weylRatio 𝔰.ϱ p q * u * z.1), Z.besselVector u⟫_ℂ)
+      ((F.measureH.prod (F.floorMeasure 𝔰.ϱ)).prod (F.measureH.prod (F.floorMeasure 𝔰.ϱ)))) :
+    ∫ w : (T.G × T.G) × (T.G × T.G),
+        (let ((k, τ), (g, σ)) := w
+        let u : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * z.2
+        φ (σ * τ⁻¹) * ⟪Z.besselVector (g * σ * z.2), Z.besselVector (g * σ * z.2 * z.1)⟫_ℂ *
+          ⟪Z.besselVector (weylRatio 𝔰.ϱ p q * u * z.1), Z.besselVector u⟫_ℂ)
+      ∂((F.measureH.prod (F.floorMeasure 𝔰.ϱ)).prod (F.measureH.prod (F.floorMeasure 𝔰.ϱ))) =
+      F.formIntegrand 𝔰.ϱ p q Z.besselVector z.1 φ z.2 := by
+  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+  let Ψ : (T.G × T.G) × (T.G × T.G) → ℂ := fun ((k, τ), (g, σ)) ↦
+    let u : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * z.2
+    φ (σ * τ⁻¹) * ⟪Z.besselVector (g * σ * z.2), Z.besselVector (g * σ * z.2 * z.1)⟫_ℂ *
+      ⟪Z.besselVector (weylRatio 𝔰.ϱ p q * u * z.1), Z.besselVector u⟫_ℂ
+  have h_swap : (fun w₂ : T.G × T.G ↦ ∫ w₁ : T.G × T.G, Ψ (w₁, w₂) ∂ηθ) =ᵐ[ηθ]
+      fun w₂ : T.G × T.G ↦ ∫ τ : T.G, ∫ k : T.G, Ψ ((k, τ), w₂)
+        ∂F.measureH ∂F.floorMeasure 𝔰.ϱ :=
+    hz.prod_left_ae.mono fun w₂ hw₂ ↦ integral_prod_symm _ hw₂
+  rw [integral_prod_symm _ hz, integral_congr_ae h_swap,
+    integral_prod_symm _ (hz.integral_prod_right.congr h_swap)]
+  simp [Ψ, ← integral_conj, formIntegrand, partialCorrelationProduct, partialCorrelation,
+    descConv, mul_assoc, mul_left_comm (φ _), integral_const_mul, integral_mul_const]
+
 /-- Let `F` be a large lattice datum, and let the weight `φ x` be `P.ψ (ξ * θ)`, with `P.ψ` the
 additive character of the place and `θ = ⟨z, x z⟩` the last diagonal entry of `T.frameGram x`, `z`
 being the last frame vector. Let `f l` be `φ l⁻¹` times the pairing of the scaled orbital integrals
@@ -669,22 +702,12 @@ lemma floorForm_top_eq_integral (ξ : A) :
     measurePreserving_unfoldedPairing_subst Z p q h_inv
   have hΨ_int : Integrable Ψ ((ηθ.prod ηθ).prod ν) :=
     (h_mp.integrable_comp_of_integrable h_int).congr h_ae
-  -- The inner integral over `(k, τ)` and `(g, σ)` gives `F.formIntegrand`.
-  have h_inner (z : T.G × T.G) (hz : Integrable (fun w ↦ Ψ (w, z)) (ηθ.prod ηθ)) :
-      ∫ w, Ψ (w, z) ∂ηθ.prod ηθ = F.formIntegrand 𝔰.ϱ p q W z.1 φ z.2 := by
-    have h_swap : (fun w₂ : T.G × T.G ↦ ∫ w₁ : T.G × T.G, Ψ ((w₁, w₂), z) ∂ηθ) =ᵐ[ηθ]
-        fun w₂ : T.G × T.G ↦ ∫ τ : T.G, ∫ k : T.G, Ψ (((k, τ), w₂), z)
-          ∂F.measureH ∂F.floorMeasure 𝔰.ϱ :=
-      hz.prod_left_ae.mono fun w₂ hw₂ ↦ integral_prod_symm _ hw₂
-    rw [integral_prod_symm _ hz, integral_congr_ae h_swap,
-      integral_prod_symm _ (hz.integral_prod_right.congr h_swap)]
-    simp [Ψ, ← integral_conj, formIntegrand, partialCorrelationProduct, partialCorrelation,
-      descConv, mul_assoc, mul_left_comm (φ _), integral_const_mul, integral_mul_const]
   refine ⟨(h_int.integral_prod_left.const_mul _).congr hf, ?_⟩
   calc F.floorForm 𝔰.ϱ p q W φ
     _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ w, Ψ w ∂(ηθ.prod ηθ).prod ν := by
       rw [floorForm, integral_prod_symm _ hΨ_int,
-        integral_congr_ae (hΨ_int.prod_left_ae.mono h_inner)]
+        integral_congr_ae (hΨ_int.prod_left_ae.mono fun z hz ↦
+          integral_unfoldedPairing_inner Z p q φ z hz)]
     _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂μ_top := by
       rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← h_mp.map_eq,
         integral_map h_mp.measurable.aemeasurable (h_mp.map_eq.symm ▸ h_int.aestronglyMeasurable)]

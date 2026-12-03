@@ -241,17 +241,19 @@ lemma pullSections_coordSection (i : ι) :
     pullSections φ hf e (coordSection h i) = coordSection (e ▸ h.pull f) i := by
   aesop
 
-/-- Here `IsSectionLift L' L f Φ` means that `Φ : H⁰(L) → H⁰(L')` is pull-back of sections along
-`f : X' ⟶ X` followed by some isomorphism `f^*L ≅ L'`. If `Θ` lifts `g : X'' ⟶ X'` from sections of
-`L'` to sections of `L''` (over `R''`), and `Φ` lifts `f : X' ⟶ X` from sections of `L` to sections
-of `L'`, then `Θ ∘ Φ` lifts the composite `g ≫ f` from sections of `L` to sections of `L''`. -/
-lemma IsSectionLift.comp {X'' : Over (Spec (CommRingCat.of R''))} {μ : Type}
-    {L'' : LineBundle X''.left μ} {g : X''.left ⟶ X'.left} {Θ : ↥(L'.H0 R') → ↥(L''.H0 R'')}
-    (hΘ : IsSectionLift (R' := R'') (X' := X'') (κ := μ) L'' L' g Θ)
-    (hΦ : IsSectionLift L' L f Φ) :
-    IsSectionLift L'' L (g ≫ f) (Θ ∘ Φ) := by
-  obtain ⟨v, hv⟩ := hΘ
-  obtain ⟨u, hu⟩ := hΦ
+/-- Given frames `v` of `L'' ⊗ (g^* L')⁻¹` and `u` of `L' ⊗ (f^* L)⁻¹`, the local products
+`v (i, b) * g^* u (b, a)` glue over the cover of `g^* L'` to a frame `w` of
+`L'' ⊗ ((g ≫ f)^* L)⁻¹`. -/
+private lemma exists_frame_mul_comp {X'' : Over (Spec (CommRingCat.of R''))} {μ : Type}
+    {L'' : LineBundle X''.left μ} {g : X''.left ⟶ X'.left}
+    {v : μ × κ → PointFn X''.left} {u : κ × ι → PointFn X'.left}
+    (hv : (L''.mul (L'.pull g).inv).IsFrame v) (hu : (L'.mul (L.pull f).inv).IsFrame u) :
+    ∃ w : μ × ι → PointFn X''.left,
+      (L''.mul (L.pull (g ≫ f)).inv).IsFrame w ∧
+      ∀ (i : μ) (a : ι) (b : κ) (A : CommRingCat) (t : Spec A ⟶ X''.left),
+        LandsIn t ((L''.mul (L.pull (g ≫ f)).inv).opens (i, a)) →
+        LandsIn t ((L'.pull g).opens b) →
+        w (i, a) A t = v (i, b) A t * u (b, a) A (t ≫ g) := by
   -- Let `T` be the trivial bundle on the cover of `L'.pull g`. The products
   -- `v (i, b) * g^* u (b, a)` form a frame of `M ⊗ T⁻¹`, where `M = L'' ⊗ ((g ≫ f)^* L)⁻¹`.
   let T : LineBundle X''.left κ := mk _ 1 (L'.pull g).cover
@@ -262,22 +264,43 @@ lemma IsSectionLift.comp {X'' : Over (Spec (CommRingCat.of R''))} {μ : Type}
     grind [L'.transition_trans]
   -- Applied to the frame `1` of `T`, they glue to a frame `w` of `M`.
   have h_one : T.IsFrame 1 := by simp [T, IsFrame, IsSection, IsRegularOn]
-  obtain ⟨w, ⟨⟨hw_reg, -⟩, -⟩, hw_eq, hw_frame⟩ :=
+  obtain ⟨w, -, hw_eq, hw_frame⟩ :=
     exists_section_mul (𝟙 X''.left) h_frame.left h_one.left (h_fibre := by simp)
-  refine ⟨w, hw_frame h_frame h_one, fun s i a ↦ ?_⟩
+  refine ⟨w, hw_frame h_frame h_one, fun i a b A t ht htb ↦ ?_⟩
+  simpa [M, T] using hw_eq (i, a) b A t (by simpa [M] using ht) (by simpa [T] using htb)
+
+/-- Here `IsSectionLift L' L f Φ` means that `Φ : H⁰(L) → H⁰(L')` is pull-back of sections along
+`f : X' ⟶ X` followed by some isomorphism `f^*L ≅ L'`. If `Θ` lifts `g : X'' ⟶ X'` from sections of
+`L'` to sections of `L''` (over `R''`), and `Φ` lifts `f : X' ⟶ X` from sections of `L` to sections
+of `L'`, then `Θ ∘ Φ` lifts the composite `g ≫ f` from sections of `L` to sections of `L''`. -/
+lemma IsSectionLift.comp {X'' : Over (Spec (CommRingCat.of R''))} {μ : Type}
+    {L'' : LineBundle X''.left μ} {g : X''.left ⟶ X'.left} {Θ : ↥(L'.H0 R') → ↥(L''.H0 R'')}
+    (hΘ : IsSectionLift (R' := R'') (X' := X'') (κ := μ) L'' L' g Θ)
+    (hΦ : IsSectionLift L' L f Φ) :
+    IsSectionLift L'' L (g ≫ f) (Θ ∘ Φ) := by
+  obtain ⟨v, hv_frame, hv⟩ := hΘ
+  obtain ⟨u, hu_frame, hu⟩ := hΦ
+  obtain ⟨w, hw_frame, hw_eq⟩ := exists_frame_mul_comp hv_frame hu_frame
+  let M := L''.mul (L.pull (g ≫ f)).inv
+  refine ⟨w, hw_frame, fun s i a ↦ ?_⟩
   -- Both sides are regular on `M.opens (i, a)`, and on the `b`-th member of the cover of
   -- `L'.pull g` both are `v (i, b) * g^* u (b, a) * (g ≫ f)^* s`.
   obtain ⟨⟨hΘΦ_reg, -⟩, -⟩ := (Θ (Φ s)).prop
   obtain ⟨⟨hs_reg, -⟩, -⟩ := s.prop
   have h_left : ((Θ (Φ s)).val i).IsRegularOn (M.opens (i, a)) := (hΘΦ_reg i).mono inf_le_left
   have h_right : (w (i, a) * pull (g ≫ f) (s.val a)).IsRegularOn (M.opens (i, a)) :=
-    ((hw_reg (i, a)).mul ((hs_reg a).pull (g ≫ f))).mono (le_inf le_rfl inf_le_right)
+    ((hw_frame.left.left (i, a)).mul ((hs_reg a).pull (g ≫ f))).mono (le_inf le_rfl inf_le_right)
   have h_local (b : κ) (A : CommRingCat) (t : Spec A ⟶ X''.left)
       (ht : LandsIn (t ≫ 𝟙 X''.left) (M.opens (i, a))) (htb : LandsIn t ((L'.pull g).opens b)) :
       (Θ (Φ s)).val i A (t ≫ 𝟙 X''.left) =
         (w (i, a) * pull (g ≫ f) (s.val a)) A (t ≫ 𝟙 X''.left) := by
-    simp [M, T, IsFrame, IsSection, IsRegularOn] at hu hv hw_eq ht htb ⊢
-    grind
+    rw [Category.comp_id] at ht ⊢
+    have ⟨h_ti, h_ta⟩ : LandsIn t (L''.opens i) ∧ LandsIn (t ≫ g ≫ f) (L.opens a) := by
+      simpa [M] using ht
+    rw [hv (Φ s) i b A t h_ti htb,
+      hu s b a A (t ≫ g) htb (by simpa [Category.assoc] using h_ta),
+      ← mul_assoc, ← hw_eq i a b A t ht htb]
+    simp [Category.assoc]
   simpa [M] using h_left.ext_of_dominant (𝟙 _) h_right (L'.pull g) h_local
 
 /-- If X' is a commutative group scheme over R' whose global functions are constant, two maps

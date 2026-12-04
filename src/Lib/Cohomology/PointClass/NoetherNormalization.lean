@@ -409,6 +409,49 @@ private lemma exists_algHom_comp_eq_smul {G B K Ω : Type} [CommRing B] [Algebra
   refine ⟨χ, fun σ ↦ funext fun i ↦ ?_⟩
   simpa [Function.HasUncurry.uncurry] using DFunLike.congr_fun hχ (X (σ, i))
 
+/-- In the Galois hull `B` of `x` over `A = k[X₀, …, X_d]`, if `φ, ψ : B →ₐ[k] K` into an
+algebraically closed field satisfy `u • φ ∘ f ∘ X = ψ ∘ f ∘ X`, then some `τ : Gal(B/A)` shifts
+the conjugates `b σ = σ ∘ x` so that `ψ ∘ b σ = u • φ ∘ b (τ * σ)` for all `σ`. -/
+private lemma exists_galois_shift {B K Ω : Type} [CommRing B] [Algebra k B]
+    [Algebra (MvPolynomial (Fin (d + 1)) k) B]
+    [IsScalarTower k (MvPolynomial (Fin (d + 1)) k) B]
+    [_root_.Finite Gal(B/MvPolynomial (Fin (d + 1)) k)]
+    [Algebra.IsInvariant (MvPolynomial (Fin (d + 1)) k) B
+      Gal(B/MvPolynomial (Fin (d + 1)) k)]
+    [Field K] [IsAlgClosed K] [Algebra k K] [Field Ω] [Algebra L Ω] [Algebra k Ω]
+    [IsScalarTower k L Ω] (hΛ : IsNoetherNormalization Λ g) {t : Ω} (ht : Transcendental L t)
+    (ht_ne : t ≠ 0) (j : B →ₐ[k] Ω) (hj_ker : ∀ r : B, j r = 0 → r = 0)
+    (hfin : (algebraMap (MvPolynomial (Fin (d + 1)) k) B).Finite)
+    (hjf : j ∘ algebraMap (MvPolynomial (Fin (d + 1)) k) B ∘ X =
+      evalForms Λ (t • toAlgHom k L Ω ∘ g))
+    {x : ι → B}
+    (hb : ∀ σ : Gal(B/MvPolynomial (Fin (d + 1)) k), IsHomogeneousSolution k g (σ ∘ x))
+    (hΛb : ∀ σ : Gal(B/MvPolynomial (Fin (d + 1)) k),
+      evalForms Λ (σ ∘ x) = algebraMap (MvPolynomial (Fin (d + 1)) k) B ∘ X)
+    (φ ψ : B →ₐ[k] K) (u : K)
+    (hu : u • φ ∘ algebraMap (MvPolynomial (Fin (d + 1)) k) B ∘ X =
+      ψ ∘ algebraMap (MvPolynomial (Fin (d + 1)) k) B ∘ X) :
+    ∃ τ : Gal(B/MvPolynomial (Fin (d + 1)) k),
+      ∀ σ : Gal(B/MvPolynomial (Fin (d + 1)) k), ψ ∘ (σ ∘ x) = u • φ ∘ ((τ * σ) ∘ x) := by
+  let A : Type := MvPolynomial (Fin (d + 1)) k
+  let f : A →ₐ[k] B := toAlgHom k A B
+  let b (σ : Gal(B/A)) : ι → B := σ ∘ x
+  -- Dividing by `t`: `t⁻¹ • j ∘ b σ` is integral over `L`, since `Λ` has values in `L` there.
+  have hw_int (σ : Gal(B/A)) (i : ι) : IsIntegral L ((t⁻¹ • j ∘ b σ) i) := by
+    refine hΛ.2 (toAlgHom k L Ω) (evalForms Λ g) _ ((hb σ).smul j t⁻¹) ?_ i
+    simpa [hΛb, hjf, ht_ne] using evalForms_map Λ (toAlgHom k L Ω) g
+  -- So scaling `φ ∘ b` by `u` is induced by a map `χ` on `B`; it agrees with `ψ` on `A`.
+  obtain ⟨χ, hχb⟩ : ∃ χ : B →ₐ[k] K, ∀ σ : Gal(B/A), χ ∘ b σ = u • φ ∘ b σ :=
+    exists_algHom_comp_eq_smul ht ht_ne j hj_ker b hw_int f hfin 1 (hΛb 1) φ u
+  have hχf : χ ∘ f ∘ X = u • φ ∘ f ∘ X := by
+    simpa [b, f, hΛb] using congrArg (evalForms Λ) (hχb 1)
+  have h_agree : χ.comp f = ψ.comp f := algHom_ext (congrFun (hχf.trans hu))
+  obtain ⟨τ, hτ⟩ := TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq A Gal(B/A)
+    χ.toRingHom ψ.toRingHom (congrArg AlgHom.toRingHom h_agree)
+  refine ⟨τ, fun σ ↦ ?_⟩
+  rw [← hχb (τ * σ)]
+  exact funext fun i ↦ (RingHom.congr_fun hτ (b σ i)).symm
+
 variable [CharZero k] [Finite ι]
 
 /-- The Galois closure of a Noether normalisation `Λ` of a finite tuple `g`: a finite group `G`, a
@@ -447,7 +490,6 @@ lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalizatio
   -- Take `t` transcendental over `L`. The values of `Λ` at `t • g` are algebraically independent,
   -- so they embed `A = k[X]` in an algebraically closed field `Ω`, and `t • g` is integral over
   -- `A`. `B` is a Galois hull of `t • g` over `A` and the `b σ` are the conjugates of `t • g`.
-  obtain ⟨h_no_rel, h_integral⟩ := hΛ
   let Ω : Type := AlgebraicClosure (RatFunc L)
   let inc : L →ₐ[k] Ω := toAlgHom k L Ω
   let A : Type := MvPolynomial (Fin (d + 1)) k
@@ -461,10 +503,10 @@ lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalizatio
   have h_faithful : FaithfulSMul A Ω := by
     refine (faithfulSMul_iff_algebraMap_injective A Ω).mpr
       (algebraicIndependent_iff.mpr fun F ↦ ?_)
-    simpa [aeval_X_left_apply] using! h_no_rel.aeval_eq_zero_of_transcendental ht
+    simpa [aeval_X_left_apply] using! hΛ.1.aeval_eq_zero_of_transcendental ht
   have h_forms_X : evalForms Λ (t • inc ∘ g) = aeval (R := k) (evalForms Λ (t • inc ∘ g)) ∘ X :=
     funext fun l ↦ (aeval_X _ l).symm
-  have h_int (i : ι) : IsIntegral A ((t • inc ∘ g) i) := h_integral (aeval _) X _ h_tg h_forms_X i
+  have h_int (i : ι) : IsIntegral A ((t • inc ∘ g) i) := hΛ.2 (aeval _) X _ h_tg h_forms_X i
   -- `incA : B → Ω` is an injective `A`-algebra map with `incA ∘ x = t • inc ∘ g`
   obtain ⟨B, fintypeGal, incA, x, hinv, hfin, h_incA_inj, h_incA_x⟩ := exists_galois_hull h_int
   algebraize [(algebraMap A B).comp C]
@@ -488,25 +530,11 @@ lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalizatio
     exact funext fun i ↦ σ.commutes (X i)
   have hf_inj : Injective f := .of_comp (f := incA) fun a a' h ↦
     algebraMap_injective A Ω <| by simpa [f] using h
-  refine ⟨{
+  exact ⟨{
     G := .of Gal(B/A), B := .of k B, fintype := inferInstance, f := f, b := b,
     isHomogeneousSolution := hb, evalForms_eq := hΛb, finite := hfin, injective := hf_inj,
-    exists_shift := fun {K _ _ _} φ ψ u hu ↦ ?_ }⟩
-  -- Dividing by `t`: `t⁻¹ • j ∘ b σ` is integral over `L`, since `Λ` has values in `L` there.
-  have hw_int (σ : Gal(B/A)) (i : ι) : IsIntegral L ((t⁻¹ • j ∘ b σ) i) := by
-    refine h_integral inc (evalForms Λ g) _ ((hb σ).smul j t⁻¹) ?_ i
-    simp [hΛb, hjf, ht_ne]
-  -- So scaling `φ ∘ b` by `u` is induced by a map `χ` on `B`; it agrees with `ψ` on `A`.
-  obtain ⟨χ, hχb⟩ : ∃ χ : B →ₐ[k] K, ∀ σ : Gal(B/A), χ ∘ b σ = u • φ ∘ b σ :=
-    exists_algHom_comp_eq_smul ht ht_ne j hj_ker b hw_int f hfin 1 (hΛb 1) φ u
-  have hχf : χ ∘ f ∘ X = u • φ ∘ f ∘ X := by
-    simpa [hΛb] using congrArg (evalForms Λ) (hχb 1)
-  have h_agree : χ.comp f = ψ.comp f := algHom_ext (congrFun (hχf.trans hu))
-  obtain ⟨τ, hτ⟩ := TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq A Gal(B/A)
-    χ.toRingHom ψ.toRingHom (congrArg AlgHom.toRingHom h_agree)
-  refine ⟨τ, fun σ ↦ ?_⟩
-  rw [← hχb (τ * σ)]
-  exact funext fun i ↦ (RingHom.congr_fun hτ (b σ i)).symm
+    exists_shift := fun φ ψ u hu ↦
+      exists_galois_shift hΛ ht ht_ne j hj_ker hfin hjf hb hΛb φ ψ u hu }⟩
 
 /-- The Galois closure of a Noether normalisation `Λ` of a finite tuple `g` with entries in a field
 `L`, over a field `k` of characteristic zero. There are a finite group `G`, a map of `k`-algebras

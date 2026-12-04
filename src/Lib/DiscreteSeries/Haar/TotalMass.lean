@@ -394,6 +394,17 @@ lemma New.measure_sublevel_ne_zero (ν : Measure S) [TopologicalSpace S] [ν.IsO
 
 namespace New.DiscreteSeries
 
+/-- If `u, v ∈ U J` satisfy `‖(u : Matrix n n ℂ) - v‖ ≤ ε / R` and `‖(v : Matrix n n ℂ)‖ ≤ R`
+with `0 ≤ ε` and `0 < R`, then `‖((u * v⁻¹ : U J) : Matrix n n ℂ) - 1‖ ≤ ε`. -/
+private lemma norm_mul_inv_sub_one_le {u v : U J} {ε R : ℝ} (hε : 0 ≤ ε) (hR : 0 < R)
+    (hdist : ‖(u : Matrix n n ℂ) - v‖ ≤ ε / R) (hv : ‖(v : Matrix n n ℂ)‖ ≤ R) :
+    ‖((u * v⁻¹ : U J) : Matrix n n ℂ) - 1‖ ≤ ε := by
+  calc ‖((u * v⁻¹ : U J) : Matrix n n ℂ) - 1‖
+      = ‖((u : Matrix n n ℂ) - v) * ((v⁻¹ : U J) : Matrix n n ℂ)‖ := by simp [sub_mul]
+    _ ≤ ε / R * R := (norm_mul_le ..).trans <|
+        mul_le_mul hdist ((U.norm_inv v).trans_le hv) (norm_nonneg _) (div_nonneg hε hR.le)
+    _ = ε := div_mul_cancel₀ _ hR.ne'
+
 variable (ν : Measure S)
 
 /-- Covering bound. For `D, R ≥ 1` and `3 D R² ≤ K`, the set where `‖j s * y‖ ≤ R` has measure
@@ -422,13 +433,10 @@ theorem measure_ball_le_covering [MeasurableMul S] [ν.IsMulRightInvariant]
     refine Set.mem_iUnion₂.2 ⟨c, hc, ?_⟩
     have hdist : ‖f s - f (k c)‖ ≤ D⁻¹ / R := by
       simpa [hkf c hc, dist_eq_norm, Real.coe_toNNReal _ hε.le] using hsc
-    calc ‖(j (s * (k c)⁻¹) : Matrix n n ℂ) - 1‖
-        = ‖(f s - f (k c)) * (((j (k c) * y)⁻¹ : U J) : Matrix n n ℂ)‖ := by
-            simp [f, sub_mul, mul_assoc]
-      _ ≤ D⁻¹ / R * R := (norm_mul_le ..).trans <| mul_le_mul hdist
-        ((U.norm_inv (j (k c) * y)).trans_le (show ‖f (k c)‖ ≤ R from hk c hc))
-        (norm_nonneg _) hε.le
-      _ = D⁻¹ := div_mul_cancel₀ _ (by positivity)
+    change ‖(j (s * (k c)⁻¹) : Matrix n n ℂ) - 1‖ ≤ D⁻¹
+    rw [show j (s * (k c)⁻¹) = (j s * y) * (j (k c) * y)⁻¹ by simp [mul_assoc]]
+    exact norm_mul_inv_sub_one_le (by positivity) (by positivity) hdist
+      (show ‖f (k c)‖ ≤ R from hk c hc)
   have h_base : 1 + 2 * R / (D⁻¹ / R) ≤ K :=
     calc _ = 1 + 2 * D * R ^ 2 := by field
          _ ≤ K := by linarith [show 1 ≤ D * R ^ 2 by bound]

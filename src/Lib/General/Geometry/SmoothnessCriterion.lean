@@ -39,10 +39,12 @@ open CategoryTheory AlgebraicGeometry Spec Set IsLocalRing CommRingCat TrivSqZer
   TensorProduct MvPolynomial KaehlerDifferential IsLocalization.Away Localization LinearMap RingHom
   Cardinal New.PointFn HasRingHomProperty IsStandardSmoothOfRelativeDimension
 
+namespace New.Variety
+
 /-- Let `S` be a quotient of a standard étale algebra over a normal domain `A`, with a map to a
 domain `V` in which `A` embeds. Then `S` is étale over `A` after inverting some `g` whose image in
 `V` is a unit. -/
-lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [IsDomain A]
+lemma exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [IsDomain A]
     [IsIntegrallyClosed A] [CommRing S] [CommRing V] [IsDomain V] [Algebra A S] [Algebra A V]
     [Algebra S V] [IsScalarTower A S V] [FaithfulSMul A V] (C : StandardEtalePair A)
     (π : C.Ring →ₐ[A] S) (hπ : Function.Surjective π) :
@@ -75,14 +77,14 @@ lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [Is
 
 /-- The differentials of elements of `B` span the relative cotangent space over a `B`-algebra
 `k`. -/
-lemma New.Variety.span_tmul_differential {R B : Type*} (k : Type*) [CommRing R] [CommRing B]
+lemma span_tmul_differential {R B : Type*} (k : Type*) [CommRing R] [CommRing B]
     [CommRing k] [Algebra R B] [Algebra B k] :
     Submodule.span k (Set.range (TensorProduct.mk B k Ω[B⁄R] 1 ∘ D R B)) = ⊤ := by
   simp [Set.range_comp, ← Submodule.baseChange_span, span_range_derivation]
 
 /-- If the relative cotangent space at a `k`-point has dimension at most `d`, the differentials
 of `d` elements span it. -/
-lemma New.Variety.exists_span_differentials {R k : Type*} {B : Type} [CommRing R] [CommRing B]
+lemma exists_span_differentials {R k : Type*} {B : Type} [CommRing R] [CommRing B]
     [Field k] [Algebra R B] [Algebra B k] [Algebra.FiniteType R B] {d : ℕ}
     (h_le : Module.finrank k (k ⊗[B] Ω[B⁄R]) ≤ d) :
     ∃ z : Fin d → B, Submodule.span k
@@ -101,7 +103,7 @@ lemma New.Variety.exists_span_differentials {R k : Type*} {B : Type} [CommRing R
 
 /-- Let `B` be of finite type over `A`. If the differentials of elements coming from `A` span the
 cotangent space of `B` over `R` at a `k`-point, then `B` is unramified over `A` at that point. -/
-lemma New.Variety.isUnramifiedAt_of_span_differentials {R A B k : Type*} {ι : Sort*} [CommRing R]
+lemma isUnramifiedAt_of_span_differentials {R A B k : Type*} {ι : Sort*} [CommRing R]
     [CommRing A] [CommRing B] [Field k] [Algebra R A] [Algebra A B] [Algebra R B]
     [IsScalarTower R A B] [Algebra B k] [Algebra.FiniteType A B] (x : ι → A)
     (hx : Submodule.span k
@@ -121,7 +123,7 @@ lemma New.Variety.isUnramifiedAt_of_span_differentials {R A B k : Type*} {ι : S
 
 /-- An algebra that is standard smooth of relative dimension `0` over the polynomial ring in `d`
 variables over `R` is standard smooth of relative dimension `d` over `R`. -/
-lemma New.Variety.isStandardSmoothOfRelativeDimension_of_mvPolynomial {R S : Type*} {d : ℕ}
+lemma isStandardSmoothOfRelativeDimension_of_mvPolynomial {R S : Type*} {d : ℕ}
     [CommRing R] [CommRing S] [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S]
     [IsScalarTower R (MvPolynomial (Fin d) R) S]
     [Algebra.IsStandardSmoothOfRelativeDimension 0 (MvPolynomial (Fin d) R) S] :
@@ -131,7 +133,7 @@ lemma New.Variety.isStandardSmoothOfRelativeDimension_of_mvPolynomial {R S : Typ
 /-- Let `A = R[X₁, …, X_d]` with `R` a normal domain, and let `S` be a quotient of a standard étale
 `A`-algebra, with a map to a domain `V` in which `A` embeds. Then `S` is standard smooth of relative
 dimension `d` over `R` after inverting some `g` whose image in `V` is a unit. -/
-lemma New.Variety.exists_isStandardSmoothOfRelativeDimension_away {R S V : Type*} {d : ℕ}
+lemma exists_isStandardSmoothOfRelativeDimension_away {R S V : Type*} {d : ℕ}
     [CommRing R] [IsDomain R] [IsIntegrallyClosed R] [CommRing S] [CommRing V] [IsDomain V]
     [Algebra R S] [Algebra (MvPolynomial (Fin d) R) S] [IsScalarTower R (MvPolynomial (Fin d) R) S]
     [Algebra (MvPolynomial (Fin d) R) V] [Algebra S V] [IsScalarTower (MvPolynomial (Fin d) R) S V]
@@ -148,7 +150,7 @@ lemma New.Variety.exists_isStandardSmoothOfRelativeDimension_away {R S V : Type*
 
 /-- Two points of `X` that factor through a monomorphism `j : Spec B ⟶ X` are equal if and only if
 the ring maps on `B` agree. -/
-lemma New.Variety.specMap_comp_mono_eq_iff {X : Scheme} {B : CommRingCat} {S : Type} [CommRing S]
+lemma specMap_comp_mono_eq_iff {X : Scheme} {B : CommRingCat} {S : Type} [CommRing S]
     (j : Spec B ⟶ X) [Mono j] (φ ψ : B →+* S) :
     specMap φ ≫ j = specMap ψ ≫ j ↔ ∀ x : B, φ x = ψ x := by
   simp [cancel_mono, map_inj, ConcreteCategory.hom_ext_iff]
@@ -157,7 +159,7 @@ lemma New.Variety.specMap_comp_mono_eq_iff {X : Scheme} {B : CommRingCat} {S : T
 `B → k`. Suppose that `finrank k M ≤ d` whenever a deformation of `t` over `k ⊕ M*`, constant in
 `Spec R`, pulls back to the constant point along `l : M` only for `l = 0`. Then the relative
 cotangent space of `B` at `t` has dimension at most `d`. -/
-lemma New.Variety.finrank_cotangent_le {d : ℕ} {X : Scheme} {R B : CommRingCat} {k : Type}
+lemma finrank_cotangent_le {d : ℕ} {X : Scheme} {R B : CommRingCat} {k : Type}
     [Field k] [Algebra R B] [Algebra B k] (s : X ⟶ Spec R) (j : Spec B ⟶ X) [Mono j]
     (hj : j ≫ s = specMap (algebraMap R B))
     (h_tangent : ∀ (M : ModuleCat k) (τ : Spec (of (TrivSqZeroExt k (Dual k M))) ⟶ X),
@@ -192,7 +194,7 @@ lemma New.Variety.finrank_cotangent_le {d : ℕ} {X : Scheme} {R B : CommRingCat
 
 /-- A map from a formally unramified `A`-algebra to a trivial square-zero extension `K ⊕ M`
 is the constant lift of its projection to `K` if its infinitesimal component vanishes on `A`. -/
-lemma New.Variety.eq_inl_comp_fst_of_formallyUnramified {A B K M : Type*} [CommRing A]
+lemma eq_inl_comp_fst_of_formallyUnramified {A B K M : Type*} [CommRing A]
     [CommRing B] [CommRing K] [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M]
     [Algebra A B]
     [FormallyUnramified A B] (θ : B →+* TrivSqZeroExt K M)
@@ -209,7 +211,7 @@ lemma New.Variety.eq_inl_comp_fst_of_formallyUnramified {A B K M : Type*} [CommR
 such that `Γ(X, W)[1/f]` is formally unramified over `A`, and let `φ b` land in the locus where `f`
 is invertible. If the functions coming from `A` are constant to first order on the family along
 `v`, then `v = 0`. -/
-lemma New.Variety.eq_zero_of_fderiv_ofSection_eq_zero {A : Type*} [CommRing A] {d : ℕ} {X : Scheme}
+lemma eq_zero_of_fderiv_ofSection_eq_zero {A : Type*} [CommRing A] {d : ℕ} {X : Scheme}
     {W : X.Opens} [Algebra A Γ(X, W)] {f : Γ(X, W)} [FormallyUnramified A (Away f)]
     {φ : (Fin d → ℂ) → (Spec (of ℂ) ⟶ X)} {b v : Fin d → ℂ} (hW : IsAffineOpen W)
     (h_imm : IsHolomorphicImmersionAt φ b) (hb : LandsIn (φ b) W)
@@ -243,7 +245,7 @@ lemma New.Variety.eq_zero_of_fderiv_ofSection_eq_zero {A : Type*} [CommRing A] {
 /-- Let `Q` be a polynomial over a commutative semiring `R` embedded in `ℂ` by `u`, and `Z` a map
 from a complex Banach space `E` to `σ → ℂ` that is strictly differentiable with surjective
 derivative `Z'` at `b`. If `Q(Z w) = 0` for `w` near `b`, then `Q = 0`. -/
-lemma New.Variety.eq_zero_of_eventually_eval_eq_zero {R σ E : Type*} [CommSemiring R] [Fintype σ]
+lemma eq_zero_of_eventually_eval_eq_zero {R σ E : Type*} [CommSemiring R] [Fintype σ]
     [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {Z : E → σ → ℂ}
     {Z' : E →L[ℂ] σ → ℂ} {b : E} {u : R →+* ℂ} (hu : Function.Injective u)
     (hZ : HasStrictFDerivAt Z Z' b) (hZ' : Z'.range = ⊤) {Q : MvPolynomial σ R}
@@ -257,7 +259,7 @@ the function coming from each `P` in `A` have the value `P(Z w)` at `φ w` for `
 coefficients moved by `u`, where `Z` is analytic. Let `Γ(X, W)[1/f]` be formally unramified over
 `A`, let `φ b` land in the locus of `W` where `f` is invertible, and let `φ` be a holomorphic
 immersion at `b`. If the function of `Q` vanishes on the family near `b`, then `Q = 0`. -/
-lemma New.Variety.eq_zero_of_eventually_ofSection_eq_zero {R : Type*} [CommRing R] {d : ℕ}
+lemma eq_zero_of_eventually_ofSection_eq_zero {R : Type*} [CommRing R] {d : ℕ}
     {X : Scheme} {W : X.Opens} [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] {f : Γ(X, W)}
     [FormallyUnramified (MvPolynomial (Fin d) R) (Away f)]
     {φ : (Fin d → ℂ) → (Spec (of ℂ) ⟶ X)} {b : Fin d → ℂ} {u : R →+* ℂ}
@@ -286,15 +288,13 @@ lemma New.Variety.eq_zero_of_eventually_ofSection_eq_zero {R : Type*} [CommRing 
 
 /-- If a section over `U` vanishes at a complex point `x` in `U`, it vanishes at every complex
 point in `U` to which `x` specialises. -/
-lemma New.Variety.ofSection_eq_zero_of_specializes {X : Scheme} {U : X.Opens} {q : Γ(X, U)}
+lemma ofSection_eq_zero_of_specializes {X : Scheme} {U : X.Opens} {q : Γ(X, U)}
     {x y : Spec (of ℂ) ⟶ X} (hx : LandsIn x U) (hy : LandsIn y U)
     (hxy : x (closedPoint ℂ) ⤳ y (closedPoint ℂ))
     (hq : PointFn.ofSection q (of ℂ) x = 0) : PointFn.ofSection q (of ℂ) y = 0 := by
   have generise : LandsIn y (X.basicOpen q) → LandsIn x (X.basicOpen q) := by
     simpa [landsIn_iff_mem] using hxy.mem_open (X.basicOpen q).is_open'
   simpa [landsIn_basicOpen, hx, hy, hq] using generise
-
-namespace New.Variety
 
 section ChartEval
 

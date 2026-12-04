@@ -559,8 +559,13 @@ lemma norm_dsCoeff_pow_four_le {h : ℕ} [hg : l.HasLargeGap h] (g : USign ε) :
 
 namespace IsLaplaceDatum
 
-variable (hj : IsLaplaceDatum l k j τ B e φ) (hB : 1 ≤ B) (s : S)
-include hj hB
+variable (hj : IsLaplaceDatum l k j τ B e φ)
+include hj
+
+section
+
+variable (hB : 1 ≤ B) (s : S)
+include hB
 
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
 `j : S →* U(ε) × U(η)` (`U(ε) = USign ε`) satisfy `IsLaplaceDatum` for the splitting
@@ -615,7 +620,7 @@ lemma norm_subOnePair_mul_intDiagonal_sq_le :
         rw [map_inv, Prod.fst_inv, Prod.snd_inv, norm_noncompactPart_inv,
           norm_noncompactPart_inv]
 
-end IsLaplaceDatum
+end
 
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
 `j : S →* U(ε) × U(η)` satisfy `IsLaplaceDatum`. Its image then contains `U(X)`, placed by
@@ -624,7 +629,7 @@ is `+1` and the weight of the lowest `K`-type is `0`; the bounds on the weights 
 not used. Let `u ∈ U(X)`. For each `s` there is `t` such that the block `onBlock e` on `X` of the
 first component of `j t` is `u` times that of `j s`, while `laplaceIntegrand` and the norms of both
 noncompact parts agree at `s` and `t`. -/
-lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_onBlock_eq (hj : IsLaplaceDatum l k j τ B e φ)
+lemma exists_laplaceIntegrand_eq_and_onBlock_eq
     {u : Matrix X X ℂ} (hu : u ∈ unitaryGroup X ℂ) (s : S) :
     ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
       onBlock e (j t).1 = u * onBlock e (j s).1 ∧
@@ -664,7 +669,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_onBlock_eq (hj : IsLaplaceDa
 /-- Let `j` satisfy `IsLaplaceDatum`, of which only `tr (g - 1) = tr (g' - 1)` is used. For
 `(g, g') = j s` with noncompact parts `y = noncompactPart ε g` and `y' = noncompactPart η g'`, one
 has `‖g' - 1‖² = ‖g - 1‖² - 2 ‖y‖² + 2 ‖y'‖²`. -/
-lemma IsLaplaceDatum.norm_snd_sq (hj : IsLaplaceDatum l k j τ B e φ) (s : S) :
+lemma norm_snd_sq (s : S) :
     ‖(subOnePair j s).2‖ ^ 2 =
       ‖(subOnePair j s).1‖ ^ 2 - 2 * ‖noncompactPart ε (j s).1‖ ^ 2 +
         2 * ‖noncompactPart η (j s).2‖ ^ 2 := by
@@ -680,8 +685,8 @@ most `3 B`. Let `1 ≤ B`, so that `μ` is negative off `X`, and `0 < r ≤ 1 / 
 parts `y`, `y'` of the components of `j s` have `‖y‖² + ‖y'‖² ≤ r²`, then `laplaceIntegrand` has the
 same value at `s` and at some `t` such that both components of `subOnePair j t = j t - 1` have
 Frobenius norm at most `4 r`. -/
-lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
-    (hj : IsLaplaceDatum l k j τ B e φ) (r : ℝ) (hB : 1 ≤ B)
+lemma exists_laplaceIntegrand_eq_and_norm_subOnePair_le
+    (r : ℝ) (hB : 1 ≤ B)
     (hr_pos : 0 < r) (hr_small : r ≤ 6⁻¹) (s : S)
     (hs : ‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2 ≤ r ^ 2) :
     ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
@@ -721,6 +726,8 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
   have h_root {x : ℝ} (hx : x ^ 2 ≤ 15 * r ^ 2) : x ≤ 4 * r :=
     le_of_sq_le_sq (by linarith [sq_nonneg r]) (by positivity)
   exact ⟨t, h_value, h_root (by linarith [sq_nonneg r]), h_root h_snd⟩
+
+end IsLaplaceDatum
 
 end New.DiscreteSeries
 

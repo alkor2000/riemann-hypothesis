@@ -522,6 +522,40 @@ lemma enorm_mul_height_pow_le {y y' : G E s → ℂ} {l : ℕ} {B B' : ℝ}
         ring
     _ ≤ C * (.ofReal B' * .ofReal B) := by grw [hB, hB']
 
+omit [WeilData E] in
+/-- If `y` and `y'` are rapidly decreasing on `S` and the `ν`-integral of `‖F p x‖ₑ` grows at most
+like `C * height p.1 ^ l * height p.2 ^ l`, then `(p, x) ↦ conj (y' p.1) * y p.2 * F p x` is
+integrable on `[U(S)] × [U(S)] × α`. -/
+private lemma integrable_conj_mul_mul_of_lintegral_le_height {α : Type*} [MeasurableSpace α]
+    {ν : Measure α} [SFinite ν] {y y' : G E s → ℂ} {l : ℕ} {C : ENNReal} (hC : C ≠ ⊤)
+    (hy : y ∈ S.rapidFunctions) (hy' : y' ∈ S.rapidFunctions) {F : G E s × G E s → α → ℂ}
+    (hF_meas : AEStronglyMeasurable (Function.uncurry F)
+      ((S.quotMeasure.prod S.quotMeasure).prod ν))
+    (hF_bound : ∀ p : G E s × G E s,
+      ∫⁻ x : α, ‖F p x‖ₑ ∂ν ≤ C * (.ofReal (S.height p.1 ^ l) * .ofReal (S.height p.2 ^ l))) :
+    Integrable (Function.uncurry fun (p : G E s × G E s) x ↦ conj (y' p.1) * y p.2 * F p x)
+      ((S.quotMeasure.prod S.quotMeasure).prod ν) := by
+  obtain ⟨hy_aut, hy_rapid⟩ := hy
+  obtain ⟨hy'_aut, hy'_rapid⟩ := hy'
+  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ g : G E s, ‖y g‖ * S.height g ^ l ≤ B := hy_rapid l
+  obtain ⟨B', hB'⟩ : ∃ B' : ℝ, ∀ g : G E s, ‖y' g‖ * S.height g ^ l ≤ B' := hy'_rapid l
+  have hy_cont : Continuous y := hy_aut.continuous
+  have hy'_cont : Continuous y' := hy'_aut.continuous
+  have h_finite : ∫⁻ _ : G E s × G E s, C * (.ofReal B' * .ofReal B)
+      ∂S.quotMeasure.prod S.quotMeasure < ⊤ := lintegral_const_lt_top (by finiteness)
+  have h_meas : AEStronglyMeasurable
+      (fun q : (G E s × G E s) × α ↦ conj (y' q.1.1) * y q.1.2 * F q.1 q.2)
+      ((S.quotMeasure.prod S.quotMeasure).prod ν) :=
+    ((Continuous.measurable (by fun_prop : Continuous fun p : G E s × G E s ↦
+      conj (y' p.1) * y p.2)).comp measurable_fst).aestronglyMeasurable.mul hF_meas
+  refine ⟨h_meas, h_finite.trans_le' ?_⟩
+  grw [lintegral_prod_le]
+  gcongr with p
+  calc ∫⁻ x : α, ‖conj (y' p.1) * y p.2 * F p x‖ₑ ∂ν
+      = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∫⁻ x : α, ‖F p x‖ₑ ∂ν := by
+        simp [eNorm_mul, lintegral_const_mul', ENNReal.mul_eq_top]
+    _ ≤ _ := by grw [hF_bound p, enorm_mul_height_pow_le hB hB']
+
 open Continuous in
 /-- The inner product formula before the choice of a sharp datum. Let `2 n < m` for the ranks of
 `S`, `T`, let `f` be clean (`IsClean`) and `f'` any datum (by default `f`); `a`, `b` are the
@@ -543,40 +577,34 @@ theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
   let Θ (g g' : G E s) (x : G E t) : ℂ :=
     conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) * θ (S.hom T) (pairWeil S T a b (g, x) f)
   let Φ (p : G E s × G E s) : ℂ := weilMatrixCoeff b f f' p.2 * (conj (y' p.1) * y (p.1 * p.2))
-  obtain ⟨hy_aut, hy_rapid⟩ := hy
-  obtain ⟨hy'_aut, hy'_rapid⟩ := hy'
-  have hy_cont : Continuous y := hy_aut.continuous
-  have hy'_cont : Continuous y' := hy'_aut.continuous
+  have hy_cont : Continuous y := hy.1.continuous
+  have hy'_cont : Continuous y' := hy'.1.continuous
   -- Convergence: the decay of `y` and `y'` beats the powers of the heights.
   obtain ⟨l, C, hC, h_bound⟩ := exists_doubling_le_height h_rank a b f f'
-  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ g : G E s, ‖y g‖ * S.height g ^ l ≤ B := hy_rapid l
-  obtain ⟨B', hB'⟩ : ∃ B' : ℝ, ∀ g : G E s, ‖y' g‖ * S.height g ^ l ≤ B' := hy'_rapid l
-  have h_finite : ∫⁻ _ : G E s × G E s, C * (.ofReal B' * .ofReal B)
-      ∂S.quotMeasure.prod S.quotMeasure < ⊤ := lintegral_const_lt_top (by finiteness)
   -- Unfolding turns the double integral of the sum over `S.Γ` into the integral of `Φ`.
   have h_unfold := measurePreserving_quotMeasure_unfold S
   have hΦ_unfold (g g' : G E s) (γ : S.Γ) : Φ (g', g'⁻¹ * (γ * g)) =
       conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
-    simp only [Φ, mul_inv_cancel_left, hy_aut.rat_mul γ γ.property]
+    simp only [Φ, mul_inv_cancel_left, hy.1.rat_mul γ γ.property]
     exact mul_comm ..
   have hΦ : Integrable Φ (S.quotMeasure.prod volume) := by
-    refine ⟨aestronglyMeasurable (by fun_prop), h_finite.trans_le' ?_⟩
-    grw [← h_unfold.lintegral_comp (by fun_prop), lintegral_prod_le]
-    gcongr with p
-    calc ∫⁻ γ : S.Γ, ‖Φ (p.1, p.1⁻¹ * (γ * p.2))‖ₑ ∂.count
-        = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∑' γ : S.Γ, ‖weilMatrixCoeff b f f' (p.1⁻¹ * (γ * p.2))‖ₑ := by
-          simp [lintegral_count, hΦ_unfold, eNorm_mul, ENNReal.tsum_mul_left]
-      _ ≤ _ := by grw [(h_bound p.2 p.1).2, enorm_mul_height_pow_le hB hB']
+    have hΦ_comp : Integrable
+        (fun q : (G E s × G E s) × S.Γ ↦ Φ (q.1.1, q.1.1⁻¹ * (q.2 * q.1.2)))
+        ((S.quotMeasure.prod S.quotMeasure).prod .count) := by
+      simpa only [Function.uncurry_def, ← hΦ_unfold] using
+        integrable_conj_mul_mul_of_lintegral_le_height hC hy hy'
+          (F := fun p (γ : S.Γ) ↦ weilMatrixCoeff b f f' (p.1⁻¹ * (γ * p.2)))
+          (aestronglyMeasurable (by fun_prop))
+          fun p ↦ by simpa only [lintegral_count] using (h_bound p.2 p.1).2
+    refine ⟨aestronglyMeasurable (by fun_prop), ?_⟩
+    rw [HasFiniteIntegral, ← h_unfold.lintegral_comp (by fun_prop)]
+    exact hΦ_comp.2
   have h_swap : Integrable
       (Function.uncurry fun (p : G E s × G E s) x ↦ conj (y' p.1) * y p.2 * Θ p.2 p.1 x)
-      ((S.quotMeasure.prod S.quotMeasure).prod T.quotMeasure) := by
-    refine ⟨by fun_prop, h_finite.trans_le' ?_⟩
-    grw [lintegral_prod_le]
-    gcongr with p
-    calc ∫⁻ x, ‖conj (y' p.1) * y p.2 * Θ p.2 p.1 x‖ₑ ∂T.quotMeasure
-        = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∫⁻ x, ‖Θ p.2 p.1 x‖ₑ ∂T.quotMeasure := by
-          simp [eNorm_mul, lintegral_const_mul', ENNReal.mul_eq_top]
-      _ ≤ _ := by grw [(h_bound p.2 p.1).1, enorm_mul_height_pow_le hB hB']
+      ((S.quotMeasure.prod S.quotMeasure).prod T.quotMeasure) :=
+    integrable_conj_mul_mul_of_lintegral_le_height hC hy hy'
+      (F := fun p x ↦ Θ p.2 p.1 x) (aestronglyMeasurable (by fun_prop))
+      fun p ↦ (h_bound p.2 p.1).1
   have h_fubini (g : G E s) : weilMatrixCoeff b f f' g *
       S.petersson y' (rightRegular ℂ (G E s) ℂ g y) = ∫ g', Φ (g', g) ∂S.quotMeasure := by
     simp [Space.petersson, Φ, integral_const_mul]

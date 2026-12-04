@@ -671,6 +671,35 @@ lemma IsLaplaceDatum.norm_snd_sq (hj : IsLaplaceDatum l k j τ B e φ) (s : S) :
   linarith [norm_sub_one_sq (j s).1, norm_sub_one_sq (j s).2,
     congrArg Complex.re (hj.trace_eq s)]
 
+/-- Under the hypotheses of `exists_laplaceIntegrand_eq_and_norm_subOnePair_le`, translating `s`
+by the inverse of the unitary part of `onBlock e (j s).1` produces `t : S` with the same
+`laplaceIntegrand`, the same noncompact-part norms, and `‖onBlock e (subOnePair j t).1‖ ≤ r`. -/
+private lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_onBlock_le
+    (hj : IsLaplaceDatum l k j τ B e φ) {r : ℝ} (hB : 1 ≤ B) (hr_pos : 0 < r)
+    (hr_small : r ≤ 6⁻¹) (s : S)
+    (hs : ‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2 ≤ r ^ 2) :
+    ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
+      ‖onBlock e (subOnePair j t).1‖ ≤ r ∧
+      ‖noncompactPart ε (j t).1‖ = ‖noncompactPart ε (j s).1‖ ∧
+      ‖noncompactPart η (j t).2‖ = ‖noncompactPart η (j s).2‖ := by
+  -- The block `a` of `(j s).1` on `X` is almost unitary, hence invertible as `r ≤ 1 / 6`.
+  set a : Matrix X X ℂ := onBlock e (j s).1
+  have h_gram : ‖aᴴ * a - 1‖ ≤ 6 * r ^ 2 :=
+    calc ‖aᴴ * a - 1‖ ≤ ‖intDiagonal (offBlockIndicator e) * (subOnePair j s).1‖ ^ 2 :=
+          norm_onBlock_gram_sub_one_le e hj.sign_inl (j s).1
+      _ ≤ 6 * r ^ 2 := by linarith [hj.norm_intDiagonal_mul_subOnePair_sq_le hB s]
+  -- Write `a = k₁ * z₁` with `k₁` unitary and `z₁` within `r` of `1`.
+  obtain ⟨k₁, hk₁, z₁, h_polar, hz₁_near⟩ :=
+    exists_unitary_mul_norm_sub_one_le hr_pos hr_small h_gram
+  have hk₁_inv : k₁ᴴ * k₁ = 1 := mem_unitaryGroup_iff'.1 hk₁
+  obtain ⟨t, h_value, h_block, hy, hy'⟩ :=
+    hj.exists_laplaceIntegrand_eq_and_onBlock_eq (Unitary.star_mem hk₁) s
+  have h_on : onBlock e (subOnePair j t).1 = z₁ - 1 := by
+    calc onBlock e (subOnePair j t).1 = onBlock e (j t).1 - 1 := by ext x y; simp [Matrix.one_apply]
+      _ = k₁ᴴ * (k₁ * z₁) - 1 := by rw [h_block, ← h_polar, star_eq_conjTranspose]
+      _ = z₁ - 1 := by rw [← mul_assoc, hk₁_inv, one_mul]
+  exact ⟨t, h_value, h_on ▸ hz₁_near, hy, hy'⟩
+
 /-- **Localization.** Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, with
 weights `μ`, `μ'` of the lowest `K`-types, and let `j : S →* U(ε) × U(η)` satisfy `IsLaplaceDatum`:
 its image contains `U(X)` diagonally on indices of weight `0`; for `(g, g') = j s` the traces of
@@ -687,33 +716,14 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
     ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
       ‖(subOnePair j t).1‖ ≤ 4 * r ∧
       ‖(subOnePair j t).2‖ ≤ 4 * r := by
-  -- The block `a` of `(j s).1` on `X` is almost unitary, hence invertible as `r ≤ 1 / 6`. After
-  -- translation by the inverse of its unitary part, the block on `X` is near `1`; the translation
-  -- keeps the norms of the noncompact parts, so the rows and columns off `X` are still near those
-  -- of `1`. The equality of the traces then bounds the second component.
-  set a : Matrix X X ℂ := onBlock e (j s).1
-  have h_gram : ‖aᴴ * a - 1‖ ≤ 6 * r ^ 2 :=
-    calc ‖aᴴ * a - 1‖ ≤ ‖intDiagonal (offBlockIndicator e) * (subOnePair j s).1‖ ^ 2 :=
-          norm_onBlock_gram_sub_one_le e hj.sign_inl (j s).1
-      _ ≤ 6 * r ^ 2 := by linarith [hj.norm_intDiagonal_mul_subOnePair_sq_le hB s]
-  -- Write `a = k₁ * z₁` with `k₁` unitary and `z₁` within `r` of `1`.
-  obtain ⟨k₁, hk₁, z₁, h_polar, hz₁_near⟩ :=
-    exists_unitary_mul_norm_sub_one_le hr_pos hr_small h_gram
-  have hk₁_inv : k₁ᴴ * k₁ = 1 := mem_unitaryGroup_iff'.1 hk₁
-  obtain ⟨t, h_value, h_block, hy, hy'⟩ :
-      ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
-        onBlock e (j t).1 = star k₁ * a ∧
-        ‖noncompactPart ε (j t).1‖ = ‖noncompactPart ε (j s).1‖ ∧
-        ‖noncompactPart η (j t).2‖ = ‖noncompactPart η (j s).2‖ :=
-    hj.exists_laplaceIntegrand_eq_and_onBlock_eq (Unitary.star_mem hk₁) s
-  have h_on : onBlock e (subOnePair j t).1 = z₁ - 1 := by
-    calc onBlock e (subOnePair j t).1 = onBlock e (j t).1 - 1 := by ext x y; simp [Matrix.one_apply]
-      _ = k₁ᴴ * (k₁ * z₁) - 1 := by rw [h_block, ← h_polar, star_eq_conjTranspose]
-      _ = z₁ - 1 := by rw [← mul_assoc, hk₁_inv, one_mul]
+  -- Translate by the unitary part of the `X`-block so the block on `X` is within `r` of `1` while
+  -- keeping the norms of the noncompact parts. The equality of traces then bounds both components.
+  obtain ⟨t, h_value, h_on, hy, hy'⟩ :=
+    hj.exists_laplaceIntegrand_eq_and_norm_onBlock_le hB hr_pos hr_small s hs
   rw [← hy, ← hy'] at hs
   -- The rows and the columns off `X` contribute `6 r²` each, the block on `X` contributes `r²`.
   have h_fst : ‖(subOnePair j t).1‖ ^ 2 ≤ 13 * r ^ 2 := by
-    have h_block_le : ‖onBlock e (subOnePair j t).1‖ ^ 2 ≤ r ^ 2 := by rw [h_on]; gcongr
+    have h_block_le : ‖onBlock e (subOnePair j t).1‖ ^ 2 ≤ r ^ 2 := by gcongr
     linarith [norm_sq_le_rows_add_columns_add_block e (subOnePair j t).1,
       hj.norm_intDiagonal_mul_subOnePair_sq_le hB t, hj.norm_subOnePair_mul_intDiagonal_sq_le hB t]
   have h_snd : ‖(subOnePair j t).2‖ ^ 2 ≤ 15 * r ^ 2 := by

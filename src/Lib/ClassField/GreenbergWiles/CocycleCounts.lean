@@ -412,6 +412,47 @@ lemma AddMonoidHom.card_pow_succ_eq_card_mul_card_range_mul_card_ker {ι A B H :
     ← AddSubgroup.card_ker_mul_card_range d, ← mul_assoc, ← Nat.card_prod,
     ← AddSubgroup.card_ker_mul_card_of_surjective hj, mul_rotate]
 
+/-- For an additive map `r` out of the trivialised cocycles whose kernel consists of cocycles
+vanishing on `U`, which kills pairs with zero cocycle component, and which kills all coboundaries,
+Dirichlet's unit theorem and averaging with `τ` give
+`#trivializedCocycles = #H₀ * #(range d) * #(range r)`, where `H₀` is the set of equivariant maps
+from `(N-units) × ℤ` to `V` that kill torsion and `d` is the coboundary map. -/
+private lemma New.IsLargeLevel.card_trivializedCocycles_eq_mul_card_range {G K R J : Type}
+    [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω]
+    [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime] [NeZero N] {V : DiscreteModule R G}
+    [Finite V] {I : Set G} {U : OpenNormalSubgroup G} [AddCommGroup J]
+    (h_tors : ∀ a : V, l • a = 0) (h_triv : ∀ u ∈ U, ∀ a : V, V.ρ u a = a)
+    (hI : ∀ g ∈ I, g ∈ U) {τ : V →+ V}
+    (hτ : ∀ a : V, ∑ δ : G ⧸ U.toOpenSubgroup.toSubgroup,
+      liftedActionRep h_triv δ (τ (liftedActionRep h_triv δ⁻¹ a)) = a)
+    (r : V.trivializedCocycles (PlaceAboveLevel N) I →+ J)
+    (h_vanish : ∀ P ∈ r.ker, ∀ g ∈ U, P.val.2 g = 0)
+    (h_zero_ker : ∀ P : V.trivializedCocycles (PlaceAboveLevel N) I, P.val.2 = 0 → r P = 0)
+    (h_cob_ker : ∀ (a : V) (hP : (fun _ : PlaceAboveLevel N ↦ a, fun g ↦ V.ρ g a - a) ∈
+      V.trivializedCocycles (PlaceAboveLevel N) I), r ⟨_, hP⟩ = 0) :
+    Nat.card (V.trivializedCocycles (PlaceAboveLevel N) I) =
+      Nat.card {x : ((fixedSUnitsRep N U).prod (.trivial _ _ ℤ)).IntertwiningMap
+          (liftedActionRep h_triv) //
+        torsion ℤ (fixedSUnits N U × ℤ) ≤ LinearMap.ker x.1} *
+        Nat.card (coboundaryMap V.ρ).toAddMonoidHom.range * Nat.card r.range := by
+  classical
+  -- Dirichlet: independent equivariant real forms `Λ` on (`N`-units) `× ℤ`, one for each
+  -- `U`-orbit of places; the rank is at most the number of orbits.
+  obtain ⟨_, Λ, hΛ, h_indep, h_rank⟩ := dirichlet_fixedSUnits G N U
+  have hV_module : Module (ZMod l) V := AddCommGroup.zmodModule h_tors
+  -- Project `ker r` onto `d.range`: in `ker r` the cocycle vanishes on `U` so the trivialisation
+  -- descends to `U`-orbits and averaging with `τ` exhibits it as a coboundary.
+  obtain ⟨p, -, h_range_p, h_ker_p_card⟩ :=
+    exists_coboundary_map_ker_surjective h_triv hI τ hτ r h_vanish h_zero_ker h_cob_ker
+  -- `ker p` consists of the equivariant functions on the `U`-orbits of places; by Dirichlet's
+  -- theorem and `card_hom_lattice_eq_card_equivariant` there are as many as maps in `H₀`.
+  have h_ker_p :
+      Nat.card {x : ((fixedSUnitsRep N U).prod (.trivial _ _ ℤ)).IntertwiningMap
+          (liftedActionRep h_triv) //
+        torsion ℤ (fixedSUnits N U × ℤ) ≤ LinearMap.ker x.1} = Nat.card p.ker := by
+    rw [card_hom_lattice_eq_card_equivariant l hτ hΛ h_indep h_rank, h_ker_p_card]
+  rw [h_ker_p, r.card_eq_card_ker_mul_card_mul_card_range p h_range_p]
+
 /-- Count of the trivialised cocycles, for split places indexed by `ι`. Let `V` be finite, killed by
 the prime `l`, fixed by `U`, Higman-projective over `G ⧸ U`, with `z - n` injective; let `U` fix
 `z r / r ^ n` whenever `r ^ l` is an `N`-unit fixed by `U` and every `s.φ i` fixes `r`. (a) There
@@ -440,10 +481,6 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
   -- `#trivializedCocycles = #H₀ * #range d * #range r`,
   -- `#V ^ (#ι + 1) = #H * #range d * #ker j`,
   -- and `range r ≤ ker j`. Under the two extra hypotheses both inclusions are equalities.
-  --
-  -- Dirichlet: independent equivariant real forms `Λ` on (`N`-units) `× ℤ`, one for each
-  -- `U`-orbit of places; the rank is at most the number of orbits.
-  obtain ⟨_, Λ, hΛ, h_indep, h_rank⟩ := dirichlet_fixedSUnits G N U
   obtain ⟨_, h_tors, h_triv, h_inj⟩ := hV_fin
   obtain ⟨τ, hτ_out⟩ := hV_proj
   have hV_module : Module (ZMod l) V := AddCommGroup.zmodModule h_tors
@@ -472,31 +509,22 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
           simpa [hW] using (h_rel _ P.property).2 y
         ext <;> simp [j, symbolIntertwiningMap, h_symbols]⟩)
       fun _ _ ↦ by ext <;> simp
-  -- Project `ker r` onto `d.range` (`exists_coboundary_map_ker_surjective`): in `ker r` the
-  -- cocycle vanishes on `U` so the trivialisation descends to `U`-orbits and averaging with `τ`
-  -- exhibits it as a coboundary.
   have h_vanish : ∀ P ∈ r.ker, ∀ g ∈ U, P.val.2 g = 0 := fun P hP ↦
     (h_rel _ P.property).1 fun i ↦ congrArg (fun q : j.ker ↦ q.val.1 i) hP
   have h_cob_ker (a : V)
       (hP : (fun _ : PlaceAboveLevel N ↦ a, fun g ↦ V.ρ g a - a) ∈
         V.trivializedCocycles (PlaceAboveLevel N) I) : r ⟨_, hP⟩ = 0 := by
     simp [Subtype.ext_iff, funext_iff, r, h_triv, s.decompGroup_le (s.isPlaceOver _) (hγ _).1.1]
-  obtain ⟨p, -, h_range_p, h_ker_p_card⟩ :=
-    exists_coboundary_map_ker_surjective h_triv (fun g hg ↦ (s.mem_and_conj_mem g hg).1) τ hτ r
-      h_vanish (fun P hP ↦ by ext <;> simp [r, hP]) h_cob_ker
   -- `j` is onto: every equivariant `x` is given by the symbols.
   have h_onto : Function.Surjective j :=
     mem_range_symbolIntertwiningMap W hW h_tors h_inj τ hτ s.φ β₀ hβ₀ h_fix
   have h_finite_maps : Finite (ρ.IntertwiningMap W) := .of_surjective j h_onto
-  -- `ker p` consists of the equivariant functions on the `U`-orbits of places; by Dirichlet's
-  -- theorem and `card_hom_lattice_eq_card_equivariant` there are as many as maps in `H₀`, those
-  -- that kill torsion.
   let H₀ := {x : ρ.IntertwiningMap W // torsion ℤ (fixedSUnits N U × ℤ) ≤ LinearMap.ker x.1}
-  have h_ker_p : Nat.card H₀ = Nat.card p.ker := by
-    rw [card_hom_lattice_eq_card_equivariant l hτ hΛ h_indep h_rank, h_ker_p_card]
   have h_left : Nat.card (V.trivializedCocycles (PlaceAboveLevel N) I) =
-      Nat.card H₀ * Nat.card d.range * Nat.card r.range := by
-    rw [h_ker_p, r.card_eq_card_ker_mul_card_mul_card_range p h_range_p]
+      Nat.card H₀ * Nat.card d.range * Nat.card r.range :=
+    card_trivializedCocycles_eq_mul_card_range h_tors h_triv
+      (fun g hg ↦ (s.mem_and_conj_mem g hg).1) hτ r h_vanish
+      (fun P hP ↦ by ext <;> simp [r, hP]) h_cob_ker
   have h_right : Nat.card V ^ (card ι + 1) =
       Nat.card (ρ.IntertwiningMap W) * Nat.card d.range * Nat.card j.ker :=
     d.card_pow_succ_eq_card_mul_card_range_mul_card_ker j h_onto

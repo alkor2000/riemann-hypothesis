@@ -78,15 +78,17 @@ bijective. -/
 @[stacks 091S "for a module and a principal ideal, in the form of 091P (7)"]
 abbrev IsDerivedComplete : Prop := Bijective (shiftDiff X π)
 
+namespace IsDerivedComplete
+
 /-- A π-adically complete module is derived π-complete. -/
 @[stacks 091R "(1), for a principal ideal"]
-lemma IsDerivedComplete.of_isAdicComplete (h_complete : IsAdicComplete (span {π}) X) :
+lemma of_isAdicComplete (h_complete : IsAdicComplete (span {π}) X) :
     IsDerivedComplete π X :=
   ⟨out, out⟩
 
 /-- Successive approximation. Let `f : E → X` be a linear map of derived π-complete modules and
 `g : F → X` a family whose image lies in `f E + π • g F`. Then the image of `g` lies in `f E`. -/
-lemma IsDerivedComplete.exists_apply_eq_of_approx (hX : IsDerivedComplete π X)
+lemma exists_apply_eq_of_approx (hX : IsDerivedComplete π X)
     (hE : IsDerivedComplete π E) (f : E →ₗ[W] X) (g : F → X)
     (h_approx : ∀ x : F, ∃ (e : E) (y : F), g x = f e + π • g y) (x : F) :
     ∃ e : E, f e = g x :=
@@ -94,14 +96,14 @@ lemma IsDerivedComplete.exists_apply_eq_of_approx (hX : IsDerivedComplete π X)
     h_approx x
 
 /-- Products of derived complete modules over an index type are derived complete. -/
-lemma IsDerivedComplete.pi {ι : Type*} (h : IsDerivedComplete π X) :
+lemma pi {ι : Type*} (h : IsDerivedComplete π X) :
     IsDerivedComplete π (ι → X) :=
   -- `shiftDiff` acts on sequences in `ι → X` coordinate by coordinate
   (swap_bijective.comp h.comp_left).comp swap_bijective
 
 /-- Derived `π`-completeness in the sense of `New.shiftDiff` implies Tau Ceti's
 `TauCeti.IsDerivedComplete` for the principal ideal `(π)`. -/
-private lemma IsDerivedComplete.toTauCeti (h : IsDerivedComplete π X) :
+private lemma toTauCeti (h : IsDerivedComplete π X) :
     TauCeti.IsDerivedComplete (span {π}) X := by
   rw [TauCeti.isDerivedComplete_iff]
   intro f hf
@@ -133,7 +135,7 @@ private lemma IsDerivedComplete.toTauCeti (h : IsDerivedComplete π X) :
 
 /-- Tau Ceti's `TauCeti.IsDerivedComplete` for `(π)` implies derived `π`-completeness in the sense
 of `New.shiftDiff`. -/
-private lemma IsDerivedComplete.ofTauCeti (h : TauCeti.IsDerivedComplete (span {π}) X) :
+private lemma ofTauCeti (h : TauCeti.IsDerivedComplete (span {π}) X) :
     IsDerivedComplete π X := by
   have h_eq : ⇑(TauCeti.telescope X π) = shiftDiff X π :=
     funext fun x ↦ funext fun j ↦ TauCeti.telescope_apply π x j
@@ -141,29 +143,29 @@ private lemma IsDerivedComplete.ofTauCeti (h : TauCeti.IsDerivedComplete (span {
   exact h.bijective (mem_span_singleton_self π)
 
 /-- A retract, up to a power of `π`, of a derived π-complete module is derived π-complete. -/
-lemma IsDerivedComplete.of_retract (hE : IsDerivedComplete π E) (m : ℕ) (a : E →ₗ[W] X)
+lemma of_retract (hE : IsDerivedComplete π E) (m : ℕ) (a : E →ₗ[W] X)
     (b : X →ₗ[W] E) (hab : ∀ x : X, a (b x) = π ^ m • x) :
     IsDerivedComplete π X :=
-  IsDerivedComplete.ofTauCeti <| hE.toTauCeti.of_comp_eq_smul a b hab <|
+  ofTauCeti <| hE.toTauCeti.of_comp_eq_smul a b hab <|
     span_le.2 <| Set.singleton_subset_iff.2 ⟨m, mem_span_singleton_self _⟩
 
 /-- Linear isomorphisms preserve derived completeness across modules. -/
-lemma IsDerivedComplete.congr (e : E ≃ₗ[W] X) (hE : IsDerivedComplete π E) :
+lemma congr (e : E ≃ₗ[W] X) (hE : IsDerivedComplete π E) :
     IsDerivedComplete π X :=
   hE.of_retract 0 e e.symm (by simp)
 
 /-- Let `W` be a discrete valuation ring, `π : W`, and `S` a `W`-algebra. Assume that
 `W`, `S` and the `W`-module `X` are derived π-complete and that `X` has finite rank. Then
 `S ⊗[W] X` is derived π-complete. On `S`-modules `π` acts through its image in `S`. -/
-lemma IsDerivedComplete.baseChange [IsDomain W] [IsDiscreteValuationRing W]
+lemma baseChange [IsDomain W] [IsDiscreteValuationRing W]
     (hX : IsDerivedComplete π X) (hW : IsDerivedComplete π W)
     (hS : IsDerivedComplete (algebraMap W S π) S)
     (h_rank : Module.rank W X < Cardinal.aleph0) :
     IsDerivedComplete (algebraMap W S π) (S ⊗[W] X) :=
-  IsDerivedComplete.ofTauCeti <| hW.toTauCeti.baseChange hX.toTauCeti h_rank S hS.toTauCeti
+  ofTauCeti <| hW.toTauCeti.baseChange hX.toTauCeti h_rank S hS.toTauCeti
 
 /-- If every value of `Φ` is derived `a`-complete, so is the cohomology `Hⁿ(N, Φ)`. -/
-lemma IsDerivedComplete.cohomology (h_complete : ∀ A : C, IsDerivedComplete a (Φ.obj A))
+lemma cohomology (h_complete : ∀ A : C, IsDerivedComplete a (Φ.obj A))
     (N : AbFunctor C) (n : ℕ) : IsDerivedComplete a (H N (moduleCoeff Φ) n) := by
   -- `shiftDiff` is induced by an endomorphism `δ` of the coefficients `∏ Φ` (product over `ℕ`).
   -- It is an isomorphism by `h_complete`, and cohomology commutes with products (`H.pi_bijective`).
@@ -185,6 +187,8 @@ lemma IsDerivedComplete.cohomology (h_complete : ∀ A : C, IsDerivedComplete a 
   have push_δ : Bijective (push N δ n) := push_bijective_of_isIso δ_iso n
   have push_π : Bijective fun (x : H N P n) (j : ℕ) ↦ push N (π j) n x := pi_bijective n
   exact (Comparison.bijective_iff_of_comm_sq square push_π push_π).1 push_δ
+
+end IsDerivedComplete
 
 /-! ### Reduction modulo a scalar and the adic step -/
 

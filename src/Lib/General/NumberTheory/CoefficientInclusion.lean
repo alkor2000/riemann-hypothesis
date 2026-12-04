@@ -34,28 +34,30 @@ open scoped NNReal NNRat
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
+namespace CoeffRing
+
 /-- The inclusion of a coefficient ring `O` (the ring of integers of a finite Galois extension of
 `ℚ_ℓ` inside `ℚ̄_ℓ`) into the ring `ℤ̄_ℓ` of all integral elements. -/
-def CoeffRing.toIntQpBar (O : CoeffRing ℓ) : O.val →+* intQpBar ℓ :=
+def toIntQpBar (O : CoeffRing ℓ) : O.val →+* intQpBar ℓ :=
   (Subalgebra.val O.val).toRingHom.codRestrict (intQpBar ℓ)
-    fun x : O.val ↦ CoeffRing.norm_le_one x
+    fun x : O.val ↦ norm_le_one x
 
-@[simp] lemma CoeffRing.coe_toIntQpBar {O : CoeffRing ℓ} (x : O.val) :
+@[simp] lemma coe_toIntQpBar {O : CoeffRing ℓ} (x : O.val) :
     (O.toIntQpBar x).val = x.val := rfl
 
 /-- For coefficient rings `O ≤ O'`, including `O` into `O'` and then into `ℤ̄_ℓ` is the inclusion
 of `O` into `ℤ̄_ℓ`. -/
-lemma CoeffRing.toIntQpBar_comp_inclusion {O O' : CoeffRing ℓ} (hO : O ≤ O') :
+lemma toIntQpBar_comp_inclusion {O O' : CoeffRing ℓ} (hO : O ≤ O') :
     O'.toIntQpBar.comp (Subalgebra.inclusion hO).toRingHom = O.toIntQpBar := rfl
 
 /-- In a coefficient ring `O`, `x` divides `y` if and only if `ellVal x.val ≤ ellVal y.val`. -/
-lemma CoeffRing.dvd_iff_ellVal_le {O : CoeffRing ℓ} {x y : O.val} :
+lemma dvd_iff_ellVal_le {O : CoeffRing ℓ} {x y : O.val} :
     x ∣ y ↔ ellVal x.val ≤ ellVal y.val := by
   rw [dvd_iff_norm_le, ellVal_le_ellVal_iff, min_eq_left (norm_le_one y)]
 
 /-- The inclusion `toIntQpBar` of a coefficient ring (the integers of a finite Galois extension of
 `ℚ_ℓ`) into the ring `ℤ̄_ℓ` of integral elements of `ℚ̄_ℓ` reflects divisibility. -/
-lemma CoeffRing.dvd_of_toIntQpBar_dvd (O : CoeffRing ℓ) (z z' : O.val)
+lemma dvd_of_toIntQpBar_dvd (O : CoeffRing ℓ) (z z' : O.val)
     (h_dvd : O.toIntQpBar z ∣ O.toIntQpBar z') : z ∣ z' := by
   rwa [Selmer.dvd_iff_ellVal_le, coe_toIntQpBar, coe_toIntQpBar, ← dvd_iff_ellVal_le] at h_dvd
 
@@ -63,7 +65,7 @@ lemma CoeffRing.dvd_of_toIntQpBar_dvd (O : CoeffRing ℓ) (z z' : O.val)
 in `O'`. The exponent of a uniformiser `ϖ` in `P(x) ∈ O'`, rescaled by `normLength` (that is,
 multiplied by `v(ϖ)`), is the normalised valuation `v = ellVal` of the value in `ℤ̄_ℓ` that is
 obtained by mapping `P` and `x` there with the inclusions `toIntQpBar`. -/
-lemma CoeffRing.normLength_addVal_eval₂ {O O' : CoeffRing ℓ} (hO : O ≤ O') {σ : Type}
+lemma normLength_addVal_eval₂ {O O' : CoeffRing ℓ} (hO : O ≤ O') {σ : Type}
     (P : MvPolynomial σ O.val) (x : σ → O'.val) :
     O'.normLength (addVal O'.val (P.eval₂ (Subalgebra.inclusion hO).toRingHom x)) =
       ellVal (MvPolynomial.eval (fun j : σ ↦ O'.toIntQpBar (x j)) (P.map O.toIntQpBar)).val := by
@@ -73,7 +75,7 @@ lemma CoeffRing.normLength_addVal_eval₂ {O O' : CoeffRing ℓ} (hO : O ≤ O')
 /-- Finitely many elements of `ℤ̄_ℓ` lie in all sufficiently large coefficient rings `O` (rings of
 integers of finite Galois extensions of `ℚ_ℓ` in `ℚ̄_ℓ`, ordered by inclusion), that is, they are
 in the image of the inclusion `O.toIntQpBar`. -/
-lemma CoeffRing.eventually_exists_toIntQpBar_eq {σ : Type} [Finite σ] (x : σ → intQpBar ℓ) :
+lemma eventually_exists_toIntQpBar_eq {σ : Type} [Finite σ] (x : σ → intQpBar ℓ) :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
       ∃ x' : σ → O.val, ∀ j : σ, O.toIntQpBar (x' j) = x j := by
   have h_norm (j : σ) : ‖(x j).val‖ ≤ 1 :=
@@ -82,6 +84,8 @@ lemma CoeffRing.eventually_exists_toIntQpBar_eq {σ : Type} [Finite σ] (x : σ 
     Filter.eventually_all.2 fun j : σ ↦ eventually_mem (h_norm j)
   filter_upwards [h_mem] with O hO
   exact ⟨fun j : σ ↦ ⟨(x j).val, hO j⟩, fun j : σ ↦ Subtype.ext (coe_toIntQpBar _)⟩
+
+end CoeffRing
 
 namespace Selmer
 

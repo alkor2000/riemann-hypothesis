@@ -267,16 +267,18 @@ section PairingDescent
 open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory Over New LineBundle
   Pic
 
+namespace New.Variety
+
 /-- Let `f : A → A₁` be a morphism over `S`. For `T`-points `x` of `A` and `a` of `A'`, the point
 `(x, a)` of `A × A'` maps to `(f x, a)` under `f × 1` (as morphisms of underlying schemes). -/
-lemma New.Variety.lift_left_comp_whiskerRight_left {S : Scheme.{0}} {A A₁ T A' : Over S}
+lemma lift_left_comp_whiskerRight_left {S : Scheme.{0}} {A A₁ T A' : Over S}
     (x : T ⟶ A) (a : T ⟶ A') (f : A ⟶ A₁) :
     (lift x a).left ≫ (f ▷ A').left = (lift (x ≫ f) a).left := by
   rw [← comp_left, lift_whiskerRight]
 
 /-- Let `f : A → A₁` be a morphism over `S`. Two `Y`-points of `A × A'` with the same image under
 `f × 1` lie over one point `s` of `S` and have the form `(x, z)` and `(y, z)` with `f x = f y`. -/
-lemma New.Variety.exists_eq_lift_of_comp_whiskerRight_eq {S : Scheme.{0}} {A A₁ A' : Over S}
+lemma exists_eq_lift_of_comp_whiskerRight_eq {S : Scheme.{0}} {A A₁ A' : Over S}
     (f : A ⟶ A₁) {Y : Scheme}
     {t t' : Y ⟶ (A ⊗ A').left} (same_image : t ≫ (f ▷ A').left = t' ≫ (f ▷ A').left) :
     ∃ (s : Y ⟶ S) (x y : Over.mk s ⟶ A) (z : Over.mk s ⟶ A'),
@@ -311,7 +313,7 @@ include hp hu
 /-- Let A' be the base change of an integral abelian variety over a field (`hp`), and let `u` be a
 frame of the pull-back of `L` along `f × 1`. For points `x`, `y` of `A` with `f x = f y`, the
 values of `u` at `(x, a)` and `(y, a)` differ by a factor that does not depend on `a`. -/
-lemma New.Variety.exists_apply_lift_eq_mul_of_isFrame {R : CommRingCat} {s : Spec R ⟶ S}
+lemma exists_apply_lift_eq_mul_of_isFrame {R : CommRingCat} {s : Spec R ⟶ S}
     {x y : Over.mk s ⟶ A} (hxy : x ≫ f = y ≫ f) :
     ∃ r : R, ∀ (j : ι) (a : Over.mk s ⟶ A'), LandsIn (lift (y ≫ f) a).left (L.opens j) →
       u j R (lift x a).left = r * u j R (lift y a).left := by
@@ -347,7 +349,7 @@ For two `Spec R`-points `t` and `t'` of `A ⊗ A'` with the same image under `f 
 image lands in `L.opens i` and its image under `A₁ ◁ 0` lands in `L.opens j`, then
 `u i R t * Ring.inverse (u j R (t ≫ (A ◁ 0).left))` equals
 `u i R t' * Ring.inverse (u j R (t' ≫ (A ◁ 0).left))`. -/
-private lemma New.Variety.mul_inverse_zero_section_eq_of_isFrame {i j : ι}
+private lemma mul_inverse_zero_section_eq_of_isFrame {i j : ι}
     {R : CommRingCat} {t t' : Spec R ⟶ (A ⊗ A').left}
     (same_image : t ≫ (f ▷ A').left = t' ≫ (f ▷ A').left)
     (h₁ : LandsIn (t ≫ (f ▷ A').left) (L.opens i))
@@ -379,7 +381,7 @@ end PullbackFrame
 /-- Let A' be the base change along q : S → Spec k of an integral abelian variety A₀ over a field k
 (`hp`), and let f : A → A₁ be flat, surjective and quasi-compact over S. A class in Pic(A₁ × A')
 that is trivial on A × A' equals its pull-back along (x, a) ↦ (x, 0). -/
-lemma New.Variety.eq_pull_zero_section (hp : IsPullback p A'.hom A₀.hom q) (f : A ⟶ A₁)
+lemma eq_pull_zero_section (hp : IsPullback p A'.hom A₀.hom q) (f : A ⟶ A₁)
     [Flat f.left] [Surjective f.left] [QuasiCompact f.left]
     (c : Pic (A₁ ⊗ A').left) (hc : Pic.pull (f ▷ A').left c = 0) :
     c = Pic.pull (A₁ ◁ 0).left c := by
@@ -411,7 +413,7 @@ lemma New.Variety.eq_pull_zero_section (hp : IsPullback p A'.hom A₀.hom q) (f 
 flat, surjective and quasi-compact, let a, a' be morphisms from A₁, and let b, b' be homomorphisms
 on A'. If ⟨a(x), b(y)⟩_c = ⟨a'(x), b'(y)⟩_c' for all points x of A₁
 factoring through f and y of A', it holds for all x. -/
-lemma New.Variety.pairing_eq_of_fpqc_cover (hp : IsPullback p A'.hom A₀.hom q) (f : A ⟶ A₁)
+lemma pairing_eq_of_fpqc_cover (hp : IsPullback p A'.hom A₀.hom q) (f : A ⟶ A₁)
     [Flat f.left] [Surjective f.left] [QuasiCompact f.left] {c : Pic B.left} {c' : Pic B'.left}
     (a : A₁ ⟶ B) (b : A' ⟶ B) [IsAdditive b] (a' : A₁ ⟶ B') (b' : A' ⟶ B') [IsAdditive b']
     (h_cover : ∀ ⦃T : Over S⦄ (x : T ⟶ A) (y : T ⟶ A'),
@@ -427,5 +429,7 @@ lemma New.Variety.pairing_eq_of_fpqc_cover (hp : IsPullback p A'.hom A₀.hom q)
   have h_zero_section : d = Pic.pull (A₁ ◁ 0).left d := eq_pull_zero_section hp f d trivial_on_cover
   simpa [d, Pic.pairing, Pic.atPoint, ← Pic.pull_comp, ← comp_left, sub_eq_zero, -lift_left,
     comp_add] using congrArg (Pic.pull (lift x y).left) h_zero_section
+
+end New.Variety
 
 end PairingDescent

@@ -279,12 +279,15 @@ end New.Parameters.IsJetConjugation
 These bounds are uniform in the lattice. They enter Cauchy's estimate for the jets below.
 -/
 
+namespace New.Parameters
+
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] (W : Space (E P s) n 1)
+
 /-- At `W.vecAtPoint γ`, the coordinates of a rational vector `γ` at the point of a definite space,
 the vacuum function `vacuumFn` (a Gaussian times a phase supported on a lattice) is bounded by
 `exp (-π ‖γ‖² / √d)`. Here `‖γ‖ = ‖W.archCoords γ‖` is the length of the archimedean
 coordinates. -/
-lemma New.Parameters.norm_vacuumFn_vecAtPoint_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n]
-    [DecidableEq n] (W : Space (E P s) n 1) (γ : n → P.E s) :
+lemma norm_vacuumFn_vecAtPoint_le (γ : n → P.E s) :
     ‖vacuumFn (W.vecAtPoint γ)‖ ≤ exp (-(π / √P.d * ‖W.archCoords γ‖ ^ 2)) := by
   have h_exponent : ∑ i : n, ∑ w : P.Φ s, π * (Φ w j).im * ‖(W.vecAtPoint γ i).1 w‖ ^ 2 =
       π / √P.d * ‖W.archCoords γ‖ ^ 2 := by
@@ -301,8 +304,7 @@ Suppose that the finite parts of the coordinates of `x⁻¹ γ`, divided by the 
 ring `Ô` of finite adeles integral at every finite place. Then the squared length of
 `W.archCoords γ` is an integer. Here `α = P.α s` is the inverse of a generator of the different of
 `E / K` at the places dividing `(1 + √-d) / 2`, and `1` at the other finite places. -/
-lemma New.Parameters.exists_intCast_eq_norm_archCoords_sq {P : Parameters} {s : ℕ} {n : Type}
-    [Fintype n] [DecidableEq n] (W : Space (E P s) n 1) {γ : n → P.E s}
+lemma exists_intCast_eq_norm_archCoords_sq {γ : n → P.E s}
     (hγ : ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)) :
     ∃ m : ℤ, (m : ℝ) = ‖W.archCoords γ‖ ^ 2 := by
   -- The squared length is the trace to `K` of the value `h` of the hermitian form. This value lies
@@ -333,8 +335,7 @@ of `ℚ(√-d)`, given by a matrix `J` over `E` and a point `x ∈ GL_n(𝔸)` w
 `γ ≠ δ`, and let the finite parts of the coordinates of `x⁻¹ γ` and `x⁻¹ δ` become integral (lie in
 `Ô`) after division by the idele `α` of the Weil data. Then `W.archCoords γ` and `W.archCoords δ`
 have distance at least `1`. -/
-lemma New.Parameters.one_le_norm_archCoords_sub {P : Parameters} {s : ℕ} {n : Type}
-    [Fintype n] [DecidableEq n] (W : Space (E P s) n 1) {γ δ : n → P.E s}
+lemma one_le_norm_archCoords_sub {γ δ : n → P.E s}
     (hγ : ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s))
     (hδ : ∀ i : n, finCoord (W.vecAtPoint δ) i ∈ Ô (P.E s)) (h_ne : γ ≠ δ) :
     1 ≤ ‖W.archCoords γ - W.archCoords δ‖ := by
@@ -349,6 +350,8 @@ lemma New.Parameters.one_le_norm_archCoords_sub {P : Parameters} {s : ℕ} {n : 
       (funext fun i ↦ congrArg (fun z : EuclideanSpace ℂ _ ↦ z (w, i)) h_zero)
   rw [← map_sub, ← one_le_sq_iff₀ h_pos.le, ← hm]
   exact_mod_cast (pow_pos h_pos 2).trans_eq hm.symm
+
+end New.Parameters
 
 /-- Completing the square: `t D ≤ π t² / a + a D²` for `a > 0`, in exponential form. -/
 lemma New.exp_neg_pi_div_mul_sq_le {a : ℝ} (ha : 0 < a) (t D : ℝ) :

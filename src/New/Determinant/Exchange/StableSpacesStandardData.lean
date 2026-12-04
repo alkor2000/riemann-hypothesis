@@ -154,6 +154,27 @@ lemma match_mul_stdColDatum_translate (hΦΨ : AreMatched V.O e χ Φ Ψ) {p : M
   rw [hΨy, h_value]
   simp [h_norm, field]
 
+omit hχ in
+/-- If `x` is integral with an integral left inverse `s`, and `Ψ` has a matched function `Φ`
+(`AreMatched`), then for any `f : Matrix n b F → ℝ`, the Haar integral of `k ↦ f (k * y)` over
+`intGL n O` agrees with its value at `x` whenever `Ψ y ≠ 0`. -/
+private lemma integral_intGL_mul_eq_of_areMatched [CompactSpace (intGL n V.O)]
+    (hΦΨ : AreMatched V.O e χ Φ Ψ) {x : Matrix n b F} {s : Matrix b n F}
+    (hx : IsIntMatrix O x) (hs : IsIntMatrix O s) (hsx : s * x = 1)
+    (f : Matrix n b F → ℝ) {y : Matrix n b F} (hy : Ψ y ≠ 0) :
+    ∫ k : intGL n V.O, f ((k : GL n F).val * y) ∂.haar =
+      ∫ k : intGL n V.O, f ((k : GL n F).val * x) ∂.haar := by
+  obtain ⟨l, hl, rfl⟩ := hΦΨ.supp_right y hy
+  -- `x` is integral with an integral left inverse, so it is a column block of some `j` too.
+  obtain ⟨j, hj, rfl⟩ := (isValuationPair.exists_firstCols_iff e).2 ⟨hx, s, hs, hsx⟩
+  -- Substitute `k * (j / l)` for `k`: the Haar measure is right invariant.
+  let q : intGL n V.O := ⟨j / l, div_mem hj hl⟩
+  calc ∫ k : intGL n V.O, f ((k : GL n F).val * firstCols e l) ∂.haar
+      = ∫ k : intGL n V.O, f ((↑(k * q) : GL n F).val * firstCols e l) ∂.haar :=
+        (integral_mul_right_eq_self _ _).symm
+    _ = ∫ k : intGL n V.O, f ((k : GL n F).val * firstCols e j) ∂.haar := by
+        simp [q, mul_firstCols, Matrix.mul_assoc]
+
 /-- Let χ be tame and let P be a GL_n(F)-stable space of functions on n × b matrices.
 Suppose that P contains a locally constant, compactly supported function p = r · `stdColDatum χ s`.
 The standard datum of the integral matrix s is χ⁻¹(det s y) at integral y with det s y a unit of O,
@@ -187,15 +208,8 @@ lemma match_mem_of_stdColDatum
   -- the orbit of `x`.
   let I (y : Matrix n b F) : ℝ := ∫ k : intGL n V.O, ‖p ((d * k : GL n F).val * y)‖ ∂.haar
   have h_orbit (y : Matrix n b F) (hy : Ψ y ≠ 0) : I y = I x := by
-    obtain ⟨l, hl, rfl⟩ := hΦΨ.supp_right y hy
-    -- `x` is integral with an integral left inverse, so it is a column block of some `j` too.
-    obtain ⟨j, hj, rfl⟩ := (isValuationPair.exists_firstCols_iff e).2 ⟨hx, s, hs, hsx⟩
-    -- Substitute `k * (j / l)` for `k`: the Haar measure is right invariant.
-    let q : intGL n V.O := ⟨j / l, div_mem hj hl⟩
-    calc I (firstCols e l)
-        = ∫ k : intGL n V.O, ‖p ((d * ↑(k * q) : GL n F).val * firstCols e l)‖ ∂.haar :=
-          (integral_mul_right_eq_self _ _).symm
-      _ = I (firstCols e j) := by simp [I, q, mul_firstCols, Matrix.mul_assoc]
+    simpa only [I, Units.val_mul, Matrix.mul_assoc] using
+      integral_intGL_mul_eq_of_areMatched hΦΨ hx hs hsx (fun z ↦ ‖p (d.val * z)‖) hy
   have h_one : p ((d * (1 : intGL n V.O) : GL n F).val * x) ≠ 0 := by
     -- the value is `r x`, as `d * x = x` and `s * x = 1`
     simp [hd, hp_eq, hsx, hx, hr, invOnUnits, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc,

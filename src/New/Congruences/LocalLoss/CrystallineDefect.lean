@@ -57,11 +57,13 @@ section OnePlaceDefect
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [hp : ThePrime ℓ] {Γ : Type} [Group Γ]
   {e : D.E →+* PadicAlgCl ℓ} {O : CoeffRing ℓ}
 
+namespace New.Selmer
+
 variable (D) in
 /-- The start of the far window at the embedding `σ` that holds the jumps near `∓ w_i`: it is
 `D.natB` if the place of `σ` lies in `D.bPlaces` and `D.offWeight` otherwise, plus `i Δ + h₂ - 2 t`
 with `Δ = D.gap`, `h₂ = D.halfGap` and `t = D.t`. -/
-noncomputable abbrev New.Selmer.farWindowStart (i : ℕ) (σ : D.E →+* ℂ) : ℕ :=
+noncomputable abbrev farWindowStart (i : ℕ) (σ : D.E →+* ℂ) : ℕ :=
   ite (InfinitePlace.mk σ ∈ D.bPlaces)
   (h := Classical.dec (InfinitePlace.mk σ ∈ D.bPlaces)) D.natB D.offWeight +
     (i * D.gap + D.halfGap - 2 * D.t)
@@ -73,7 +75,7 @@ in `J` or in `[0, t)`, with `t ≤ D.t`. Put `η = h₂² + 1` with `h₂ = D.ha
 `S = farWindowStart D i σ`, which equals `w_i - 2 D.t`. Then `U` lies in the union of `[-η, η]` and
 `-ε [S, S + 4 D.t]`, and the dual jumps `-u - 1` lie in the union of `[-η, η]` and
 `ε [S, S + 4 D.t]`. -/
-lemma New.Selmer.fitsWindows_and_image_neg_sub_one {t i : ℕ}
+lemma fitsWindows_and_image_neg_sub_one {t i : ℕ}
     {σ : D.E →+* ℂ} {J : Multiset ℤ} {U : Finset ℤ} (ht : t ≤ D.t)
     (hJ : ∀ u ∈ J, D.gap ≤ 4 * u.natAbs ∧ u.natAbs ≤ 2 * D.m * D.gap ∨
       |cmSign σ * u + D.liftWeight i (InfinitePlace.mk σ)| ≤ D.t)
@@ -111,7 +113,7 @@ lemma New.Selmer.fitsWindows_and_image_neg_sub_one {t i : ℕ}
 
 /-- If `2 ≤ h²`, the members `a` of `J` whose dual jump `-a - 1` lies in `[-h² - 1, h² + 1]` are
 at most as many as those with `|a| ≤ 2 h²`, both counted with multiplicity. -/
-lemma New.Selmer.sum_count_neg_sub_one_le {h : ℕ} (hh : 2 ≤ h ^ 2) (J : Multiset ℤ) :
+lemma sum_count_neg_sub_one_le {h : ℕ} (hh : 2 ≤ h ^ 2) (J : Multiset ℤ) :
     ∑ u ∈ Finset.Icc (-1 + -(h : ℤ) ^ 2) ((h : ℤ) ^ 2 + 1), Multiset.count (-u - 1) J ≤
       J.countP (·.natAbs ≤ 2 * h ^ 2) := by
   induction J using Multiset.induction with
@@ -126,7 +128,7 @@ lemma New.Selmer.sum_count_neg_sub_one_le {h : ℕ} (hh : 2 ≤ h ^ 2) (J : Mult
 /-- A relation between two letters determines the action on roots of unity: if `ζ` in `O` is a
 primitive `N`-th root of unity and `g' ζ = (g ζ) ^ n`, then `g' g⁻¹` raises every `N`-th root of
 unity to the power `n`. -/
-lemma New.Selmer.smul_eq_pow_of_coefficientEmbedding_eq_pow {N n : ℕ} [NeZero N] {ζ : ↑O}
+lemma smul_eq_pow_of_coefficientEmbedding_eq_pow {N n : ℕ} [NeZero N] {ζ : ↑O}
     (hζ : IsPrimitiveRoot ζ N) {g g' : Gp ℓ}
     (h_pow : coefficientEmbedding O g' ζ = coefficientEmbedding O g ζ ^ n) :
     ∀ z : PadicAlgCl ℓ, z ^ N = 1 → (g' * g⁻¹) • z = z ^ n := by
@@ -140,7 +142,7 @@ fix `e E`. Let `k` be a Kummer chart of `Γ` (a subring `W(𝔽_{ℓ^f})⟦z⟧`
 that is unramified, with `f = k.f`, and let `ζ` in `O` be a primitive `(ℓ ^ f - 1)`-th root of
 unity. If `g ζ = g' ζ`, where `coefficientEmbedding O g` is the embedding `x ↦ g x` of `O ⊆ ℚ̄_ℓ`
 into `ℂ_ℓ`, then `g` and `g'` give the same complex embedding of `E`. -/
-lemma New.Selmer.complexEmbeddingOf_eq_of_coefficientEmbedding_eq [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
+lemma complexEmbeddingOf_eq_of_coefficientEmbedding_eq [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
     [TopologicalSpace Γ] (h_group : IsCompletionGroup e 𝒥.toGp) {k : KummerChart ⟨Γ⟩}
     (h_un : k.IsUnramified) {ζ : ↑O} (hζ : IsPrimitiveRoot ζ (ℓ ^ k.f.val - 1))
     {g g' : Gp ℓ} (h_eq : coefficientEmbedding O g ζ = coefficientEmbedding O g' ζ) :
@@ -161,7 +163,7 @@ lemma New.Selmer.complexEmbeddingOf_eq_of_coefficientEmbedding_eq [PadicIso ℓ]
 /-- If a Frobenius `F` for `ℓ ^ f` (`IsFrob (intQpBar ℓ) (ℓ ^ f) F`) fixes a primitive `N`-th root
 of unity `z`, then `z ^ ℓ ^ v` is an `(ℓ ^ f - 1)`-th root of unity. Here `v = N.factorization ℓ` is
 the `ℓ`-adic valuation of `N`, so `z ^ ℓ ^ v` has order prime to `ℓ`. -/
-lemma New.Selmer.pow_ordProj_pow_sub_one_eq_one {N : ℕ} [NeZero N] {f : ℕ+}
+lemma pow_ordProj_pow_sub_one_eq_one {N : ℕ} [NeZero N] {f : ℕ+}
     {F : Gp ℓ} (hF : IsFrob (intQpBar ℓ) (ℓ ^ f.val) F) {z : PadicAlgCl ℓ}
     (hz : IsPrimitiveRoot z N) (h_fix : F z = z) :
     (z ^ ℓ ^ N.factorization ℓ) ^ (ℓ ^ f.val - 1) = 1 := by
@@ -182,7 +184,7 @@ be an open embedding onto the elements that fix `e E`, let its image contain `F`
 `g₁ ζ = (g₀ ζ) ^ ℓ ^ a` and `g₂ ζ = (g₀ ζ) ^ ℓ ^ (a + b)` with `1 ≤ a, b ≤ ⌊log_ℓ (D.halfGap ^ 3)⌋`,
 and the complex embeddings `complexEmbeddingOf e g` of `E` for `g = g₀` and `g = g₂` lie at places
 in `D.bPlaces`, then that for `g = g₁` does not. -/
-lemma New.Selmer.notMem_bPlaces_of_coefficientEmbedding_eq_pow [PadicIso ℓ] [TopologicalSpace Γ]
+lemma notMem_bPlaces_of_coefficientEmbedding_eq_pow [PadicIso ℓ] [TopologicalSpace Γ]
     {j : Γ →* Gp ℓ} (hj : IsCompletionGroup e j) {f : ℕ+} {F : Gp ℓ} (hF_mem : F ∈ j.range)
     (hF : IsFrob (intQpBar ℓ) (ℓ ^ f.val) F) (hℓ : ℓ ≤ D.k * D.t) {ζ : ↑O}
     (hζ : IsPrimitiveRoot ζ (ℓ ^ f.val - 1)) {a b : ℕ}
@@ -224,7 +226,7 @@ some predicate `T : ℂ_[ℓ] → Prop`, and some sign `s : ℂ_[ℓ] → ℤˣ`
 `g ↦ coefficientEmbedding O g ζ'` satisfy the clauses of `LettersReadThick` for the predicate
 "the infinite place of `complexEmbeddingOf e g` lies in `D.bPlaces`" and the CM signs
 `cmSign (complexEmbeddingOf e g)`, with `Q = D.k * D.t` and `h₂ = D.halfGap`. -/
-private lemma New.Selmer.lettersReadThick_of_isPrimitiveRoot [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
+private lemma lettersReadThick_of_isPrimitiveRoot [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
     [TopologicalSpace Γ] (h_group : IsCompletionGroup e 𝒥.toGp) {k : KummerChart ⟨Γ⟩}
     (h_index : k.e * k.f = 𝒥.toGp.range.index)
     (h_un : ¬ℓ ∣ D.cyclotomicConductor → k.IsUnramified)
@@ -298,7 +300,7 @@ following properties, the clauses of `LettersReadThick`. The degree `k.e * k.f` 
 holds for every `g` if `Q < ℓ`, and otherwise for the `g` at b-places. The chart is unramified with
 `7 ≤ ℓ`, or else `ℓ ≤ Q` and `s` is constant. For `ℓ ≤ Q` no three values with `T` follow one
 another at distances `≤ log_ℓ h₂³` along `z ↦ z ^ ℓ`. -/
-lemma New.Selmer.eventually_exists_lettersReadThick [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
+lemma eventually_exists_lettersReadThick [PadicIso ℓ] [𝒥 : OverGp Γ ℓ]
     [TopologicalSpace Γ] (h_group : IsCompletionGroup e 𝒥.toGp) :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
       ∃ (k : KummerChart ⟨Γ⟩) (ζ : k.LetterRoot (Γ := ⟨Γ⟩) O) (T : ℂ_[ℓ] → Prop) (s : ℂ_[ℓ] → ℤˣ),
@@ -322,7 +324,7 @@ lemma New.Selmer.eventually_exists_lettersReadThick [PadicIso ℓ] [𝒥 : OverG
 /-- Let `j : Γ → Gp ℓ` identify `Γ` with the completion group of an embedding `e` of `D.E`
 (`IsCompletionGroup e j`). If `ℓ ≡ 1` modulo `D.cyclotomicConductor`, then all of `Gp ℓ` fixes the
 image of `E`, so `j` is onto. -/
-lemma New.Selmer.mem_range_of_modEq_one [TopologicalSpace Γ] {j : Γ →* Gp ℓ}
+lemma mem_range_of_modEq_one [TopologicalSpace Γ] {j : Γ →* Gp ℓ}
     (hj : IsCompletionGroup e j) (hℓ : ℓ ≡ 1 [MOD D.cyclotomicConductor]) (g : Gp ℓ) :
     g ∈ j.range := by
   refine (hj.2 g).2 (fixes_emb_of_fixes_rootsOfUnity fun z hz ↦ ?_)
@@ -334,7 +336,7 @@ lemma New.Selmer.mem_range_of_modEq_one [TopologicalSpace Γ] {j : Γ →* Gp �
 `New.Selmer.IsMainSummandWeights`, has `|u| ≥ h₂ / 2` with `h₂ = D.halfGap`: either it is low, so
 that `|u| ≥ Δ / 4` with `Δ = D.gap = 2 h₂`, or it lies within `D.t` of the weight `∓ w_i` of the
 data, signed by the CM type (`cmSign`), and `w_i ≥ h₂ ≥ 3 D.t`. -/
-lemma New.Selmer.IsMainSummandWeights.le_two_mul_natAbs {r t : ℕ}
+lemma IsMainSummandWeights.le_two_mul_natAbs {r t : ℕ}
     {J : (D.E →+* ℂ) → Multiset ℤ} (hJ : IsMainSummandWeights D r t J) {σ : D.E →+* ℂ} {u : ℤ}
     (hu : u ∈ J σ) : D.halfGap ≤ 2 * u.natAbs := by
   obtain ⟨i, -, h_mem⟩ := hJ.low_or_high
@@ -345,6 +347,8 @@ lemma New.Selmer.IsMainSummandWeights.le_two_mul_natAbs {r t : ℕ}
   · have ht_pos : 0 < D.t := D.t_odd.pos
     have h_lt : D.halfGap / 2 < u.natAbs := lt_natAbs_of_abs_add_liftWeight_le (by omega) h_high
     omega
+
+end New.Selmer
 
 variable (D) in
 /-- Let `ℓ = D.levelPrime n` be one of the two level primes of the data `D`, let `r = D.r` be the

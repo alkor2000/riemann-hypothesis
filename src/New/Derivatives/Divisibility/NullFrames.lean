@@ -43,10 +43,12 @@ section NullFrames
 
 open Finset Matrix
 
+namespace New
+
 /-- For finitely many linear forms with coefficient vectors `A i` and moduli `α i` over the integers
 `valRingCp p` of `ℂ_p`, there is a square matrix `g`, with determinant dividing the product of the
 moduli, such that `α i` divides the value of the `i`-th form on every row of `g`. -/
-lemma New.exists_det_dvd_prod_and_dvd_mulVec {p : ℕ} [Fact p.Prime] {ι : Type*} {m : ℕ}
+lemma exists_det_dvd_prod_and_dvd_mulVec {p : ℕ} [Fact p.Prime] {ι : Type*} {m : ℕ}
     (t : Finset ι) (A : ι → Fin m → valRingCp p) (α : ι → valRingCp p) :
     ∃ g : Matrix (Fin m) (Fin m) (valRingCp p),
       g.det ∣ ∏ i ∈ t, α i ∧ ∀ i ∈ t, ∀ k : Fin m, α i ∣ (g *ᵥ A i) k := by
@@ -61,7 +63,7 @@ lemma New.exists_det_dvd_prod_and_dvd_mulVec {p : ℕ} [Fact p.Prime] {ι : Type
 /-- Let `π` divide `p`, and let `root x` be a `p ^ e`-th root of `x`. If `root π` divides the linear
 form `∑ root (y' a) * β a`, then `π` divides the pairing `∑ β a ^ p ^ e * y' a`, as `p ^ e`-th
 powers are additive modulo `p`. -/
-lemma New.dvd_sum_pow_mul_of_root_dvd {p : ℕ} [Fact p.Prime] {O n : Type*} [CommRing O] [Fintype n]
+lemma dvd_sum_pow_mul_of_root_dvd {p : ℕ} [Fact p.Prime] {O n : Type*} [CommRing O] [Fintype n]
     {π : O} (hπ : π ∣ (p : O)) {e : ℕ} {root : O → O} (h_root : ∀ x : O, root x ^ p ^ e = x)
     {β y' : n → O} (h_dvd : root π ∣ ∑ a : n, root (y' a) * β a) :
     π ∣ ∑ a : n, β a ^ p ^ e * y' a := by
@@ -71,7 +73,7 @@ lemma New.dvd_sum_pow_mul_of_root_dvd {p : ℕ} [Fact p.Prime] {O n : Type*} [Co
 
 /-- The value of the form with coefficients `∑ a, x a * y a k` on a row `u` is the pairing of `x`
 with the combination of the vectors `y · k` given by `u`. -/
-lemma New.dotProduct_sum_mul {O n : Type*} [NonUnitalCommSemiring O] [Fintype n] {h : ℕ}
+lemma dotProduct_sum_mul {O n : Type*} [NonUnitalCommSemiring O] [Fintype n] {h : ℕ}
     (u : Fin h → O)
     (x : n → O) (y : n → ℕ → O) :
     (u ⬝ᵥ fun k : Fin h ↦ ∑ a : n, x a * y a k) =
@@ -85,7 +87,7 @@ lemma New.dotProduct_sum_mul {O n : Type*} [NonUnitalCommSemiring O] [Fintype n]
 marked), `r σ` the number of columns of height other than one, and `B σ` the sum of their heights,
 that is, their number of boxes. The term is the real number
 `min (t σ / p ^ e) (r σ' + t σ') + r σ / p ^ e + min (B σ / p ^ e) (B σ')`. -/
-noncomputable def New.deductionTerm {Φ : Type*} [DecidableEq Φ] (p : ℕ) (κ : Φ → ℕ → ℕ) (n' : ℕ)
+noncomputable def deductionTerm {Φ : Type*} [DecidableEq Φ] (p : ℕ) (κ : Φ → ℕ → ℕ) (n' : ℕ)
     (ev : Finset Φ) (σ σ' : Φ) (e : ℕ) : ℝ :=
   let t (σ : Φ) : ℕ := ∑ h ∈ range n', if h = 1 ∧ σ ∉ ev then κ σ h else 0
   let r (σ : Φ) : ℕ := ∑ h ∈ range n', if h = 1 then 0 else κ σ h
@@ -94,12 +96,12 @@ noncomputable def New.deductionTerm {Φ : Type*} [DecidableEq Φ] (p : ℕ) (κ 
 
 /-- The pair of heights `h` at the place `σ` and `h'` at the place `σ'` is exempt for the set `ev`
 of marked places: `h = 1`, and either `σ` is marked or `h' = 1` and `σ'` is marked. -/
-def New.IsExemptPair {Φ : Type*} (ev : Finset Φ) (σ σ' : Φ) (h h' : ℕ) : Prop :=
+def IsExemptPair {Φ : Type*} (ev : Finset Φ) (σ σ' : Φ) (h h' : ℕ) : Prop :=
   h = 1 ∧ (σ ∈ ev ∨ h' = 1 ∧ σ' ∈ ev)
 
 /-- A choice of congruences for a place (the source) and its partner: for each height `h`, which
 of four kinds of congruence are imposed on the rows of height `h`. -/
-structure New.CongruenceChoice where
+structure CongruenceChoice where
   /-- Congruences on all `h` entries of each row at the source. -/
   sourceEntries : ℕ → Bool
   /-- One congruence on the pairing of each row at the source with direction `0` at the partner. -/
@@ -110,14 +112,14 @@ structure New.CongruenceChoice where
   partnerPairing : ℕ → Bool
 
 /-- The two sides of a pairing from a place to its partner. -/
-inductive New.PairingSide
+inductive PairingSide
   /-- The side of the place itself. -/
   | source
   /-- The side of the partner. -/
   | partner
   deriving DecidableEq
 
-namespace New.PairingSide
+namespace PairingSide
 
 instance : Fintype PairingSide where
   elems := {source, partner}
@@ -140,9 +142,9 @@ lemma sum_univ {M : Type*} [AddCommMonoid M] (f : PairingSide → M) :
     ∑ side : PairingSide, f side = f source + f partner :=
   sum_pair (by decide : source ≠ partner)
 
-end New.PairingSide
+end PairingSide
 
-namespace New.CongruenceChoice
+namespace CongruenceChoice
 
 variable (c : CongruenceChoice)
 
@@ -186,7 +188,7 @@ lemma sum_imposes_partner (h : ℕ) :
         ∑ _k : Fin h, if c.partnerEntries h then 1 else 0 := Fintype.sum_option _
     _ = c.partnerCount h := by rw [partnerCount, Fin.sum_const, smul_eq_mul]
 
-end New.CongruenceChoice
+end CongruenceChoice
 
 /-- For a place `σ`, a partner `σ'` and an exponent `e` there is a choice of congruences
 (`CongruenceChoice`): for each height, whether a row at `σ`, and a row at `σ'`, gets one congruence
@@ -195,7 +197,7 @@ number of congruences on all columns with those at `σ` weighted by `1 / p ^ e`,
 `deductionTerm`. Each pair of heights `h` at `σ` and `h'` at `σ'` that is not exempt is covered
 (`Covers`): there are congruences on the entries of one of the two rows, or on the pairing of one of
 them and the other height is one. -/
-lemma New.exists_congruenceChoice_cost_eq_and_covers {Φ : Type*} [DecidableEq Φ] (p : ℕ)
+lemma exists_congruenceChoice_cost_eq_and_covers {Φ : Type*} [DecidableEq Φ] (p : ℕ)
     (κ : Φ → ℕ → ℕ) (N : ℕ) (marked : Finset Φ) (σ σ' : Φ) (e : ℕ) :
     ∃ c : CongruenceChoice,
       c.cost p e N (κ σ) (κ σ') = deductionTerm p κ N marked σ σ' e ∧
@@ -250,7 +252,7 @@ choice of congruences for the place `σ` and its partner `pr e σ` at the expone
 indexed by `e`, `σ`, the side of the pairing from `σ` to `pr e σ` and the form (`none` for the
 pairing, `some k` for an entry). If `τ` is the place of that side and `c e σ` imposes the
 congruence, the modulus is `root e` at `σ` and `root 0` at `pr e σ`; otherwise it is `1`. -/
-def New.congruenceModulus {O Φ : Type*} [One O] [DecidableEq Φ] (pr : ℕ → Φ → Φ) (S : Finset ℕ)
+def congruenceModulus {O Φ : Type*} [One O] [DecidableEq Φ] (pr : ℕ → Φ → Φ) (S : Finset ℕ)
     (root : ℕ → O) (c : ℕ → Φ → CongruenceChoice) (τ : Φ) (h : ℕ) :
     S × Φ × PairingSide × Option (Fin h) → O :=
   fun (e, σ, side, form) ↦
@@ -266,7 +268,7 @@ The product of all moduli, over all `τ` and `h < N` and once for each of the `�
 norm `‖π‖` raised to the sum over `e` and `σ` of the `cost` of `c e σ`: the number of congruences
 imposed on all columns of height less than `N` at `σ`, divided by `p ^ e`, plus the number of those
 at `pr e σ`. -/
-lemma New.norm_rpow_sum_cost_eq_prod_congruenceModulus {p : ℕ} [Fact p.Prime] {Φ : Type*}
+lemma norm_rpow_sum_cost_eq_prod_congruenceModulus {p : ℕ} [Fact p.Prime] {Φ : Type*}
     [Fintype Φ]
     [DecidableEq Φ] (pr : ℕ → Φ → Φ) (S : Finset ℕ) (N : ℕ) (κ : Φ → ℕ → ℕ) {π : valRingCp p}
     {root : ℕ → valRingCp p} (h_root : ∀ e : ℕ, root e ^ p ^ e = π)
@@ -317,7 +319,7 @@ lemma New.norm_rpow_sum_cost_eq_prod_congruenceModulus {p : ℕ} [Fact p.Prime] 
 
 /-- Coordinate `a` of the new direction `k` for the place `τ` and the height `h`: the combination
 `∑ k' : Fin h, g τ h k k' * y τ a k'` of the given directions `y τ · k'`. -/
-def New.newDirection {Φ n R : Type} [Semiring R] (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R)
+def newDirection {Φ n R : Type} [Semiring R] (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R)
     (y : Φ → n → ℕ → R) (τ : Φ) (h : ℕ) (k : Fin h) (a : n) : R :=
   g τ h k ⬝ᵥ fun k' : Fin h ↦ y τ a k'
 
@@ -325,7 +327,7 @@ def New.newDirection {Φ n R : Type} [Semiring R] (g : Φ → ∀ h : ℕ, Matri
 They are indexed by `e ∈ S`, `σ`, the side of the pairing from `σ` to `pr e σ`, and the form
 (`none` for the pairing with direction `0` at the other place, taking `p ^ e`-th roots at the source
 and `p ^ e`-th powers at the partner; `some l` for the `l`-th entry of the row). -/
-def New.congruenceForm {O Φ n : Type*} [Semiring O] [Fintype n] (p : ℕ) (pr : ℕ → Φ → Φ)
+def congruenceForm {O Φ n : Type*} [Semiring O] [Fintype n] (p : ℕ) (pr : ℕ → Φ → Φ)
     (S : Finset ℕ) (root : ℕ → O → O) (y : Φ → n → ℕ → O) (τ : Φ) (h : ℕ) :
     S × Φ × PairingSide × Option (Fin h) → Fin h → O
   | (e, σ, .source, none) => fun k ↦ ∑ a : n, root e (y (pr e σ) a 0) * y τ a k
@@ -336,7 +338,7 @@ def New.congruenceForm {O Φ n : Type*} [Semiring O] [Fintype n] (p : ℕ) (pr :
 for the choices `c`, where `π ∣ p` and `root e x` is a `p ^ e`-th root of `x`, then for `e ∈ S`
 every pair of heights `(h, h')` covered by `c e τ` gives new directions whose pairing
 `∑ a, β a ^ p ^ e * β' a` is divisible by `π`. -/
-lemma New.dvd_sum_pow_mul_newDirection_of_covers {p : ℕ} [Fact p.Prime] {O Φ n : Type} [CommRing O]
+lemma dvd_sum_pow_mul_newDirection_of_covers {p : ℕ} [Fact p.Prime] {O Φ n : Type} [CommRing O]
     [DecidableEq Φ] [Fintype n] {π : O} (hπ : π ∣ (p : O)) {pr : ℕ → Φ → Φ} {S : Finset ℕ}
     {root : ℕ → O → O} (h_root : ∀ (e : ℕ) (x : O), root e x ^ p ^ e = x)
     {c : ℕ → Φ → CongruenceChoice} {y : Φ → n → ℕ → O}
@@ -394,6 +396,8 @@ lemma New.dvd_sum_pow_mul_newDirection_of_covers {p : ℕ} [Fact p.Prime] {O Φ 
     have h_pow (a : n) : π ∣ β a ^ p ^ e := by
       simpa only [h_root] using pow_dvd_pow_of_dvd (h_direction a) (p ^ e)
     exact dvd_sum fun a _ ↦ (h_pow a).mul_right _
+
+end New
 
 /-- **Changing the directions.** Let `π` divide `p` in the integers `valRingCp p` of `ℂ_p`, and let
 `y τ a k'` be coordinate `a` of direction `k'` at the place `τ`. There are square matrices `g τ h`,

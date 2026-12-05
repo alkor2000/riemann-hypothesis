@@ -264,6 +264,38 @@ lemma norm_cubic_eq_one {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1)
     exact (norm_lt_one_of_eq_mul_add_mul (pow_mem ha₁ 2) (intCast_mem (valRingCp p) (-16))
       (by simpa using h_disc) h_coeff₂ h_coeff₁).ne (C.norm_disc_eq_one ιₚ)
 
+/-- At a point `z` with `z + t ∉ Λ` where `x z` is integral and
+`x z (4 (x z) ^ 2 + a₁ ^ 2 x z + 4)` is a unit, if both `a + y z * b` and `a + y (-z) * b` are
+integral under `ιₚ`, then `a` and `b` are integral under `ιₚ`. -/
+private lemma norm_le_one_of_norm_add_translatedY_mul_le_one {z a b : ℂ} (hz : z + C.t ∉ C.Λ)
+    (hc : ‖ιₚ (C.translatedX z)‖ ≤ 1)
+    (h_unit : ‖ιₚ (C.translatedX z *
+      (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4))‖ = 1)
+    (h_pos : ‖ιₚ (a + C.translatedY z * b)‖ ≤ 1)
+    (h_neg : ‖ιₚ (a + C.translatedY (-z) * b)‖ ≤ 1) :
+    ‖ιₚ a‖ ≤ 1 ∧ ‖ιₚ b‖ ≤ 1 := by
+  -- The difference of the brackets at `z` and `-z` is `x' b`, and `x'²` is a unit.
+  have h_deriv : ‖ιₚ (deriv C.translatedX z)‖ = 1 := by
+    have h_sq : ‖ιₚ (deriv C.translatedX z)‖ ^ 2 = 1 := by
+      rw [← norm_pow, ← map_pow, C.deriv_translatedX_sq hz, h_unit]
+    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h_sq
+  have h₁ : ‖ιₚ b‖ ≤ 1 := by
+    have h_diff : deriv C.translatedX z * b =
+        (a + C.translatedY z * b) - (a + C.translatedY (-z) * b) := by
+      rw [← translatedY_sub_translatedY_neg]
+      ring
+    have h_mul : ‖ιₚ (deriv C.translatedX z * b)‖ ≤ 1 := by
+      rw [h_diff, map_sub]
+      exact sub_mem (mem_valRingCp.2 h_pos) (mem_valRingCp.2 h_neg)
+    rwa [map_mul, norm_mul, h_deriv, one_mul] at h_mul
+  -- The coordinate `y` is integral, as a root of the cubic equation, so `a` is integral.
+  have hy : ‖ιₚ (C.translatedY z)‖ ≤ 1 := C.norm_translatedY_le_one hz hc
+  have h₀ : ‖ιₚ a‖ ≤ 1 := by
+    have h_sum : ιₚ a + ιₚ (C.translatedY z) * ιₚ b ∈ valRingCp p := by
+      simpa only [map_add, map_mul] using mem_valRingCp.2 h_pos
+    exact (add_mem_cancel_right (mul_mem (mem_valRingCp.2 hy) (mem_valRingCp.2 h₁))).1 h_sum
+  exact ⟨h₀, h₁⟩
+
 /-- Let `C` be a CM lattice with point `t` of order two, lattice `Λ`, theta function `θ` and
 coefficient `a₁`, let `ιₚ : ℂ → ℂ_p` be a `p`-adic place, and let `f : ℂ → ℂ` and `m : ℕ` satisfy
 `f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever `z + t ∉ Λ`, with `x = translatedX` and
@@ -284,27 +316,8 @@ private lemma norm_eval_translatedX_le_one {P₀ P₁ : Polynomial ℂ}
   have hFz : ‖ιₚ (F z)‖ ≤ 1 := C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz hc
   have hFz_neg : ‖ιₚ (F (-z))‖ ≤ 1 :=
     C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz_neg (by rwa [translatedX_neg])
-  -- The difference of the brackets at `z` and `-z` is `x' P₁(x)`, and `x'²` is a unit.
-  have h_deriv : ‖ιₚ (deriv C.translatedX z)‖ = 1 := by
-    have h_sq : ‖ιₚ (deriv C.translatedX z)‖ ^ 2 = 1 := by
-      rw [← norm_pow, ← map_pow, C.deriv_translatedX_sq hz, h_unit]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h_sq
-  have h₁ : ‖ιₚ (P₁.eval (C.translatedX z))‖ ≤ 1 := by
-    have h_diff : deriv C.translatedX z * P₁.eval (C.translatedX z) = F z - F (-z) := by
-      simp only [F, ← translatedY_sub_translatedY_neg, translatedX_neg]
-      ring
-    have h_mul : ‖ιₚ (deriv C.translatedX z * P₁.eval (C.translatedX z))‖ ≤ 1 := by
-      rw [h_diff, map_sub]
-      exact sub_mem (mem_valRingCp.2 hFz) (mem_valRingCp.2 hFz_neg)
-    rwa [map_mul, norm_mul, h_deriv, one_mul] at h_mul
-  -- The coordinate `y` is integral, as a root of the cubic equation, so `P₀(x)` is integral.
-  have hy : ‖ιₚ (C.translatedY z)‖ ≤ 1 := C.norm_translatedY_le_one hz hc
-  have h₀ : ‖ιₚ (P₀.eval (C.translatedX z))‖ ≤ 1 := by
-    have h_sum : ιₚ (P₀.eval (C.translatedX z)) + ιₚ (C.translatedY z) *
-        ιₚ (P₁.eval (C.translatedX z)) ∈ valRingCp p := by
-      simpa only [F, map_add, map_mul] using mem_valRingCp.2 hFz
-    exact (add_mem_cancel_right (mul_mem (mem_valRingCp.2 hy) (mem_valRingCp.2 h₁))).1 h_sum
-  exact ⟨h₀, h₁⟩
+  exact norm_le_one_of_norm_add_translatedY_mul_le_one C hz hc h_unit hFz
+    (by simpa only [F, translatedX_neg] using hFz_neg)
 
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, with point `t` of order two, and let
 `ιₚ : ℂ → ℂ_p` be a `p`-adic place. Suppose `f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever

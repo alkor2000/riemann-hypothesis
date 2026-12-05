@@ -134,6 +134,27 @@ private lemma exists_mem_colon_of_const_tangents (a : EtaleChart d W) {I : Ideal
   exact congrArg TrivSqZeroExt.snd
     (ConcreteCategory.congr_hom (a.eq_comp_of_map_point_eq _ (h_const p hp)) r)
 
+/-- On a chart `a` whose coincidences of `c` and `u` are cut out by `J` and have only constant
+tangents, any point `φ : a.coordRing ⟶ K` whose kernel contains a minimal prime `p` of `J`
+factors through any `k`-point `o : a.coordRing →ₐ[k] k` vanishing on `p`. -/
+private lemma EtaleChart.eq_comp_structureMap_of_constIfCoincident {u c : W ⟶ X}
+    (a : EtaleChart d W) {J : Ideal a.coordRing}
+    (hJ : ∀ (K : CommAlg k) (φ : a.coordRing ⟶ K),
+      c.app K (W.map φ a.point) = u.app K (W.map φ a.point) ↔ J ≤ RingHom.ker φ.hom)
+    (h_red : ∀ x : W.obj (CommAlgCat.of k k[ε]), ConstIfCoincident u c x)
+    {p : Ideal a.coordRing} (hp : p ∈ J.minimalPrimes) (o : a.coordRing →ₐ[k] k)
+    (ho : p ≤ RingHom.ker o) {K : CommAlg k} (φ : a.coordRing ⟶ K)
+    (hp_ker : p ≤ RingHom.ker φ.hom) :
+    φ = ofHom o ≫ structureMap := by
+  -- Constant tangents make the chart ideal agree locally with the ideal of the point.
+  obtain ⟨b, hb, hb_ne⟩ := exists_mem_colon_of_const_tangents a o (hp.le.trans ho)
+    fun v hv ↦ h_red _ ((hJ _ (ofHom v)).mpr hv)
+  -- Since `b ∉ p`, that ideal lies in `p`, so `φ` factors through the point.
+  have h_ker : RingHom.ker o ≤ p := fun r hr ↦
+    (hp.isPrime.mem_or_mem (hp.le (Submodule.mem_colon.mp hb r hr))).resolve_left
+      fun hb_mem ↦ hb_ne (RingHom.mem_ker.mp (ho hb_mem))
+  exact eq_comp_structureMap_of_ker_le (h_ker.trans hp_ker)
+
 /-- Let `k` be algebraically closed, `X` separated (`IsSeparatedFunctor X`) and `u c : W ⟶ X` two
 maps. Suppose that every `k[ε]`-valued coincidence of `u` and `c` is constant (`h_red`) and that
 finitely many charts `a i` of `W`, affine opens with `d` étale coordinates, contain all
@@ -174,15 +195,8 @@ lemma exists_isCoincidenceSet (u c : W ⟶ X) [IsAlgClosed k] [hX : IsSeparatedF
     have : IsDomain K := hK.isDomain
     have : (RingHom.ker φ.hom).IsPrime := RingHom.ker_isPrime φ.hom
     obtain ⟨p, hp, hp_ker⟩ := exists_minimalPrimes_le ((hJ i K φ).mp hx)
-    -- Constant tangents make the chart ideal agree locally with the ideal of the point.
-    obtain ⟨b, hb, hb_ne⟩ := exists_mem_colon_of_const_tangents (a i) (o hp)
-      (hp.le.trans (ho hp)) fun v hv ↦ h_red _ ((hJ i _ (ofHom v)).mpr hv)
-    -- Since `b ∉ p`, that ideal lies in `p`, so `φ` factors through the point.
-    have h_ker : RingHom.ker (o hp) ≤ p := fun r hr ↦
-      (hp.isPrime.mem_or_mem (hp.le (Submodule.mem_colon.mp hb r hr))).resolve_left
-        fun hb_mem ↦ hb_ne (RingHom.mem_ker.mp (ho hp hb_mem))
     obtain rfl : φ = ofHom (o hp) ≫ structureMap :=
-      eq_comp_structureMap_of_ker_le (h_ker.trans hp_ker)
+      (a i).eq_comp_structureMap_of_constIfCoincident (hJ i) h_red hp (o hp) (ho hp) φ hp_ker
     exact ⟨_, (h_mem _).mpr ⟨i, p, hp, rfl⟩, W.map_comp_apply (ofHom (o hp)) structureMap _⟩
 
 /-- For a scalar `t` of `k`, the number `n` is `det ((t du - dc) (du - dc)⁻¹)` at `w`: in every

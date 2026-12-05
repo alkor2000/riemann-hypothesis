@@ -407,6 +407,27 @@ private lemma mk_update_levelY (y : ∀ i : ℕ, Gf D.E (D.Y i)) (j : ℕ)
       update (fun i ↦ ↑(y i)) j ↑x :=
   funext (apply_update (fun i ↦ QuotientGroup.mk (s := levelY ϑ i)) y j x)
 
+/-- Integrating the `k`-th unfolding stage against `transposedLiftY ϑ (k + 1) z` over the Bessel
+group at step `k + 1` gives `stdLevelIndex (levelY ϑ (k + 1))` times the `(k + 1)`-st unfolded
+period with the `(k + 1)`-st archimedean and finite coordinates updated to `x`. -/
+private lemma integral_unfoldStage_mul_transposedLiftY
+    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.ramifiedSourceForms)
+    (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
+    (k : ℕ) (hk : k + 1 ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X] [DecidableEq X]
+    (Y : Grading (D.spaceY (k + 2)) D.N X (2 * D.ϱ + 1 - (k + 2)))
+    (z : D.ConjFormY (k + 2)) (x : New.G D.E (D.signsY (k + 1))) :
+    let Y₀ := D.gradingY (k + 1) hk
+    ∫ r : Y₀.besselGroup,
+        (unfoldStage ϑ t φ ξ y k (by omega) Y₀ * (transposedLiftY ϑ (k + 1) z).val) (r * x)
+          ∂Y₀.besselMeasure =
+      stdLevelIndex (levelY ϑ (k + 1)) *
+        unfoldedPeriod ϑ t φ (update ξ (k + 1) x.1) (update y (k + 1) x.2) (k + 1) hk Y z := by
+  intro Y₀
+  rw [← integral_unfoldStageOn_mul_transposedLiftY]
+  congr with r
+  rw [unfoldStageOn_succ, unfoldStage_update (hkl := k.lt_succ_self), update_self, update_self]
+  rfl
+
 /-- One step of the iterated unfolding: if `unfoldedPeriod` at step `k + 1` factors as `a ξ` times
 `S` at the classes of `y`, then descending `z` by `transposedLiftY ϑ (k + 1)` yields a period at
 step `k` that factors as `a' ξ` times `cutSumAt ϑ (k + 1) hk S` at the classes of `y`, with `a'`
@@ -451,12 +472,9 @@ private lemma exists_unfoldedPeriod_transposedLiftY_eq
       ∫ r : Y₀.besselGroup, f (r * x) ∂Y₀.besselMeasure =
         stdLevelIndex (levelY ϑ (k + 1)) *
           (a (update ξ (k + 1) x.1) * S (update (fun i : ℕ ↦ ↑(y i)) (k + 1) ↑x.2)) := by
-    have h_next := h_period (update ξ (k + 1) x.1) (update y (k + 1) x.2)
-      (by rwa [update_of_ne (by omega)]) (by rwa [update_of_ne (by omega)])
-    rw [← mk_update_levelY, ← h_next, ← integral_unfoldStageOn_mul_transposedLiftY]
-    congr with r
-    rw [unfoldStageOn_succ, unfoldStage_update (hkl := k.lt_succ_self), update_self, update_self]
-    rfl
+    rw [integral_unfoldStage_mul_transposedLiftY ϑ t φ ξ y k hk Y z x, ← mk_update_levelY,
+      h_period (update ξ (k + 1) x.1) (update y (k + 1) x.2)
+        (by rwa [update_of_ne (by omega)]) (by rwa [update_of_ne (by omega)])]
   exact integral_eq ξ (fun q ↦ S (update (fun i : ℕ ↦ ↑(y i)) (k + 1) q))
     ((continuous_unfoldStage ..).mul hz'.continuous) h_fix
     (integrable_unfoldStage_mul ϑ t φ ξ y _ Y₀ z') h_cut.mem_iff_smul_mem h_cover_ne_zero

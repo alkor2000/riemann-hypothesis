@@ -226,13 +226,16 @@ lemma deltaForm_apply (x : G) (v : W) (y : G) :
       if h : x⁻¹ * e γ * y ∈ K then χ ⟨x⁻¹ * e γ * y, h⟩ • ρ γ⁻¹ v else 0 :=
   deltaFun_apply e ρ χ x v y
 
+section FreeLevel
+
+variable (h_free : ∀ g : G, classAut e.range K g = ⊥) {r : DoubleCosets e.range K → G}
+  (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c)
+include h_free hr
+
 /-- If every stabiliser `classAut e.range K g = e(Γ) ∩ g K g⁻¹` is trivial (a free level) and `r` is
 a system of representatives of `e(Γ) \ G / K`, the sum over the classes `c` of the forms
 `deltaForm e ρ χ (r c) (f c)` supported on `c` takes the value `f d` at `r d`. -/
-lemma sum_deltaForm_apply_rep (h_free : ∀ g : G, classAut e.range K g = ⊥)
-    {r : DoubleCosets e.range K → G}
-    (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c)
-    (f : DoubleCosets e.range K → W) (d : DoubleCosets e.range K) :
+lemma sum_deltaForm_apply_rep (f : DoubleCosets e.range K → W) (d : DoubleCosets e.range K) :
     (∑ c : DoubleCosets e.range K, deltaForm e ρ χ (r c) (f c)).val.val (r d) = f d := by
   -- The value is a sum over the classes `c` and the `γ` with `(r c)⁻¹ * e γ * r d ∈ K`. Only the
   -- term `c = d`, `γ = 1` is there.
@@ -248,9 +251,7 @@ lemma sum_deltaForm_apply_rep (h_free : ∀ g : G, classAut e.range K g = ⊥)
 the double cosets `c` in `e(Γ) \ G / K` is a linear isomorphism from the forms of level `(K, χ)` to
 the `W`-valued functions on the double cosets. The inverse sends `f` to the sum of the forms
 `deltaForm e ρ χ (r c) (f c)`. -/
-noncomputable def freeLevelEquiv (h_free : ∀ g : G, classAut e.range K g = ⊥)
-    {r : DoubleCosets e.range K → G}
-    (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c) :
+noncomputable def freeLevelEquiv :
     levelSpace (smoothFormRep e ρ) K χ ≃ₗ[ℂ] DoubleCosets e.range K → W where
   toLinearMap := evalClassReps e ρ χ r
   invFun f := ∑ c : DoubleCosets e.range K, deltaForm e ρ χ (r c) (f c)
@@ -258,6 +259,8 @@ noncomputable def freeLevelEquiv (h_free : ∀ g : G, classAut e.range K g = ⊥
     levelSpace_ext_doubleCosets hr (sum_deltaForm_apply_rep e ρ χ h_free hr
       (evalClassReps e ρ χ r φ))
   right_inv f := funext (sum_deltaForm_apply_rep e ρ χ h_free hr f)
+
+end FreeLevel
 
 variable {e ρ χ}
 

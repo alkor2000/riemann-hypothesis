@@ -193,14 +193,17 @@ open Finset Complex Real Variety
 -- `Type _`: the algebraic characters need `E : Type`, the lemma on `finPart` has any universe.
 variable {E : Type _} [Field E] [CMType E] {ψ : (𝔸f E)ˣ →* ℂˣ} {m : (E →+* ℂ) → ℤ} {k : ℤ}
 
+section IsHeckeOfType
+
+variable (hk : ∀ w : NumberField.InfinitePlace E, m (Φ w) + m (star (Φ w)) = k)
+  (H : IsHeckeOfType ψ fun w : NumberField.InfinitePlace E ↦ m (Φ w) - m (star (Φ w)))
+include hk H
+
 /-- Let `Φ w` be the embedding of the CM type at an infinite place `w`. Suppose that
 `m (Φ w) + m (Φ̄ w) = k` for every `w` and that the character `ψ` of the finite ideles is the finite
 part of a Hecke character of type `m (Φ w) - m (Φ̄ w)`. This is the algebraic Hecke character
 `ψ |·| ^ (k / 2)` of infinity type `m`. -/
-def IsHeckeOfType.toAlgebraic
-    (hk : ∀ w : NumberField.InfinitePlace E, m (Φ w) + m (star (Φ w)) = k)
-    (H : IsHeckeOfType ψ fun w : NumberField.InfinitePlace E ↦ m (Φ w) - m (star (Φ w))) :
-    AlgHeckeChar E where
+def IsHeckeOfType.toAlgebraic : AlgHeckeChar E where
   val :=
     (ψ *
         MonoidHom.toHomUnits (G := (𝔸f E)ˣ) (M := ℂ)
@@ -241,13 +244,12 @@ def IsHeckeOfType.toAlgebraic
 valuation of `x` is minus its order, so `|x|_w = q_w ^ log (v x)`, where `q_w = w.q` is the size of
 the residue field at `w`. -/
 @[simp]
-lemma IsHeckeOfType.toAlgebraic_locIdele
-    (hk : ∀ w : NumberField.InfinitePlace E, m (Φ w) + m (star (Φ w)) = k)
-    (H : IsHeckeOfType ψ fun w : NumberField.InfinitePlace E ↦ m (Φ w) - m (star (Φ w)))
-    (w : FinPlace E) (x : (LocField w)ˣ) :
+lemma IsHeckeOfType.toAlgebraic_locIdele (w : FinPlace E) (x : (LocField w)ˣ) :
     ((H.toAlgebraic hk).val.fst (locIdele w x)).val =
       ψ (locIdele w x) * √w.q ^ (k * (Valued.v x.val).log) := by
   simp [toAlgebraic, norm_locField_eq_q_zpow, sqrt_eq_rpow, zpow_mul', ← rpow_zpow_comm]
+
+end IsHeckeOfType
 
 /-- If the unitary Hecke character `χ` is `z ↦ ∏ w, (z w / ‖z w‖) ^ n w` at infinity, its finite
 part has type `n`: it has open kernel and is inverse to `∏ w, (Φ w x / ‖Φ w x‖) ^ n w` on `Eˣ`. Here

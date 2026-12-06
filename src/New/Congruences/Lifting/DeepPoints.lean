@@ -401,6 +401,19 @@ private lemma exists_steps_fitsWindows_cost_le {a η W n : ℕ} (hn : a + max a 
     simp only [Int.card_Ico]
     omega
 
+section KillsCokernel
+
+variable {a κ η H W n : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
+  (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
+  (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
+  (h_kill' : ∀ i : k.Letter, S'.KillsCokernel i κ a)
+  (hb_gap : ∀ i : k.Letter, NoMultipleNear p n (b i))
+  (hn : a + max a η + max η W ≤ n)
+  (h_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (S.jumpSet i))
+  (h_window' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S'.jumpSet i))
+
+include h_kill_tateDual h_kill h_kill' hb_gap hn h_window h_window'
+
 /-- For a prime `p`, let `P` be a pairing of the lattices of the sides `S` and `S'`, and
 `P.tateDualSide` the side on the Tate dual of their tensor product that carries the pairing. At
 every letter `i` of the chart `k` let `p ^ κ * E ^ a`, with `E` the distinguished element of `k`,
@@ -411,14 +424,6 @@ in the opposite far windows `∓ε i • [b i, b i + W]` for `ε i = ±1`, and s
 and `c'` of the parameter lattices of `S` and `S'`, the cup product of the cocycles that `S` and
 `S'` attach to `c` and `p ^ H • c'` is a continuous coboundary. -/
 private lemma isScaledCupCoboundary_of_no_gap_jump
-    {a κ η H W n : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
-    (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
-    (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
-    (h_kill' : ∀ i : k.Letter, S'.KillsCokernel i κ a)
-    (hb_gap : ∀ i : k.Letter, NoMultipleNear p n (b i))
-    (hn : a + max a η + max η W ≤ n)
-    (h_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (S.jumpSet i))
-    (h_window' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S'.jumpSet i))
     (h_gap : ∀ (i : k.Letter) (u : ℤ), u ∈ S.jumpSet i ∨ u ∈ S'.jumpSet i → u ∉ Ico (-a : ℤ) 0)
     (hH : 3 * κ + 2 * ((4 * a + 4 * η + W) * k.differentBound) ≤ H)
     (c : S.paramLattice.Carrier) (c' : S'.paramLattice.Carrier) :
@@ -438,15 +443,7 @@ and `P.tateDualSide`, let `p` divide no nonzero integer within `n ≥ a + max a 
 is unramified and the jumps of `S'` lie in `[-η, 0]`. Then for
 `H ≥ 3 κ + 2 (4 a + 4 η + W) k.differentBound` the cup product of the cocycles of `c` and
 `p ^ H • c'` is a continuous coboundary. -/
-lemma isScaledCupCoboundary_of_killsCokernel {a κ η H W n : ℕ}
-    {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
-    (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
-    (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
-    (h_kill' : ∀ i : k.Letter, S'.KillsCokernel i κ a)
-    (hb_gap : ∀ i : k.Letter, NoMultipleNear p n (b i))
-    (hn : a + max a η + max η W ≤ n)
-    (h_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (S.jumpSet i))
-    (h_window' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S'.jumpSet i))
+lemma isScaledCupCoboundary_of_killsCokernel
     (h_gap_or_nonpos :
       -- no jump lies in `[-a, 0)`
       (∀ (i : k.Letter) (u : ℤ), u ∈ S.jumpSet i ∨ u ∈ S'.jumpSet i → u ∉ Ico (-a : ℤ) 0) ∨
@@ -460,6 +457,8 @@ lemma isScaledCupCoboundary_of_killsCokernel {a κ η H W n : ℕ}
       h_window h_window' h_gap hH c c'
   · exact P.isScaledCupCoboundary_of_jumps_nonpos hk h_kill_tateDual h_kill hb_gap hn h_window
       h_nonpos (by omega) c c'
+
+end KillsCokernel
 
 end SidePairing
 

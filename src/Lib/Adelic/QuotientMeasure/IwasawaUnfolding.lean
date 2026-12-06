@@ -222,6 +222,15 @@ lemma New.integral_tsum_orbit_eq_integral_stabilizer (hi : Function.Injective i)
   simpa using
     integral_tsum_block hi rfl ((stabilizer Λ y).map_le_range i) hC hD hk_meas hk h_block
 
+section OrbitUnfoldingEq
+
+variable (hi : Function.Injective i) {Γ S : Subgroup G}
+  [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {D : Set Y}
+  {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
+  (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
+  {y : Y} (h_stab : (stabilizer Λ y).map i = S) (h_orbit : ∀ z : Y, z ∈ D ↔ y ∈ orbit Λ z)
+include hi hΓ hk_meas hk h_stab h_orbit
+
 /-- Unfolding of a sum over an orbit, with the subgroups and the orbit given by equations: `Γ` is
 the discrete range of the injective map `i`, `S` the image of the stabiliser of `y`, and `D` the
 orbit of `y`. Here `Γ.quotMeasure μ` is the measure on `G` that computes integrals over `Γ \ G`: the
@@ -230,11 +239,7 @@ and equivariant. Suppose that `∑ ‖k z‖`, over all `z : Y`, has finite inte
 `k y` is integrable over `S \ G`. Then `k y` is integrable over `S \ G`, and its integral equals the
 integral of `∑_D k z` over `Γ \ G` and also the sum over `D` of the integrals of `k z` against
 `Γ.quotMeasure μ`. -/
-lemma New.integral_tsum_orbit_of_lt_top_or_integrable (hi : Function.Injective i) {Γ S : Subgroup G}
-    [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {D : Set Y}
-    {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
-    (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
-    {y : Y} (h_stab : (stabilizer Λ y).map i = S) (h_orbit : ∀ z : Y, z ∈ D ↔ y ∈ orbit Λ z)
+lemma New.integral_tsum_orbit_of_lt_top_or_integrable
     (h_fin : ∫⁻ x : G, ∑' z : Y, ‖k z x‖ₑ ∂Γ.quotMeasure μ < ∞ ∨
       Integrable (k y) (S.quotMeasure μ)) :
     Integrable (k y) (S.quotMeasure μ) ∧
@@ -253,11 +258,7 @@ that `k y` is left `S`-invariant (`S.FixesLeft (k y)`). The second is the implic
 `integral_tsum_orbit_of_lt_top_or_integrable`: if `∑ ‖k z‖` has finite integral over `Γ \ G` or
 `k y` is integrable over `S \ G`, then `k y` is integrable over `S \ G`, and its integral equals
 both the integral of `∑_D k z` over `Γ \ G` and the sum over `D` of the integrals of the `k z`. -/
-lemma New.integral_tsum_orbit (hi : Function.Injective i) {Γ S : Subgroup G}
-    [DiscreteTopology Γ] (hΓ : i.range = Γ) {μ : Measure G} [IsHaarMeasure μ] {D : Set Y}
-    {k : Y → G → ℂ} (hk_meas : ∀ y : Y, Measurable (k y))
-    (hk : ∀ (γ : Λ) (y : Y) (x : G), k (γ • y) (i γ * x) = k y x)
-    {y : Y} (h_stab : (stabilizer Λ y).map i = S) (h_orbit : ∀ z : Y, z ∈ D ↔ y ∈ orbit Λ z) :
+lemma New.integral_tsum_orbit :
     S.FixesLeft (k y) ∧
     ((∫⁻ x : G, ∑' z : Y, ‖k z x‖ₑ ∂Γ.quotMeasure μ < ∞ ∨ Integrable (k y) (S.quotMeasure μ)) →
       Integrable (k y) (S.quotMeasure μ) ∧
@@ -265,6 +266,8 @@ lemma New.integral_tsum_orbit (hi : Function.Injective i) {Γ S : Subgroup G}
       ∑' z : D, ∫ x : G, k z x ∂Γ.quotMeasure μ = ∫ x : G, k y x ∂S.quotMeasure μ) :=
   ⟨fixesLeft_map_stabilizer hk h_stab,
     integral_tsum_orbit_of_lt_top_or_integrable hi hΓ hk_meas hk h_stab h_orbit⟩
+
+end OrbitUnfoldingEq
 
 end OrbitUnfolding
 

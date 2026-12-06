@@ -267,8 +267,11 @@ variable (E) in
 def poissonVariable (β : Bool) : (𝔸 E)ˣ ≃ₜ* (𝔸 E)ˣ :=
   cond β (.refl (𝔸 E)ˣ) ⟨.inv (𝔸 E)ˣ * starMulAut, continuous_star.inv, continuous_inv.star⟩
 
+/-- For `β = true`, the Poisson change of variable `poissonVariable E true` is the identity. -/
 lemma poissonVariable_true (a : (𝔸 E)ˣ) : poissonVariable E true a = a := rfl
 
+/-- For `β = false`, the Poisson change of variable `poissonVariable E false` sends `a` to
+`ā⁻¹`. -/
 lemma poissonVariable_false (a : (𝔸 E)ˣ) : poissonVariable E false a = (star a)⁻¹ := rfl
 
 /-- The base change `x ↦ ν(x / x̄)` of a character `ν` of `[U(1)]` has the same value at `a` and at

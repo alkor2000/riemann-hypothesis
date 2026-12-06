@@ -82,30 +82,39 @@ lemma selmerModuleMapOfInjective_injective :
 
 end InjectiveCoeffMap
 
+section TorsionIso
+
+variable {a : O} {f : QuotSpan a →ₗ[O] B} (hf : Function.Injective f)
+  (h_onto : ∀ y : B, a • y = 0 → ∃ x : QuotSpan a, f x = y)
+include hf h_onto
+
 /-- If `f` identifies `O / a` (that is, `QuotSpan a`) with the `a`-torsion of `B`, then composition
 with `f` maps the Selmer module (cocycles for `ρ` unramified outside `S` that obey the relations
 `L`) with coefficients in `O / a` onto the `a`-torsion of the one with coefficients in `B`. -/
-lemma range_selmerModuleMapOfInjective {a : O} {f : QuotSpan a →ₗ[O] B}
-    (hf : Function.Injective f) (h_onto : ∀ y : B, a • y = 0 → ∃ x : QuotSpan a, f x = y) :
+lemma range_selmerModuleMapOfInjective :
     (selmerModuleMapOfInjective ρ S L hf).range = torsionBy O (selmerModule ρ S L B) a :=
   range_restrict_compLeft_eq_torsionBy f h_onto fun _ ↦ comp_mem_selmerModule_iff ρ S L hf
 
 /-- If `f` identifies `O / a` (that is, `QuotSpan a`) with the `a`-torsion of `B`, then the Selmer
 module (cocycles for `ρ` unramified outside `S` that obey the relations `L`, not classes) with
 coefficients in `O / a` has the length of the `a`-torsion of the one with coefficients in `B`. -/
-lemma length_torsionBy_selmerModule {a : O} {f : QuotSpan a →ₗ[O] B}
-    (hf : Function.Injective f) (h_onto : ∀ y : B, a • y = 0 → ∃ x : QuotSpan a, f x = y) :
+lemma length_torsionBy_selmerModule :
     length O (torsionBy O (selmerModule ρ S L B) a) =
       length O (selmerModule ρ S L (QuotSpan a)) := by
   rw [← range_selmerModuleMapOfInjective ρ S L hf h_onto,
     ← (LinearEquiv.ofInjective _ (selmerModuleMapOfInjective_injective ρ S L hf)).length_eq]
 
-variable [DVR O]
+end TorsionIso
+
+section DivisibleQuotLevel
+
+variable [DVR O] {a : O} (ha : a ≠ 0)
+include ha
 
 /-- For `a ≠ 0`, the Selmer module (cocycles for `ρ` unramified outside `S` that obey the relations
 `L`) with coefficients in `O / a` has the length of the `a`-torsion of the Selmer module with
 coefficients in `DivisibleQuot O = Frac(O) / O`. -/
-lemma length_torsionBy_selmerModule_divisibleQuot {a : O} (ha : a ≠ 0) :
+lemma length_torsionBy_selmerModule_divisibleQuot :
     length O (torsionBy O (selmerModule ρ S L (DivisibleQuot O)) a) =
       length O (selmerModule ρ S L (QuotSpan a)) :=
   length_torsionBy_selmerModule ρ S L (divQuot_injective ha) fun _ hy ↦ exists_divQuot_eq ha hy
@@ -113,10 +122,12 @@ lemma length_torsionBy_selmerModule_divisibleQuot {a : O} (ha : a ≠ 0) :
 /-- For `a ≠ 0`, the Selmer module (cocycles for `ρ` unramified outside `S` that obey the relations
 `L`) with coefficients in `O / a` is no longer than the one with coefficients in
 `DivisibleQuot O = Frac(O) / O`, by the injective map on coefficients. -/
-lemma length_selmerModule_le_divisibleQuot {a : O} (ha : a ≠ 0) :
+lemma length_selmerModule_le_divisibleQuot :
     length O (selmerModule ρ S L (QuotSpan a)) ≤
       length O (selmerModule ρ S L (DivisibleQuot O)) :=
   length_le_of_injective _ (selmerModuleMapOfInjective_injective ρ S L (divQuot_injective ha))
+
+end DivisibleQuotLevel
 
 end SelmerLevels
 

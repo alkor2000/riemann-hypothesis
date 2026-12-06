@@ -652,6 +652,89 @@ private lemma apply_eq_of_twist_heckeSplit [IsGalois E E'] [Fact (finrank E E').
   exact FinPlace.induction_on_comap (p := Agree) hσ agree_comap
     (v.property.trans u.property.symm) (fun _ ↦ rfl) u.property
 
+/-- Construct the set `Q` of matching operator pairs for `exists_eigenvector_of_isTransferLevel`:
+pairs `(q.1, q.2)` related via `R` and `R'` to an index `k ∈ P` and a pair `d ∈ D` of matching
+functions above `X = transferPlaces E' μ f Z`. This set contains the base pair at `j₀`, satisfies
+the twisted trace identity with factor `z`, and is closed under left multiplication by the local
+generators `o i` and the spherical generators `(op y, (above (U (op y).1), (op y).2))`. -/
+private lemma exists_matching_operator_set [IsStep (E := E) E' μ]
+    {σ : Gal(E'/E)} {κ : Weight E} {f : (stdSpace E n).forms κ}
+    {Z : Set (FinPlace E)} {K K₁ C 𝓛 : Subgroup (Gf E' n)}
+    {G G' : Type*} [Group G] [Group G'] {a : G →* Gf E n} {a' : G' →* Gf E' n}
+    {r : Gf E n →* G} {r' : Gf E' n →* G'} {L : Subgroup G} {L' : Subgroup G'} {ι J : Type}
+    {K' : Type*} {P : Set J} {F : J → G → ℂ} {F' : J → G' → ℂ}
+    {X' : Set (FinPlace E')} {X'_split : ∀ x : X', x.val.IsSplit}
+    (hP : P ⊆ {j : J | IsMatchingPairAbove σ μ Z K (F j ∘ r) (F' j ∘ r')})
+    (h_level : IsTransferLevel σ μ f Z K (L'.comap r') K₁ C 𝓛) {o : ι → J} {j₀ : J}
+    (hj₀ : j₀ ∈ P)
+    (h_stable : ∀ i : ι, ∀ j ∈ P, ∃ k ∈ P,
+      IsHeckeProduct (localFormTranslation κ a) L (F (o i)) (F j) (F k) ∧
+      IsHeckeProduct (localFormTranslation κ.baseChange a') L' (F' (o i)) (F' j) (F' k))
+    {X_split : ∀ x : transferPlaces E' μ f Z, x.val.IsSplit}
+    {U : transferPlaces E' μ f Z → FinPlace E'}
+    {above : ∀ u : FinPlace E', u.below E ∈ transferPlaces E' μ f Z → u ∈ X'}
+    (U_mem : ∀ x : transferPlaces E' μ f Z, (U x).below E ∈ transferPlaces E' μ f Z)
+    {D : Set ((Gf E n → ℂ) × (Gf E' n → ℂ))}
+    (hD : IsHeckeStableMatching σ μ (transferPlaces E' μ f Z)
+      (localLevel n (placesAbove E' (transferPlaces E' μ f Z))) D)
+    (D_stable : ∀ w : transferPlaces E' μ f Z, IsHeckeStableAt D w.val (U w))
+    {T : J ⊕ transferPlaces E' μ f Z × ℕ →
+      End ℂ (levelSpace ((stdSpace E n).formTranslation κ) (𝓛.comap baseChangeGf))}
+    {T' : J ⊕ X' × ℕ → End ℂ (levelSpace ((stdSpace E' n).formTranslation κ.baseChange) 𝓛)}
+    {R : J → End ℂ (levelSpace ((stdSpace E n).formTranslation κ) (𝓛.comap baseChangeGf)) →
+      (Gf E n → ℂ) → Prop}
+    {R' : J → End ℂ (levelSpace ((stdSpace E' n).formTranslation κ.baseChange) 𝓛) →
+      (Gf E' n → ℂ) → Prop}
+    (hR : IsHeckeFunctionRelation ((stdSpace E n).formTranslation κ) a r (𝓛.comap baseChangeGf) L
+      ((localLevel n (placesAbove E' (transferPlaces E' μ f Z))).comap baseChangeGf)
+      (C.comap baseChangeGf) F X_split T R)
+    (hR' : IsHeckeFunctionRelation ((stdSpace E' n).formTranslation κ.baseChange) a' r' 𝓛 L'
+      (localLevel n (placesAbove E' (transferPlaces E' μ f Z))) C F' X'_split T' R')
+    {z : ℂ} {t₀ : End ℂ ((stdSpace E' n).forms κ.baseChange)}
+    {t₀_stab : ∀ x ∈ levelSpace ((stdSpace E' n).formTranslation κ.baseChange) 𝓛,
+      t₀ x ∈ levelSpace ((stdSpace E' n).formTranslation κ.baseChange) 𝓛}
+    (trace_eq : ∀ (φ : Gf E n → ℂ) (φ' : Gf E' n → ℂ),
+      IsMatchingPair (adeleMap_star σ) (finrank E E') 1 (kerCompNorm E' μ) baseChangeGf K₁ φ φ' →
+      ∀ (S : End ℂ (levelSpace ((stdSpace E n).formTranslation κ) (𝓛.comap baseChangeGf)))
+        (S' : End ℂ (levelSpace ((stdSpace E' n).formTranslation κ.baseChange) 𝓛)),
+        IsOperatorOf ((stdSpace E n).formTranslation κ) (𝓛.comap baseChangeGf) S φ →
+        IsOperatorOf ((stdSpace E' n).formTranslation κ.baseChange) 𝓛 S' φ' →
+        LinearMap.trace ℂ _ (S' * t₀.restrict t₀_stab) = z * LinearMap.trace ℂ _ S)
+    (op : K' → transferPlaces E' μ f Z × ℕ) :
+    ∃ Q : Set (End ℂ (levelSpace ((stdSpace E n).formTranslation κ) (𝓛.comap baseChangeGf)) ×
+        End ℂ (levelSpace ((stdSpace E' n).formTranslation κ.baseChange) 𝓛)),
+      (T (.inl j₀), T' (.inl j₀)) ∈ Q ∧
+      (∀ q ∈ Q, LinearMap.trace ℂ _ (q.snd * t₀.restrict t₀_stab) =
+        z * LinearMap.trace ℂ _ q.fst) ∧
+      ∀ q ∈ Q, ∀ i : ι ⊕ K',
+        (T (Sum.map o op i),
+          T' (Sum.map o (fun y ↦ (⟨U (op y).fst, above (U (op y).fst) (U_mem (op y).fst)⟩,
+            (op y).snd)) i)) * q ∈ Q := by
+  -- `Q`: the pairs of operators that come from an index in `P` and a pair of functions in `D`. Such
+  -- a pair comes from a product of matching pairs above `Z`, above `X` and the indicator of `C`.
+  let Q : Set (End ℂ (levelSpace ((stdSpace E n).formTranslation κ) (𝓛.comap baseChangeGf)) ×
+      End ℂ (levelSpace ((stdSpace E' n).formTranslation κ.baseChange) 𝓛)) :=
+    {q | ∃ k ∈ P, ∃ d ∈ D, R k q.fst d.fst ∧ R' k q.snd d.snd}
+  refine ⟨Q, ⟨j₀, hj₀, _, hD.indicator_mem, hR.base _, hR'.base _⟩, ?_, ?_⟩
+  · rintro q ⟨k, hk, d, hd, hq, hq'⟩
+    exact trace_eq _ _ (h_level.isMatchingPair_mul (hP hk) (hD.isMatchingPairAbove d hd)) _ _
+      (hR.isOperatorOf hq) (hR'.isOperatorOf hq')
+  · rintro q ⟨k, hk, d, hd, hq, hq'⟩ (i | y)
+    · obtain ⟨k', hk', h_prod, h_prod'⟩ := h_stable i k hk
+      exact ⟨k', hk', d, hd, hR.local_mul hq h_prod, hR'.local_mul hq' h_prod'⟩
+    · -- The spherical operators act at `w ∈ X` and at `U w`, where `C` contains the supported
+      -- elements.
+      let w := (op y).fst
+      let j := (op y).snd
+      let u' : X' := ⟨U w, above (U w) (U_mem w)⟩
+      exact ⟨k, hk, _, D_stable w d hd (X_split w) (X'_split u') j,
+        hR.spherical_mul hq w j (fun g hg ↦ h_level.supportedOn_placesAbove_le
+          (baseChangeGf_mem_supportedOn
+            (supportedOn_mono (singleton_subset_iff.mpr w.property) hg))),
+        hR'.spherical_mul hq' u' j
+          ((supportedOn_mono (by simp [u', placesAbove, U_mem w])).trans
+            h_level.supportedOn_placesAbove_le)⟩
+
 /-- The eigenvector step of `New.exists_isWeakBaseChange_of_matching`, for local data as in
 `New.IsLocalMatching` (`hF`: each `F j` is `L`- and each `F' j` is `L'`-bi-invariant; `h_comm`: the
 operators of the `F j` commute, and so do those of the `F' j`) and a level `𝓛` as in
@@ -702,7 +785,8 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
     (stdSpace E' n).formTranslation κ.baseChange
   -- `X'`: the split places of `E'` not above `Z ∪ Z̄` at which `𝓛` is maximal; it contains the
   -- places above `X`.
-  let X' : Type _ := {u : FinPlace E' // u.IsSplit ∧ u ∉ placesAbove E' Z ∧ maxCompactAt n u ≤ 𝓛}
+  let X' : Set (FinPlace E') :=
+    {u : FinPlace E' | u.IsSplit ∧ u ∉ placesAbove E' Z ∧ maxCompactAt n u ≤ 𝓛}
   have X'_split (x : X') : x.val.IsSplit := x.property.left
   have X'_off (x : X') : x.val ∉ (placesAbove E' Z).conjClosure := by
     simpa using x.property.right.left
@@ -752,29 +836,9 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
   let gen : ι ⊕ Eig → J ⊕ X × ℕ := Sum.map o op
   let gen' : ι ⊕ Eig → J ⊕ X' × ℕ :=
     Sum.map o fun y ↦ (above (U (op y).fst) (U_mem (op y).fst), (op y).snd)
-  -- `Q`: the pairs of operators that come from an index in `P` and a pair of functions in `D`. Such
-  -- a pair comes from a product of matching pairs above `Z`, above `X` and the indicator of `C`.
-  let Q : Set (End ℂ (levelSpace π (𝓛.comap baseChangeGf)) × End ℂ (levelSpace π' 𝓛)) :=
-    {q | ∃ k ∈ P, ∃ d ∈ D, R k q.fst d.fst ∧ R' k q.snd d.snd}
-  have Q_trace : ∀ q ∈ Q,
-      LinearMap.trace ℂ _ (q.snd * t₀.restrict t₀_stab) = z * LinearMap.trace ℂ _ q.fst := by
-    rintro q ⟨k, hk, d, hd, hq, hq'⟩
-    exact trace_eq _ _ (h_level.isMatchingPair_mul (hP hk) (hD.isMatchingPairAbove d hd)) _ _
-      (hR.isOperatorOf hq) (hR'.isOperatorOf hq')
-  have Q_stable : ∀ q ∈ Q, ∀ i, (T (gen i), T' (gen' i)) * q ∈ Q := by
-    rintro q ⟨k, hk, d, hd, hq, hq'⟩ (i | ⟨⟨⟨w, j⟩, c⟩, -⟩)
-    · obtain ⟨k', hk', h_prod, h_prod'⟩ := h_stable i k hk
-      exact ⟨k', hk', d, hd, hR.local_mul hq h_prod, hR'.local_mul hq' h_prod'⟩
-    · -- The spherical operators act at `w ∈ X` and at `U w`, where `C` contains the supported
-      -- elements.
-      let u' : X' := above (U w) (U_mem w)
-      exact ⟨k, hk, _, D_stable w d hd (X_split w) (X'_split u') j,
-        hR.spherical_mul hq w j (fun g hg ↦ h_level.supportedOn_placesAbove_le
-          (baseChangeGf_mem_supportedOn
-              (supportedOn_mono (singleton_subset_iff.mpr w.property) hg))),
-        hR'.spherical_mul hq' u' j
-          ((supportedOn_mono (by simp [u', above, placesAbove, X, U_mem w])).trans
-            h_level.supportedOn_placesAbove_le)⟩
+  obtain ⟨Q, base_mem, Q_trace, Q_stable⟩ :=
+    exists_matching_operator_set (X'_split := X'_split) (above := fun u hu ↦ (above u hu).property)
+      hP h_level hj₀ h_stable U_mem hD D_stable hR hR' trace_eq op
   -- `Y`: the joint generalised eigenspace of the generators at the pulled-back level. The operator
   -- of `F j₀` preserves it and has non-zero trace on it.
   let Y : Submodule ℂ ((stdSpace E n).forms κ) := levelSpace π (𝓛.comap baseChangeGf) ⊓
@@ -786,8 +850,6 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
   have h_trace_ne : LinearMap.trace ℂ Y ((B (.inl j₀)).restrict Y_stable) ≠ 0 :=
     trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround h_fam h_level.mem_levelSpace
       (fun y : Eig ↦ y.property) h_trace Y_stable
-  have base_mem : (T (.inl j₀), T' (.inl j₀)) ∈ Q :=
-    ⟨j₀, hj₀, _, hD.indicator_mem, hR.base _, hR'.base _⟩
   -- The eigenvector lemma gives eigenvalues `Θ` that agree on operators that `t₀` intertwines
   -- (`Θ_twist`) and extend `θ` and the eigenvalues of `f` (`Θ_gen`), and `g = T' (.inl j₀) v`
   -- (`g_eq`), non-zero, with `T' i g = Θ i • g` for every `i` (`g_eig`).

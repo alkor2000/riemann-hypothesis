@@ -164,14 +164,17 @@ lemma coe_mem_levelOf_bot {k : stdLevel E n} :
 
 variable [Fintype ι]
 
+section LiftResidue
+
+variable [hw : IsConjApart w] {hK_open : IsOpen (levelOf (n := n) w ⊥ : Set (Gf E n))}
+  {hK_compact : IsCompact (levelOf (n := n) w ⊥ : Set (Gf E n))}
+  (a : ℂ[∀ i : ι, GL n (ResField (w i))])
+
 /-- For places `w i`, none conjugate to another or to itself, lift an element `a` of the group
 algebra of their finite groups by `liftResidue` and convolve it with the indicator of `levelOf w ⊥`.
 On the maximal compact subgroup, this test function is the coefficient function of `a`, composed
 with reduction. -/
-lemma convIndicator_mapDomain_liftResidue [hw : IsConjApart w]
-    {hK_open : IsOpen (levelOf (n := n) w ⊥ : Set (Gf E n))}
-    {hK_compact : IsCompact (levelOf (n := n) w ⊥ : Set (Gf E n))}
-    (a : ℂ[∀ i : ι, GL n (ResField (w i))]) (k : stdLevel E n) :
+lemma convIndicator_mapDomain_liftResidue (k : stdLevel E n) :
     (convIndicator hK_open hK_compact
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val k.val =
       a.coeff (stdLevel.reduceFamily w k) := by
@@ -187,15 +190,14 @@ lemma convIndicator_mapDomain_liftResidue [hw : IsConjApart w]
 an element of the group algebra of their finite groups, lifted by the section `liftResidue` of
 reduction and convolved with the indicator of `levelOf w ⊥`, vanishes off the maximal compact
 subgroup `stdLevel E n`. -/
-lemma convIndicator_mapDomain_liftResidue_of_notMem [hw : IsConjApart w]
-    {hK_open : IsOpen (levelOf (n := n) w ⊥ : Set (Gf E n))}
-    {hK_compact : IsCompact (levelOf (n := n) w ⊥ : Set (Gf E n))}
-    (a : ℂ[∀ i : ι, GL n (ResField (w i))]) {g : Gf E n} (hg : g ∉ stdLevel E n) :
+lemma convIndicator_mapDomain_liftResidue_of_notMem {g : Gf E n} (hg : g ∉ stdLevel E n) :
     (convIndicator hK_open hK_compact
       (mapDomain (fun s : ∀ i : ι, GL n (ResField (w i)) ↦ (liftResidue s).val) a)).val g = 0 := by
   refine convIndicator_mapDomain_eq_zero hK_open hK_compact a fun s _ h_mem ↦ ?_
   exact hg (((stdLevel E n).mul_mem_cancel_left (inv_mem (liftResidue s).property)).1
     (levelOf_le_stdLevel h_mem))
+
+end LiftResidue
 
 variable [DecidableEq ι]
 

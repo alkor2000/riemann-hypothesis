@@ -110,6 +110,61 @@ lemma conjForm_mem_crysForms {O : d.Coeffs} {L : d.JumpLattice O}
   exact ⟨conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh g) h_equiv,
     DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g, fun t ↦ by simp [hl]⟩
 
+/-- The `Bmax`-linear extension to `Bmax ⊗ L` of the `g`-conjugate `t ↦ g⁻¹ • l (g • t)` of a
+`ℤ_p`-linear form `l : L → Bmax`. -/
+private noncomputable def bmaxConjForm {O : d.Coeffs} {L : d.JumpLattice O}
+    (l : L.Carrier →ₗ[ℤ_[p]] Bmax) (g : Γ) : Bmax ⊗[ℤ_[p]] L.Carrier →ₗ[Bmax] Bmax :=
+  (DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g).liftBaseChange Bmax
+
+/-- Let `μ ∈ L.forms` have its values on `1 ⊗ L` given by `l : L → Bmax`, and let `q ∈ ℤ_p[X]`
+kill `β = linearFrob L.ρ d.tameGen 0`. Then `∑ q_k • bmaxConjForm l (s ^ k) = 0` on `Bmax ⊗ L`,
+where `s = d.tameGen`. -/
+private lemma sum_coeff_smul_bmaxConjForm_eq_zero {O : d.Coeffs} {L : d.JumpLattice O}
+    {q : ℤ_[p][X]} (hq_kills : aeval (linearFrob L.ρ d.tameGen 0) q = 0)
+    {μ : L.Functional} (hμ_equiv : μ ∈ L.forms)
+    {l : L.Carrier →ₗ[ℤ_[p]] Bmax}
+    (hl : ∀ t : L.Carrier, μ (DiagTensor.mk 1 t) = algebraMap Bmax BdR (l t)) :
+    ∑ k ∈ range (q.natDegree + 1), q.coeff k • bmaxConjForm l (d.tameGen ^ k) = 0 := by
+  have h_crys : IsPotentiallyCrystalline L.ρ := L.inClass.isPotentiallyCrystalline
+  have hℓ_act (g g' : Γ) (y : Bmax ⊗[ℤ_[p]] L.Carrier) :
+      bmaxConjForm l g' (tensorAction Bmax (toGp g) (L.ρ g) y) =
+        toGp g • bmaxConjForm l (g' * g) y := by
+    induction y with
+    | tmul b t => simp [bmaxConjForm, tensorAction, mul_smul]
+    | add y y' hy hy' => simp only [map_add, smul_add, hy, hy']
+  have hℓ_coset (u : Γ) (g : d.subgroup) : bmaxConjForm l (u * g) = bmaxConjForm l u := by
+    ext t
+    have h_equiv : conjForm μ u (DiagTensor.mk 1 (L.ρ g t)) =
+        toGp g.val • conjForm μ u (DiagTensor.mk 1 t) :=
+      conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh u) hμ_equiv t g
+    simpa [bmaxConjForm, hl, mul_smul, inv_smul_eq_iff, -map_pow] using h_equiv
+  -- The relation is tested on the vectors `y` fixed near `1`, which span.
+  refine ext_on h_crys fun y hy ↦ ?_
+  have h_fixed (u : Γ) :
+      ∀ᶠ g in nearOne Γ, toGp g • bmaxConjForm l u y = bmaxConjForm l u y := by
+    -- It suffices to consider `g ∈ Γ'`, since `Γ'` contains the elements near `1`.
+    refine Filter.Eventually.mp hy (d.nearOne_le fun g hg ↦ ?_)
+    calc toGp g.val • bmaxConjForm l u y
+        = bmaxConjForm l u (tensorAction Bmax (toGp g.val) (L.ρ g) y) := by
+            rw [hℓ_act, hℓ_coset]
+      _ = bmaxConjForm l u y := congrArg (bmaxConjForm l u) hg
+  -- `bmaxConjForm l (s ^ k) y` is fixed near `1`, hence by the inertia element `s ^ k`.
+  have h_beta (k : ℕ) :
+      bmaxConjForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y) =
+        bmaxConjForm l (d.tameGen ^ k) y := by
+    have hs : IsWeilPair (toGp (d.tameGen ^ k)) 0 := d.isWeilPair_tameGen.pow k
+    have h_frob : linearFrob L.ρ (d.tameGen ^ k) 0 y =
+        tensorAction Bmax (toGp (d.tameGen ^ k)) (L.ρ (d.tameGen ^ k)) y :=
+      linearFrob_apply h_crys hs hy
+    calc bmaxConjForm l 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y)
+        = toGp (d.tameGen ^ k) • bmaxConjForm l (d.tameGen ^ k) y := by
+            rw [h_frob, hℓ_act, one_mul]
+      _ = bmaxConjForm l (d.tameGen ^ k) y :=
+            hs.smul_eq_of_fixed_nearOne (h_fixed (d.tameGen ^ k))
+  have h_eval : bmaxConjForm l 1 (aeval (linearFrob L.ρ d.tameGen 0) q y) = 0 := by
+    simp [hq_kills]
+  simpa [h_beta, ← linearFrob_pow h_crys d.isWeilPair_tameGen, aeval_eq_sum_range] using h_eval
+
 /-- Let `d` be a tame chart for a group `Γ → G_p`, with subgroup `Γ'` and inertia element
 `s = d.tameGen`. Let `O` be a finite free `ℤ_p`-algebra and `L` a finite free `O`-module with an
 action of `Γ` that is crystalline over `Γ'`.
@@ -128,46 +183,13 @@ lemma sum_coeff_smul_conjForm_apply_eq_zero {O : d.Coeffs} {L : d.JumpLattice O}
     {μ : L.Functional} (hμ_crys : μ ∈ L.crysForms)
     {x : L.Ambient} (hx_mem : x ∈ L.kisinAinf) :
     ∑ k ∈ range (q.natDegree + 1), q.coeff k • conjForm μ (d.tameGen ^ k) x = 0 := by
-  -- The conjugates of `μ` define linear forms `ℓ g` on `Bmax ⊗ L` with `ℓ 1 ∘ β ^ k = ℓ (s ^ k)`,
-  -- so `q(β) = 0` gives a relation among the `ℓ (s ^ k)`, which is carried back to the `μ_k`.
+  -- The conjugates of `μ` define `Bmax`-linear forms `bmaxConjForm l g` on `Bmax ⊗ L`, so
+  -- `q(β) = 0` gives a relation among the `bmaxConjForm l (s ^ k)`, carried back to the `μ_k`.
   obtain ⟨hμ_equiv, l, hl⟩ := hμ_crys
-  have h_crys : IsPotentiallyCrystalline L.ρ := L.inClass.isPotentiallyCrystalline
-  let ℓ (g : Γ) : Bmax ⊗[ℤ_[p]] L.Carrier →ₗ[Bmax] Bmax :=
-    (DistribSMul.toLinearMap ℤ_[p] Bmax (toGp g)⁻¹ ∘ₗ l ∘ₗ overZp L.ρ g).liftBaseChange Bmax
+  have hℓ_rel := sum_coeff_smul_bmaxConjForm_eq_zero hq_kills hμ_equiv hl
   have hℓ_tmul (g : Γ) (t : L.Carrier) :
-      algebraMap Bmax BdR (ℓ g (1 ⊗ₜ t)) = conjForm μ g (DiagTensor.mk 1 t) := by
-    simp [ℓ, hl]
-  have hℓ_act (g g' : Γ) (y : Bmax ⊗[ℤ_[p]] L.Carrier) :
-      ℓ g' (tensorAction Bmax (toGp g) (L.ρ g) y) = toGp g • ℓ (g' * g) y := by
-    induction y with
-    | tmul b t => simp [ℓ, tensorAction, mul_smul]
-    | add y y' hy hy' => simp only [map_add, smul_add, hy, hy']
-  have hℓ_coset (u : Γ) (g : d.subgroup) : ℓ (u * g) = ℓ u := by
-    ext t
-    have h_equiv : conjForm μ u (DiagTensor.mk 1 (L.ρ g t)) =
-        toGp g.val • conjForm μ u (DiagTensor.mk 1 t) :=
-      conjForm_mem_forms (fun h hh ↦ d.normal.conj_mem h hh u) hμ_equiv t g
-    simpa [ℓ, hl, mul_smul, inv_smul_eq_iff, -map_pow] using h_equiv
-  -- The relation is tested on the vectors `y` fixed near `1`, which span.
-  have hℓ_rel : ∑ k ∈ range (q.natDegree + 1), q.coeff k • ℓ (d.tameGen ^ k) = 0 := by
-    refine ext_on h_crys fun y hy ↦ ?_
-    have h_fixed (u : Γ) : ∀ᶠ g in nearOne Γ, toGp g • ℓ u y = ℓ u y := by
-      -- It suffices to consider `g ∈ Γ'`, since `Γ'` contains the elements near `1`.
-      refine Filter.Eventually.mp hy (d.nearOne_le fun g hg ↦ ?_)
-      calc toGp g.val • ℓ u y
-          = ℓ u (tensorAction Bmax (toGp g.val) (L.ρ g) y) := by rw [hℓ_act, hℓ_coset]
-        _ = ℓ u y := congrArg (ℓ u) hg
-    -- `ℓ (s ^ k) y` is fixed near `1`, hence by the inertia element `s ^ k`.
-    have h_beta (k : ℕ) : ℓ 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y) = ℓ (d.tameGen ^ k) y := by
-      have hs : IsWeilPair (toGp (d.tameGen ^ k)) 0 := d.isWeilPair_tameGen.pow k
-      have h_frob : linearFrob L.ρ (d.tameGen ^ k) 0 y =
-          tensorAction Bmax (toGp (d.tameGen ^ k)) (L.ρ (d.tameGen ^ k)) y :=
-        linearFrob_apply h_crys hs hy
-      calc ℓ 1 (linearFrob L.ρ (d.tameGen ^ k) 0 y)
-          = toGp (d.tameGen ^ k) • ℓ (d.tameGen ^ k) y := by rw [h_frob, hℓ_act, one_mul]
-        _ = ℓ (d.tameGen ^ k) y := hs.smul_eq_of_fixed_nearOne (h_fixed (d.tameGen ^ k))
-    have h_eval : ℓ 1 (aeval (linearFrob L.ρ d.tameGen 0) q y) = 0 := by simp [hq_kills]
-    simpa [h_beta, ← linearFrob_pow h_crys d.isWeilPair_tameGen, aeval_eq_sum_range] using h_eval
+      algebraMap Bmax BdR (bmaxConjForm l g (1 ⊗ₜ t)) = conjForm μ g (DiagTensor.mk 1 t) := by
+    simp [bmaxConjForm, hl]
   -- Forms that agree on `1 ⊗ L` agree on `kisinAinf`.
   have h_values :
       basisValues (∑ k ∈ range (q.natDegree + 1), q.coeff k • conjForm μ (d.tameGen ^ k)) =

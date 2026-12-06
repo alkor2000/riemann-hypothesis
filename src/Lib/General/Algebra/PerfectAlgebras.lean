@@ -330,15 +330,20 @@ omit [ThePrime p] in
 lemma bijective_pow_prime_pow (A : PerfectAlg p S) (n : ℕ) : Bijective fun x : A.obj ↦ x ^ p ^ n :=
   (A.property.pow _ p n).bijective_frobenius
 
+section BlowupCharts
+
+variable {B B₁ B₂ B₀ : PerfectAlg p S}
+  (E₁ : B.obj[X] →ₐ[S] B₁.obj) (E₂ : B.obj[X] →ₐ[S] B₂.obj)
+  (E₀ : B.obj[T;T⁻¹] →ₐ[S] B₀.obj) (j₁ : B₁.obj →ₐ[S] B₀.obj) (j₂ : B₂.obj →ₐ[S] B₀.obj)
+  (hj₁ : ∀ P : B.obj[X], j₁ (E₁ P) = E₀ P.toLaurent)
+  (hj₂ : ∀ P : B.obj[X], j₂ (E₂ P) = E₀ (invert P.toLaurent))
+include hj₁ hj₂
+
 /-- Let p = 0 in S and B, B₁, B₂, B₀ be perfect S-algebras. Let E₁, E₂ map B[X] to B₁, B₂, let E₀
 map B[T, T⁻¹] to B₀, and let j₁, j₂ map B₁, B₂ to B₀ with j₁ (E₁ P) = E₀ (P(T)) and
 j₂ (E₂ P) = E₀ (P(T⁻¹)). If every element of B₀ has a p^n-th power in the image of E₀, then
 (y, z) ↦ j₁ y - j₂ z maps onto B₀. -/
-lemma surjective_blowup_difference (hp : (p : S) = 0) {B B₁ B₂ B₀ : PerfectAlg p S}
-    (E₁ : B.obj[X] →ₐ[S] B₁.obj) (E₂ : B.obj[X] →ₐ[S] B₂.obj)
-    (E₀ : B.obj[T;T⁻¹] →ₐ[S] B₀.obj) (j₁ : B₁.obj →ₐ[S] B₀.obj) (j₂ : B₂.obj →ₐ[S] B₀.obj)
-    (hj₁ : ∀ P : B.obj[X], j₁ (E₁ P) = E₀ P.toLaurent)
-    (hj₂ : ∀ P : B.obj[X], j₂ (E₂ P) = E₀ (invert P.toLaurent))
+lemma surjective_blowup_difference (hp : (p : S) = 0)
     (h_root : ∀ w : B₀.obj, ∃ (n : ℕ) (r : B.obj[T;T⁻¹]), E₀ r = w ^ p ^ n) :
     Surjective (j₁.toLinearMap.coprod (-j₂.toLinearMap)) := by
   intro w
@@ -361,11 +366,7 @@ B₁, B₂, let E₀ map B[T, T⁻¹] to B₀, and let j₁, j₂ satisfy j₁ (
 power in the image of E₁, E₂, and elements with the same image under E₀ have p^n-th powers congruent
 modulo f - g T. Then y in B₁ and z in B₂ with j₁ y = j₂ z are E₁ r and E₂ r for one constant r in
 B. -/
-lemma exists_eq_of_blowup_glue_eq {B B₁ B₂ B₀ : PerfectAlg p S} (f g : B.obj)
-    (E₁ : B.obj[X] →ₐ[S] B₁.obj) (E₂ : B.obj[X] →ₐ[S] B₂.obj)
-    (E₀ : B.obj[T;T⁻¹] →ₐ[S] B₀.obj) (j₁ : B₁.obj →ₐ[S] B₀.obj) (j₂ : B₂.obj →ₐ[S] B₀.obj)
-    (hj₁ : ∀ P : B.obj[X], j₁ (E₁ P) = E₀ P.toLaurent)
-    (hj₂ : ∀ P : B.obj[X], j₂ (E₂ P) = E₀ (invert P.toLaurent))
+lemma exists_eq_of_blowup_glue_eq (f g : B.obj)
     (h_rel₁ : E₁ (C f - C g * X) = 0) (h_rel₂ : E₂ (C g - C f * X) = 0)
     (h_root₁ : ∀ y : B₁.obj, ∃ (n : ℕ) (P : B.obj[X]), E₁ P = y ^ p ^ n)
     (h_root₂ : ∀ z : B₂.obj, ∃ (n : ℕ) (Q : B.obj[X]), E₂ Q = z ^ p ^ n)
@@ -394,6 +395,8 @@ lemma exists_eq_of_blowup_glue_eq {B B₁ B₂ B₀ : PerfectAlg p S} (f g : B.o
     simpa [hQ, h_rel₂, pow_add, pow_mul] using (congrArg E₂ hQc).symm
   exact ⟨r, (bijective_pow_prime_pow B₁ _).injective hy,
     (bijective_pow_prime_pow B₂ _).injective hz⟩
+
+end BlowupCharts
 
 /-- Let p = 0 in S. Suppose maps from B[X] to perfect S-algebras that kill f - g X factor through
 E₁ : B[X] → B₁, and those that kill g - f X factor through E₂ : B[X] → B₂. Then every point
@@ -446,7 +449,7 @@ lemma exists_perfect_blowup_charts (hp : (p : S) = 0) [PerfectRing S p] (B : Per
   let i₂ : B.obj →ₐ[S] B₂.obj := E₂.comp CAlgHom
   let j : (B₁.obj × B₂.obj) →ₗ[S] B₀.obj := j₁.toLinearMap.coprod (-j₂.toLinearMap)
   refine ⟨B₁, B₂, B₀, i₁, i₂, j, ?_, ?_,
-    surjective_blowup_difference hp E₁ E₂ E₀ j₁ j₂ hj₁ hj₂ root₀,
+    surjective_blowup_difference E₁ E₂ E₀ j₁ j₂ hj₁ hj₂ hp root₀,
     fun ⟨y, z⟩ ↦ ⟨fun hyz ↦ ?_, fun ⟨r, hr⟩ ↦ by simp [← hr, j, i₁, i₂, hj₁, hj₂]⟩,
     injective_rTensor_of_field_maps_factor hp B (i₁.prod i₂)
       (exists_factor_through_blowup_charts hp f g E₁ E₂ lift₁ lift₂)⟩
@@ -454,7 +457,7 @@ lemma exists_perfect_blowup_charts (hp : (p : S) = 0) [PerfectRing S p] (B : Per
   · exact ⟨E₂ X, by simpa [i₂, sub_eq_zero] using rel₂⟩
   · have h_glue : j₁ y = j₂ z := by simpa [j, add_neg_eq_zero] using hyz
     obtain ⟨r, hy, hz⟩ :=
-      exists_eq_of_blowup_glue_eq f g E₁ E₂ E₀ j₁ j₂ hj₁ hj₂ rel₁ rel₂ root₁ root₂ ker₀ h_glue
+      exists_eq_of_blowup_glue_eq E₁ E₂ E₀ j₁ j₂ hj₁ hj₂ f g rel₁ rel₂ root₁ root₂ ker₀ h_glue
     exact ⟨r, Prod.ext hy hz⟩
 
 end PerfectAlgebras

@@ -882,6 +882,56 @@ lemma IsMarked.ω_heckeSplit_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.TameChar) 
     simp [k, ρ, Kernel.omega_omega, h_single]
   simpa [hu_mem, h_join] using h_raises u.out hu_mem
 
+/-- The scaling factor `p ^ heckeScalingExponent l / p ^ D.transferExponent p` relating the Hecke
+transfer operator at `l` to `IsMarked.scaledHeckeOperator`. -/
+private noncomputable def scaledTransferFactor (D : Data P) (p : ℕ) (l : FinPlace D.E) : ℂ :=
+  (p : ℂ) ^ heckeScalingExponent l / p ^ D.transferExponent p
+
+open scoped Classical in
+/-- Let `Λ` be a marked set of primes of `E = D.E` above `p`, `l ∈ Λ`, and `L` a list of primes of
+`Λ` not containing `l`. Suppose a datum `ψ` satisfies the gauge bound `Kernel.raises 1 1 (p ^ β)`
+at every `g'` that is `1` on `L` and in a basic double coset of index at most `D.ceilLogLifts p`
+outside `L`. Then for coefficients `c i` of `p`-adic norm at most `1`, the linear combination
+`∑ i ≤ D.ceilLogLifts p, (c i * scaledTransferFactor D p l) • heckeSplit _ hl_split i ψ` satisfies
+the gauge bound with exponent shifted by `D.transferExponent p - heckeScalingExponent l` whenever
+`g` is `1` on `l :: L` and in those basic double cosets outside `l :: L`. -/
+private lemma IsMarked.ω_sum_smul_heckeSplit_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.TameChar)
+    (j : ℕ) (l : Λ) (hl_split : star l.val ≠ l.val) {L : List Λ} (hl : l ∉ L)
+    {ψ : (D.homX j).finitePart} {β : ℝ}
+    (h_raises : ∀ g : (l' : Λ) → GL (D.X (j + 1)) (LocField l'.val),
+      (∀ l' : Λ, if l' ∈ L then g l' = 1
+        else ∃ i ≤ D.ceilLogLifts p, g l' ∈ basicDoubleCoset (D.X (j + 1)) l'.val i) →
+      (D.liftKernel ϑ j).ω (1, ofSplitPlaces hΛ.star_notMem g) ψ ∈
+        (D.liftKernel ϑ j).raises 1 1 (p ^ β))
+    {c : ℕ → ℂ} (hc : ∀ i : ℕ, ‖ιₚ (c i)‖ ≤ 1)
+    {g : (l' : Λ) → GL (D.X (j + 1)) (LocField l'.val)}
+    (hg : ∀ l' : Λ, if l' ∈ l :: L then g l' = 1
+      else ∃ i ≤ D.ceilLogLifts p, g l' ∈ basicDoubleCoset (D.X (j + 1)) l'.val i) :
+    (D.liftKernel ϑ j).ω (1, ofSplitPlaces hΛ.star_notMem g)
+        ((∑ i ≤ D.ceilLogLifts p,
+          (c i * scaledTransferFactor D p l.val) •
+            heckeSplit (liftTargetRep ϑ j) hl_split i) ψ) ∈
+      (D.liftKernel ϑ j).raises 1 1
+        (p ^ ((D.transferExponent p - heckeScalingExponent l.val : ℝ) + β)) := by
+  have h_coset (i : ℕ) (hi : i ≤ D.ceilLogLifts p) :
+      (D.liftKernel ϑ j).ω (1, ofSplitPlaces hΛ.star_notMem g)
+          (heckeSplit (liftTargetRep ϑ j) hl_split i ψ) ∈
+        (D.liftKernel ϑ j).raises 1 1 (p ^ β) := by
+    refine hΛ.ω_heckeSplit_mem_raises ϑ j l hl_split i fun u hu ↦ h_raises _ fun l' ↦ ?_
+    obtain rfl | h_ne := eq_or_ne l' l
+    · have h_one : g l' = 1 := by simpa using hg l'
+      simpa [hl, h_one] using ⟨i, hi, hu⟩
+    · simpa [h_ne] using hg l'
+  have h_scalar (i : ℕ) :
+      ‖ιₚ (c i * scaledTransferFactor D p l.val)‖ * p ^ β ≤
+        p ^ (D.transferExponent p - heckeScalingExponent l.val + β) := by
+    have hs : ‖ιₚ (scaledTransferFactor D p l.val)‖ =
+        p ^ (D.transferExponent p - heckeScalingExponent l.val : ℝ) := by
+      simp [scaledTransferFactor, rpow_sub, NeZero.pos, norm_p_eq_inv, div_eq_mul_inv, mul_comm]
+    grw [map_mul, norm_mul, hc i, one_mul, hs, ← rpow_add (mod_cast hp.out.pos)]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul]
+  exact sum_mem fun i hi ↦ smul_mem_raises _ (h_coset i (mem_Iic.1 hi)) (h_scalar i)
+
 open scoped Classical in
 /-- Let `ϑ` be a twist and `Ψ` a weak chain datum for `ϑ`: the coefficients, on tuples `x = (x_j)`
 of finite adelic matrices, of a jointly invariant sum of the tensors `⊗_j D.translateDatum x j`. Let
@@ -944,8 +994,8 @@ lemma IsWeakChainDatum.exists_lift_eq_chain_scaledHeckeOperator (H : IsWeakChain
     let k := D.liftKernel ϑ j
     let ρ : Representation ℂ (Gf D.E (D.X (j + 1))) (D.homX j).finitePart :=
       liftTargetRep ϑ.toTameChar j
-    let s : ℂ := p ^ heckeScalingExponent l.val / p ^ D.transferExponent p
-    refine ⟨(∑ i ≤ D.ceilLogLifts p, (c i * s) • heckeSplit ρ hl_split i) * t, fun x hx ↦ ?_⟩
+    refine ⟨(∑ i ≤ D.ceilLogLifts p,
+      (c i * scaledTransferFactor D p l.val) • heckeSplit ρ hl_split i) * t, fun x hx ↦ ?_⟩
     let newDatum : (D.homX j).finitePart := t (D.translateDatum x j)
     have h_sph : newDatum ∈ levelSpace ρ (maxCompactAt (D.X (j + 1)) l.val) := by
       simp +contextual [ρ, newDatum, t_comm x hx, h_fix x hx]
@@ -961,33 +1011,16 @@ lemma IsWeakChainDatum.exists_lift_eq_chain_scaledHeckeOperator (H : IsWeakChain
           heckeSplit (algFormRep D.columnCount (D.lastEntry (j + 1))) hl_split i
               (k.lift newDatum φ) :=
         liftKernel_lift_heckeSplit ϑ.toTameChar j hl_split i newDatum φ
-      let z : D.SourceForm := s • (L.map hΛ.scaledHeckeOperator).prod y
+      let z : D.SourceForm :=
+        scaledTransferFactor D p l.val • (L.map hΛ.scaledHeckeOperator).prod y
       have hz : z.val ∈ sphericalAt (algFormRep D.columnCount (D.lastEntry 0)) l.val :=
         levelSpace_anti (hΛ.maxCompactAt_le_levelX l.property) z.property
-      simpa [← t_lift x hx, h_lift, k, newDatum, z, smul_smul, s, NeZero.ne, mul_div_cancel₀,
-        IsMarked.scaledHeckeOperator] using h_hecke x hx z.val hz
+      simpa [← t_lift x hx, h_lift, k, newDatum, z, smul_smul, scaledTransferFactor, NeZero.ne,
+        mul_div_cancel₀, IsMarked.scaledHeckeOperator] using h_hecke x hx z.val hz
     · -- `T_{l,i}` is a sum over cosets `u`, and each joins `g` as its component at `l`.
-      let β : ℝ := (L.map fun l : Λ ↦ (D.transferExponent p - heckeScalingExponent l.val : ℝ)).sum +
-        ∑ l ∈ Λ, heckeScalingExponent l + liftLoss Λ j
-      have h_coset (i : ℕ) (hi : i ≤ D.ceilLogLifts p) :
-          k.ω (1, ofSplitPlaces hΛ.star_notMem g) (heckeSplit ρ hl_split i newDatum) ∈
-              k.raises 1 1 (p ^ β) := by
-        refine hΛ.ω_heckeSplit_mem_raises ϑ.toTameChar j l hl_split i fun u hu ↦ ?_
-        refine t_raises x hx _ hj fun l' ↦ ?_
-        obtain rfl | h_ne := eq_or_ne l' l
-        · have h_one : g l' = 1 := by simpa using hg l'
-          simpa [hl, h_one] using ⟨i, hi, hu⟩
-        · simpa [h_ne] using hg l'
-      have h_scalar (i : ℕ) :
-          ‖ιₚ (c i * s)‖ * p ^ β ≤ p ^ (D.transferExponent p - heckeScalingExponent l.val + β) := by
-        have hs : ‖ιₚ s‖ = p ^ (D.transferExponent p - heckeScalingExponent l.val : ℝ) := by
-          simp [s, rpow_sub, NeZero.pos, norm_p_eq_inv, div_eq_mul_inv, mul_comm]
-        have hc_norm : ‖ιₚ (c i)‖ ≤ 1 := hc hj i
-        grw [map_mul, norm_mul, hc_norm, one_mul, hs, ← rpow_add (mod_cast hp.out.pos)]
-      simp only [List.map_cons, List.sum_cons, mul_apply_eq_comp, LinearMap.sum_apply,
-        LinearMap.smul_apply, map_sum, map_smul]
-      refine sum_mem fun i hi ↦ smul_mem_raises _ (h_coset i (mem_Iic.1 hi)) ?_
-      exact (h_scalar i).trans_eq (by simp [β, add_assoc])
+      simpa only [List.map_cons, List.sum_cons, mul_apply_eq_comp, add_assoc] using
+        hΛ.ω_sum_smul_heckeSplit_mem_raises ϑ.toTameChar j l hl_split hl
+          (fun g' hg' ↦ t_raises x hx g' hj hg') (fun i ↦ hc hj i) hg
 
 /-- Let `ϑ` be a twist and `Ψ` a weak chain datum for `ϑ`: the coefficients, on tuples `x = (x_j)`
 of finite adelic matrices, of a jointly invariant sum of the tensors `⊗_j D.translateDatum x j`. Let

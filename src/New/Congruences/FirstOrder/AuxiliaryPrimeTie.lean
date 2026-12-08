@@ -160,6 +160,68 @@ lemma map_traceElement_sub_pow_mul (hN : IsGalRepTwist N a) {R : Type*} [Ring R]
     map_nsmul]
   simp [q_one]
 
+/-- For a local choice `P` at `w j` and the operator family `B` realising `p(Ũ)` weighted by
+`P.indLine`, where `p = (X - q ^ t') * H`, the coset derivative `∂ = cosetDerivative ρ K B` ties the
+tame generator trace to the Frobenius trace modulo `σ`:
+`σ (∂ * tr[(γ - 1) g]) = σ (Nm_j * tr[(φ - 1) H(φ) g])`. -/
+private lemma map_cosetDerivative_mul_traceElement_tameGenerator
+    (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+    (hN : IsGalRepTwist N a) (ha : ∀ j : J, a (Q.frobData j).isPlaceOver.tameGenerator = 1)
+    {j : J} (P : Q.LocalChoice j) {H : EllAdicIntegers[X]} {t' : ℕ}
+    {B : (ZMod (ℓ ^ ν) → ℤ) →+ D.integralEnd Q.place}
+    (hB : ∀ (f : ZMod (ℓ ^ ν) → ℤ) (y : D.formsOfLevel Q.place), ((B f).val y : V.forms κ) =
+      aevalHecke V κ P a ((X - C ((Q.place j).q ^ t' : EllAdicIntegers)) * H)
+        ((weightedSum (D.lineRep Q j) P.indLine f).val y))
+    (hTr' : cosetNormInv (D.placeRep Q j) (residueLineStabilizer (ResField (Q.place j)) (card n)) ∈
+      D.localOperators Q j)
+    {R : Type*} [Ring R] {σ : D.integralEnd Q.place →+* R}
+    (hσ : IsReductionMod σ (ℓ ^ ν) (2 * (card n)!)) (g : Gal(Ω/E)) :
+    σ (cosetDerivative (D.placeRep Q j) (residueLineStabilizer (ResField (Q.place j)) (card n)) B *
+        heckeAction (traceElement hN (X - 1) (Q.frobData j).isPlaceOver.tameGenerator g)) =
+      σ ((∑ k : GL (Fin (card n)) (ResField (Q.place j)), D.residueRep Q (mulSingle j k)) *
+        heckeAction (traceElement hN ((X - 1) * H) (Q.frobData j).frob g)) := by
+  -- Replace `p(Ũ)` by `p(φ)`, sum the logarithms over the lines to that of the determinant,
+  -- and read `γ` as the diamond element.
+  have comm (s : D.heckeAlgebra Q.place) :
+      Commute (σ (cosetNormInv (D.placeRep Q j)
+        (residueLineStabilizer (ResField (Q.place j)) (card n)))) (σ (heckeAction s)) :=
+    (localOperators.commute_heckeAction hTr' s).symm.map σ
+  have q_one : ((Q.place j).q : R) = 1 := by
+    simpa [(FinPlace.one_lt_q _).le, sub_eq_zero]
+      using hσ.natCast_eq_zero.symm.dvd.trans (Q.dvd_q_sub_one j).natCast
+  rw [← tameTrace_one]
+  calc _ = -(σ (cosetNorm (D.placeRep Q j)
+          (residueLineStabilizer (ResField (Q.place j)) (card n))) *
+        σ (B ZMod.valMinAbs * heckeAction (tameTrace Q hN j 1 g)) *
+        σ (cosetNormInv (D.placeRep Q j)
+          (residueLineStabilizer (ResField (Q.place j)) (card n)))) := by
+        simp only [cosetDerivative, neg_mul, map_neg, map_mul, mul_assoc, (comm _).eq]
+    _ = -(σ (cosetNorm (D.placeRep Q j)
+            (residueLineStabilizer (ResField (Q.place j)) (card n)) *
+          weightedSum (D.lineRep Q j) P.indLine ZMod.valMinAbs *
+          cosetNormInv (D.placeRep Q j)
+            (residueLineStabilizer (ResField (Q.place j)) (card n))) *
+        σ (heckeAction (tameTrace Q hN j
+          ((X - C ((Q.place j).q ^ t' : EllAdicIntegers)) * H) g))) := by
+        rw [map_aevalHecke_valMinAbs_mul_tameTrace hQ hN ha hB hσ]
+        simp only [map_mul, mul_assoc, (comm _).eq]
+    _ = -σ (weightedSum (D.placeRep Q j) P.indDet ZMod.valMinAbs *
+          heckeAction (tameTrace Q hN j
+            ((X - C ((Q.place j).q ^ t' : EllAdicIntegers)) * H) g)) := by
+        rw [lineRep,
+          map_cosetNorm_mul_weightedSum_mul_cosetNormInv (D.placeRep Q j) hσ.natCast_eq_zero,
+          P.transfer_indLine, map_mul]
+    _ = -(σ ((D.placeRep Q j P.diamond - 1) *
+          weightedSum (D.placeRep Q j) P.indDet ZMod.valMinAbs) *
+        σ (heckeAction (traceElement hN
+          ((X - C ((Q.place j).q ^ t' : EllAdicIntegers)) * H) (Q.frobData j).frob g))) := by
+        rw [weightedSum_indDet_mul_tameTrace hQ hN ha, map_mul]
+    _ = _ := by
+        rw [map_sub_one_mul_weightedSum_valMinAbs (D.placeRep Q j) hσ.natCast_eq_zero _
+            P.indDet_diamond,
+          map_traceElement_sub_pow_mul Q hN σ q_one H t' g, neg_mul, neg_neg, map_mul]
+        rfl
+
 /-- Let the auxiliary places `w i = Q.place i` be off the base level, let `N x` be the twist of
 `x.galRep` by `a`, which is `1` at the tame generators, and let `δ` be in the Hecke algebra. Write
 `γ` and `φ` for the tame generator and the Frobenius element at `w j`, and `q` for the order of the
@@ -199,7 +261,6 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
   -- representatives of its cosets and over their inverses.
   obtain ⟨t', rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht
   obtain ⟨P⟩ := Q.nonempty_localChoice j
-  have hσ_char : ((ℓ ^ ν : ℕ) : R) = 0 := hσ.natCast_eq_zero
   let ρ : GL (Fin (card n)) (ResField (Q.place j)) →* D.integralEnd Q.place := D.placeRep Q j
   let K : Subgroup _ := residueLineStabilizer (ResField (Q.place j)) (card n)
   let p : EllAdicIntegers[X] := (X - C ((Q.place j).q ^ t' : EllAdicIntegers)) * H
@@ -211,50 +272,26 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
   have der_mem : cosetDerivative ρ K B ∈ D.localOperators Q j :=
     neg_mem (mul_mem (mul_mem Tr_mem (B_mem _)) Tr'_mem)
   refine ⟨cosetDerivative ρ K B, der_mem,
-    norm_mul_traceElement_tameGenerator_eq_zero hQ hN ha j, fun g ↦ ?_, fun g ↦ ?_⟩
-  · -- Replace `p(Ũ)` by `p(φ)`, sum the logarithms over the lines to that of the determinant,
-    -- and read `γ` as the diamond element.
-    have comm (s : D.heckeAlgebra Q.place) : Commute (σ (cosetNormInv ρ K)) (σ (heckeAction s)) :=
-      (localOperators.commute_heckeAction Tr'_mem s).symm.map σ
-    have q_one : ((Q.place j).q : R) = 1 := by
-      simpa [(FinPlace.one_lt_q _).le, sub_eq_zero]
-        using hσ_char.symm.dvd.trans (Q.dvd_q_sub_one j).natCast
-    rw [← tameTrace_one]
-    calc _ = -(σ (cosetNorm ρ K) * σ (B ZMod.valMinAbs * heckeAction (tameTrace Q hN j 1 g)) *
-            σ (cosetNormInv ρ K)) := by
-          simp only [cosetDerivative, neg_mul, map_neg, map_mul, mul_assoc, (comm _).eq]
-      _ = -(σ (cosetNorm ρ K * weightedSum (D.lineRep Q j) P.indLine ZMod.valMinAbs *
-            cosetNormInv ρ K) * σ (heckeAction (tameTrace Q hN j p g))) := by
-          rw [map_aevalHecke_valMinAbs_mul_tameTrace hQ hN ha hB hσ]
-          simp only [map_mul, mul_assoc, (comm _).eq]
-      _ = -σ (weightedSum ρ P.indDet ZMod.valMinAbs * heckeAction (tameTrace Q hN j p g)) := by
-          rw [lineRep, map_cosetNorm_mul_weightedSum_mul_cosetNormInv ρ hσ_char, P.transfer_indLine,
-            map_mul]
-      _ = -(σ ((ρ P.diamond - 1) * weightedSum ρ P.indDet ZMod.valMinAbs) *
-            σ (heckeAction (traceElement hN p (Q.frobData j).frob g))) := by
-          rw [weightedSum_indDet_mul_tameTrace hQ hN ha, map_mul]
-      _ = _ := by
-          rw [map_sub_one_mul_weightedSum_valMinAbs ρ hσ_char _ P.indDet_diamond,
-            map_traceElement_sub_pow_mul Q hN σ q_one H t' g, neg_mul, neg_neg, map_mul]
-          rfl
-  · -- The stabiliser of the line fixes `U' = B 1`, so `c U'` is a norm, and `δ Nm U' = 0`.
-    obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : D.integralEnd Q.place, ∑ k : K, ρ ↑k⁻¹ * Ψ * ρ k = c :=
-      exists_higman_operator hQ (.comp (.mulSingle _ j) K.subtype) fun _ ↦ by simp
-    have B_shift (f : ZMod (ℓ ^ ν) → ℤ) (k : K) :
-        B f * ρ k = B fun s ↦ f (s - (P.indLine k).toAdd) := by
-      ext y : 3
-      rw [hB, ← weightedSum_mul]
-      exact hB f _
-    have norm_inv (k : GL (Fin (card n)) (ResField (Q.place j))) :
-        heckeAction δ * (∑ g, D.residueRep Q g) * ρ k = heckeAction δ * ∑ g, D.residueRep Q g :=
-      (mul_assoc ..).trans (congrArg _ (sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
-    have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self hQ hB k
-    have norm_B_zero : heckeAction δ * (∑ g, D.residueRep Q g) * B 1 = 0 :=
-      heckeAction_mul_norm_mul_eq_zero hQ hB (B_mem 1) rfl δ h_chain
-    have no_torsion : IsSMulRegular (D.integralEnd Q.place) (Fintype.card K) :=
-      isSMulRegular_integralEnd Q card_ne_zero
-    exact exists_map_nsmul_mul_sub_one_eq_sum_mul ρ hσ_char P.indLine B B_shift B_fixed hΨ
-      norm_inv norm_B_zero no_torsion g
+    norm_mul_traceElement_tameGenerator_eq_zero hQ hN ha j,
+    map_cosetDerivative_mul_traceElement_tameGenerator Q hQ hN ha P hB Tr'_mem hσ, fun g ↦ ?_⟩
+  -- The stabiliser of the line fixes `U' = B 1`, so `c U'` is a norm, and `δ Nm U' = 0`.
+  obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : D.integralEnd Q.place, ∑ k : K, ρ ↑k⁻¹ * Ψ * ρ k = c :=
+    exists_higman_operator hQ (.comp (.mulSingle _ j) K.subtype) fun _ ↦ by simp
+  have B_shift (f : ZMod (ℓ ^ ν) → ℤ) (k : K) :
+      B f * ρ k = B fun s ↦ f (s - (P.indLine k).toAdd) := by
+    ext y : 3
+    rw [hB, ← weightedSum_mul]
+    exact hB f _
+  have norm_inv (k : GL (Fin (card n)) (ResField (Q.place j))) :
+      heckeAction δ * (∑ g, D.residueRep Q g) * ρ k = heckeAction δ * ∑ g, D.residueRep Q g :=
+    (mul_assoc ..).trans (congrArg _ (sum_monoidHom_mul (D.residueRep Q) (mulSingle j k)))
+  have B_fixed (k : K) : ρ k * B 1 = B 1 := lineRep_mul_eq_self hQ hB k
+  have norm_B_zero : heckeAction δ * (∑ g, D.residueRep Q g) * B 1 = 0 :=
+    heckeAction_mul_norm_mul_eq_zero hQ hB (B_mem 1) rfl δ h_chain
+  have no_torsion : IsSMulRegular (D.integralEnd Q.place) (Fintype.card K) :=
+    isSMulRegular_integralEnd Q card_ne_zero
+  exact exists_map_nsmul_mul_sub_one_eq_sum_mul ρ hσ.natCast_eq_zero P.indLine B B_shift B_fixed hΨ
+    norm_inv norm_B_zero no_torsion g
 
 open Finset in
 /-- The family. Let the auxiliary places `w j = Q.place j` be off the base level (`hQ`), and let

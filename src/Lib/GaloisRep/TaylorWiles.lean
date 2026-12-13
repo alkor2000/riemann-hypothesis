@@ -717,6 +717,37 @@ private lemma reindexGL_atPlace_mem_proIwahori_of_mem_levelOf {k : Gf E n}
   grind
 
 omit [Fintype J] in
+/-- An operator `T` in `localGroupAlgebra (Q.place j)` preserving pro-`p` Iwahori-fixed forms keeps
+any form `z` that is fixed by both `proIwahori` at `Q.place j` and the principal level
+`levelOf Q.place ⊥` under `D.repOff`, provided `Q.place j` and its conjugate lie outside `D.places`.
+-/
+private lemma apply_mem_levelSpace_of_localGroupAlgebra
+    (h_w_notMem : Q.place j ∉ D.places) (h_star_w_notMem : star (Q.place j) ∉ D.places)
+    {T : Module.End ℂ (V.forms κ)} (T_local : T ∈ localGroupAlgebra (Q.place j))
+    (T_fix : ∀ z ∈ levelSpace (localFormRep V κ (Q.apart.star_ne j j)).ρ proIwahori,
+      T z ∈ levelSpace (localFormRep V κ (Q.apart.star_ne j j)).ρ proIwahori)
+    {z : V.forms κ} (hz_level : z ∈ levelSpace D.repOff (levelOf Q.place ⊥))
+    (hz_fix : z ∈ levelSpace (localFormRep V κ (Q.apart.star_ne j j)).ρ proIwahori) :
+    T z ∈ levelSpace D.repOff (levelOf Q.place ⊥) := by
+  let ρ := localFormRep V κ (Q.apart.star_ne j j)
+  refine mem_levelSpace.2 fun k ↦ ?_
+  have k_iwahori : reindexGL (equivFin n) ((k : Gf E n).atPlace (Q.place j)) ∈ proIwahori :=
+    reindexGL_atPlace_mem_proIwahori_of_mem_levelOf k.prop
+  -- `x` has the component of `k⁻¹` at `w j`; it fixes `z` and `T z`
+  let x : Gf E n := ofSplitPlace (Q.apart.star_ne j j) ((k : Gf E n)⁻¹.atPlace _)
+  have x_fix (u : V.forms κ) (hu : u ∈ levelSpace ρ.ρ proIwahori) :
+      V.formTranslation κ x u = u := by
+    simpa [ρ, x] using hu ⟨_, k_iwahori⟩⁻¹
+  -- the part of `k` off `D.places`, times `x`, is trivial at `w j`, so it commutes with `T`
+  have h_comm : Commute (D.repOff k * V.formTranslation κ x) T := by
+    rw [comp_apply, ← map_mul]
+    exact commute_of_mem_localGroupAlgebra T_local (by simp [x, h_w_notMem, h_star_w_notMem])
+  calc D.repOff k (T z)
+    _ = D.repOff k (V.formTranslation κ x (T z)) := by rw [x_fix _ (T_fix _ hz_fix)]
+    _ = T (D.repOff k (V.formTranslation κ x z)) := LinearMap.congr_fun h_comm.eq _
+    _ = _ := by rw [x_fix _ hz_fix, mem_levelSpace.1 hz_level k, map_smul]
+
+omit [Fintype J] in
 /-- Let `w j = Q.place j` be the Taylor–Wiles places, all off the base level
 (`D.IsOffLevel (ℓ := ℓ) ![]`).
 Let `a` be an operator at `w j`, i.e. an element of `D.localOperators Q j`: an endomorphism of the
@@ -759,25 +790,9 @@ lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
       commute_of_mem_localGroupAlgebra T_local (by simp [h_w_notMem, h_star_w_notMem])
     exact D.map_mem_forms T h_comm_S hy_Y
   have mem_level (y : D.formsOfLevel Q.place) :
-      T (a.val y).val ∈ levelSpace D.repOff (levelOf Q.place ⊥) := by
-    obtain ⟨-, hy_level⟩ := Submodule.mem_inf.1 (a.val y).prop
-    refine mem_levelSpace.2 fun k ↦ ?_
-    have k_iwahori : reindexGL (equivFin n) ((k : Gf E n).atPlace (Q.place j)) ∈ proIwahori :=
-      reindexGL_atPlace_mem_proIwahori_of_mem_levelOf k.prop
-    -- `x` has the component of `k⁻¹` at `w j`; it fixes `a y` and `T (a y)`
-    let x : Gf E n := ofSplitPlace (Q.apart.star_ne j j) ((k : Gf E n)⁻¹.atPlace _)
-    have x_fix (z : V.forms κ) (hz : z ∈ levelSpace ρ.ρ proIwahori) :
-        V.formTranslation κ x z = z := by
-      simpa [ρ, x] using hz ⟨_, k_iwahori⟩⁻¹
-    -- the part of `k` off `D.places`, times `x`, is trivial at `w j`, so it commutes with `T`
-    have h_comm : Commute (D.repOff k * V.formTranslation κ x) T := by
-      rw [comp_apply, ← map_mul]
-      exact commute_of_mem_localGroupAlgebra T_local (by simp [x, h_w_notMem, h_star_w_notMem])
-    calc D.repOff k (T (a.val y).val)
-      _ = D.repOff k (V.formTranslation κ x (T (a.val y).val)) := by
-        rw [x_fix _ (T_fix _ (ha_fix y))]
-      _ = T (D.repOff k (V.formTranslation κ x (a.val y).val)) := LinearMap.congr_fun h_comm.eq _
-      _ = _ := by rw [x_fix _ (ha_fix y), mem_levelSpace.1 hy_level k, map_smul]
+      T (a.val y).val ∈ levelSpace D.repOff (levelOf Q.place ⊥) :=
+    apply_mem_levelSpace_of_localGroupAlgebra h_w_notMem h_star_w_notMem T_local
+      (fun z hz ↦ T_fix z hz) (Submodule.mem_inf.1 (a.val y).prop).2 (ha_fix y)
   -- the operator is `T ∘ a`; it keeps integral forms, as `w j` is not above `ℓ`
   obtain ⟨a', ha'⟩ := ha
   let b : D.integralEnd Q.place :=

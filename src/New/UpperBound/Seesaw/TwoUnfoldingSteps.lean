@@ -138,6 +138,80 @@ private lemma mul_theta_twistedPairWeil_mul_eq
   have h_reorder (θQ θP : ℂ) : z * θQ * (θP * v) = v * (z * (θP * θQ)) := by ring
   rw [h_reorder, ← hz, arrowProduct_twistedPairWeil]
 
+/-- For a product of two Fock polynomials `P` on `Hom(X, X')` and `Q` on `Hom(X', X'')` and pure
+finite data `Φ`, `Φ'`, if `ψ` realizes the theta lift of `φ` by `(P, Φ)` and `ψ'` realizes the
+theta lift of `ψ` by `(z • Q, Φ')` (where `z` is the theta-product factor of `arrowProduct`), then
+the coefficient of `ψ'` at `g` equals the double integral over `U(X) × U(X')` against the triple
+Weil translate of `P Q ⊗ arrowTensor (Φ ⊗ Φ')`. -/
+private lemma integral_theta_tripleWeil_polyVector_tmul {κ : NumberField.InfinitePlace E → ℕ → ℕ}
+    {e e' e'' : NumberField.InfinitePlace E → ℤ} {a b : AutChar E} {z : ℂ}
+    (hz : ∀ (f₁ : 𝒮 ((stdSpace E X).hom (stdSpace E X')))
+      (f₂ : 𝒮 ((stdSpace E X').hom (stdSpace E X''))),
+      θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X''))) (arrowProduct f₁ f₂) =
+        z * (((stdSpace E X).hom (stdSpace E X')).θ f₁ *
+          ((stdSpace E X').hom (stdSpace E X'')).θ f₂))
+    {P : MvPolynomial (NumberField.InfinitePlace E × X' × X) ℂ}
+    {Q : MvPolynomial (NumberField.InfinitePlace E × X'' × X') ℂ}
+    {t : (WeylIndex X κ → ℂ) →ₗ[ℂ] ℂ} {t' : (WeylIndex X' κ → ℂ) →ₗ[ℂ] ℂ}
+    {t'' : (WeylIndex X'' κ → ℂ) →ₗ[ℂ] ℂ}
+    {Φ : ((stdSpace E X).hom (stdSpace E X')).finitePart}
+    {Φ' : ((stdSpace E X').hom (stdSpace E X'')).finitePart}
+    {φ : ↥(AlgForm X κ e)} {ψ : ↥(AlgForm X' κ e')} {ψ' : ↥(AlgForm X'' κ e'')}
+    (hψ : ∀ r : G E (1 : X' → ℤˣ),
+      ∫ x : G E (1 : X → ℤˣ),
+          θ ((stdSpace E X).hom (stdSpace E X'))
+            (twistedPairWeil (rankTwist a) (x, r)
+              (integrated ((stdSpace E X).hom (stdSpace E X'))
+                (polyVector (realSigns E (homSigns (1 : X → ℤˣ) (1 : X' → ℤˣ))) P) Φ)) *
+            algFormCoeff 1 t φ x ∂(stdSpace E X).quotMeasure =
+        algFormCoeff 1 t' ψ r)
+    (hψ' : ∀ g : G E (1 : X'' → ℤˣ),
+      ∫ r : G E (1 : X' → ℤˣ),
+          θ ((stdSpace E X').hom (stdSpace E X''))
+            (twistedPairWeil (rankTwist b) (r, g)
+              (integrated ((stdSpace E X').hom (stdSpace E X''))
+                (polyVector (realSigns E (homSigns (1 : X' → ℤˣ) (1 : X'' → ℤˣ))) (z • Q)) Φ')) *
+            algFormCoeff 1 t' ψ r ∂(stdSpace E X').quotMeasure =
+        algFormCoeff 1 t'' ψ' g)
+    (g : G E (1 : X'' → ℤˣ)) :
+    algFormCoeff 1 t'' ψ' g =
+      ∫ x : G E (1 : X → ℤˣ) × G E (1 : X' → ℤˣ),
+        algFormCoeff 1 t φ x.1 *
+          θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+            (tripleWeil (V'' := stdSpace E X'') a b (x.1, x.2, g)
+              (integrated ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+                (polyVector (realSigns E
+                  (homSigns (1 : X' → ℤˣ) (-(1 : X → ℤˣ) ⊕ᵥ (1 : X'' → ℤˣ))))
+                  (rename (fun (v, j, i) ↦ (v, Sum.inl i, j)) P *
+                    rename (fun (v, i, j) ↦ (v, Sum.inr i, j)) Q))
+                (arrowTensor (Φ ⊗ₜ Φ'))))
+        ∂(stdSpace E X).quotMeasure.prod (stdSpace E X').quotMeasure := by
+  -- Unfold the left side by `hψ'` and `hψ`: both sides are iterated integrals, and by `hz`
+  -- the kernel of `P Q` is `z` times the product of the two theta kernels.
+  rw [← hψ', integral_prod_symm _ (integrable_algFormCoeff_mul_theta_tripleWeil a b t φ g _)]
+  simp only [← hψ, _root_.smul_apply, smul_eq_mul, map_smul]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  dsimp only
+  rw [← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  dsimp only
+  have h_integrand :
+      z * θ ((stdSpace E X').hom (stdSpace E X''))
+          (twistedPairWeil (rankTwist b) (r, g)
+            (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')) *
+          (θ ((stdSpace E X).hom (stdSpace E X'))
+            (twistedPairWeil (rankTwist a) (x, r)
+              (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)) *
+            algFormCoeff 1 t φ x) =
+        algFormCoeff 1 t φ x *
+          θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+            (tripleWeil (V'' := stdSpace E X'') a b (x, r, g)
+              (arrowProduct
+                (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
+                (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ'))) :=
+    mul_theta_twistedPairWeil_mul_eq hz _ _ x r g _
+  exact h_integrand.trans (by rw [arrowProduct_integrated_polyVector])
+
 /-- Write U(X) for the adelic unitary group of the standard definite space `stdSpace E X`, and
 `flipSum` for the sum X⁻ ⊕ X'' of X with its form negated and X''. Let the families `k`, `k'`
 compute the theta lifts of algebraic forms from `X` to `X'` and from `X'` to `X''` (`IsThetaLift`)
@@ -245,32 +319,9 @@ lemma integral_theta_tripleWeil_eq_lift_comp {κ : NumberField.InfinitePlace E �
   change algFormCoeff 1 t'' (L o y φ) g = _
   induction y with
   | tmul Φ Φ' =>
-    -- Unfold the left side by `ht''` and `ht'`: both sides are iterated integrals, and by `hz`
-    -- the kernel of `P Q` is `z` times the product of the two theta kernels.
     have h_lift : L o (Φ ⊗ₜ Φ') φ = k' o Φ' (k o Φ φ) := by simp [L]
-    rw [h_lift, ← ht'', hJ, integral_prod_symm _ (hF _)]
-    simp only [← ht', F, _root_.smul_apply, ContinuousLinearMap.comp_apply, smul_eq_mul, map_smul]
-    refine integral_congr_ae (.of_forall fun r ↦ ?_)
-    dsimp only
-    rw [← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    dsimp only
-    have h_integrand :
-        z * θ ((stdSpace E X').hom (stdSpace E X''))
-            (twistedPairWeil (rankTwist (b o)) (r, g)
-              (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')) *
-            (θ ((stdSpace E X).hom (stdSpace E X'))
-              (twistedPairWeil (rankTwist (a o)) (x, r)
-                (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)) *
-              algFormCoeff 1 t φ x) =
-          algFormCoeff 1 t φ x *
-            θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
-              (tripleWeil (V'' := stdSpace E X'') (a o) (b o) (x, r, g)
-                (arrowProduct
-                  (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
-                  (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ'))) :=
-      mul_theta_twistedPairWeil_mul_eq hz _ _ x r g _
-    exact h_integrand.trans (by rw [arrowProduct_integrated_polyVector]; rfl)
+    rw [h_lift, hJ]
+    exact integral_theta_tripleWeil_polyVector_tmul hz (ht' o Φ φ) (ht'' o Φ' (k o Φ φ)) g
   | add y y' ih ih' =>
     rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih']
     simp [J]

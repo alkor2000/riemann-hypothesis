@@ -179,6 +179,31 @@ private lemma New.IsStep.exists_eq_principalIdele_mul_adeleNorm {E E' L : Type} 
   obtain ⟨b, s, -, h_eq⟩ := (abelianLift_artinMap_eq_one_iff ψ w).mp h_art
   exact ⟨b, s, h_eq⟩
 
+/-- In a tower `E ⊆ K ⊆ L` of CM fields, if `u` lies in `kerCompNorm L μ` and
+`principalIdele y * N_{L/K}(u) = principalIdele a * (w * star w)` for `y, a : Kˣ` and
+`w : (𝔸f K)ˣ`, then `μ` kills `N_{K/E}(w) * star (N_{K/E}(w))`. -/
+private lemma New.IsStep.apply_adeleNorm_mul_star_eq_one {E E' K L : Type} [Field E] [NumberField E]
+    [IsCMField E] [Field E'] [NumberField E'] [IsCMField E'] [Field K] [NumberField K] [IsCMField K]
+    [Field L] [NumberField L] [IsCMField L] [Algebra E E'] [Algebra E K] [Algebra K L] [Algebra E L]
+    [IsScalarTower E K L] {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep E' μ) {u : (𝔸f L)ˣ}
+    (hu : u ∈ kerCompNorm L μ) {y a : Kˣ} {w : (𝔸f K)ˣ}
+    (hw : principalIdele y * u.map (adeleNorm K L) = principalIdele a * (w * star w)) :
+    μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1 := by
+  have h_tower : (adeleNorm E K).comp (adeleNorm K L) = adeleNorm E L :=
+    MonoidHom.ext adeleNorm_adeleNorm
+  -- the norm of u to E is that of w * star w times principal ideles, which μ kills
+  have h_eq : u.map (adeleNorm K L) =
+      (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
+    eq_inv_mul_of_mul_eq hw
+  have h_u : μ ((u.map (adeleNorm K L)).map (adeleNorm E K)) = 1 := by
+    change μ (u.map (adeleNorm E L)) = 1 at hu
+    rwa [← h_tower, Units.map_comp] at hu
+  rw [h_eq, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_mul,
+    map_adeleNorm_principalIdele, map_adeleNorm_principalIdele,
+    hμ.apply_principal, inv_one, one_mul, hμ.apply_principal, one_mul,
+    units_map_adeleNorm_star] at h_u
+  exact h_u
+
 /-- Hasse principle in one CM field. Let `E'/E` be a step with character `μ` (`IsStep`): `E`
 contains a primitive 5040th root of unity, `E'` is a CM field Galois over `E` of prime degree, and
 `μ` is a finite idele character of `E` with open kernel, trivial on `Eˣ`. Let `L = E'[x]` be a CM
@@ -222,21 +247,8 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
       principalIdele y * u.map (adeleNorm K L) = principalIdele a * (w * star w) :=
     exists_eq_principalIdele_mul_mul_star_of_star_eq hy
   -- `μ` kills `Eˣ` and the norm of `u`, hence the norm of `w * star w`
-  have h_ww : μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1 := by
-    have h_tower : (adeleNorm E K).comp (adeleNorm K L) = adeleNorm E L :=
-      MonoidHom.ext adeleNorm_adeleNorm
-    -- the norm of u to E is that of w * star w times principal ideles, which μ kills
-    have h_eq : u.map (adeleNorm K L) =
-        (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
-      eq_inv_mul_of_mul_eq hw
-    have h_u : μ ((u.map (adeleNorm K L)).map (adeleNorm E K)) = 1 := by
-      change μ (u.map (adeleNorm E L)) = 1 at hu
-      rwa [← h_tower, Units.map_comp] at hu
-    rw [h_eq, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_mul,
-      map_adeleNorm_principalIdele, map_adeleNorm_principalIdele,
-      hμ.apply_principal, inv_one, one_mul, hμ.apply_principal, one_mul,
-      units_map_adeleNorm_star] at h_u
-    exact h_u
+  have h_ww : μ (w.map (adeleNorm E K) * star (w.map (adeleNorm E K))) = 1 :=
+    hμ.apply_adeleNorm_mul_star_eq_one hu hw
   -- so `w = b * N s` with `b` in `Kˣ` and `s` an idele of `L`, and `N (s * star s / u)` is in `Kˣ`
   obtain ⟨b, s, rfl⟩ := hμ.exists_eq_principalIdele_mul_adeleNorm K x hL w h_ww
   obtain ⟨k, hk⟩ : ∃ k : Kˣ, principalIdele k = (s * star s / u).map (adeleNorm K L) := by

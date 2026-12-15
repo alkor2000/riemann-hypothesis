@@ -532,21 +532,10 @@ lemma phi_pow_smul_mem_letterPart_iff :
 lemma frobKisinAinf_zero : L.frobKisinAinf 0 = L.kisinAinf := by
   simp [frobKisinAinf, Submodule.ext_iff]
 
-/-- The unit `frobEUnit a` acts by the element φ^a E of S, also on powers. -/
-lemma frobEUnit_pow_smul (n : ℕ) : k.frobEUnit a ^ n • x = (k.frobE a).val ^ n • x := by
-  simp [Units.smul_def, frobEUnit, ← map_pow]
-
 omit Γ in
 /-- The Witt vectors of the field with p^f elements have rank f over ℤ_p. -/
 lemma finrank_wittFq {f : ℕ+} : Module.finrank ℤ_[p] (WittFq f) = f :=
   TauCeti.WittVector.finrank_padicInt_eq_of_natCard_eq p (flatFq f) (by simp)
-
-/-- Scalar action of the unit `zTauUnit` agrees with scalar action by `zTau`. -/
-lemma zTauUnit_smul : k.zTauUnit • x = k.zTau • x := (rfl)
-
-/-- Scalar action by `frobEUnit a` coincides with action by `(k.frobE a).val`. -/
-@[simp]
-lemma frobEUnit_smul : k.frobEUnit a • x = (k.frobE a).val • x := (rfl)
 
 /-- The B_dR-linear map sending μ: W(C^♭) ⊗ L → B_dR to the vector of its values μ(1 ⊗ e_l) on a
 chosen Z_p-basis (e_l) of L. -/

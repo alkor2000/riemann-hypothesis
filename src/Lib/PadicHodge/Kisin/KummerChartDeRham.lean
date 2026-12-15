@@ -89,6 +89,29 @@ def zTauUnit : WittCFlatˣ :=
   (isUnit_algebraMap_wittCFlat_of_not_p_dvd
     (Ainf.prime_p.not_dvd_mul not_p_dvd_tau k.not_p_dvd_z)).unit
 
+/-- Scalar action by the unit `k.frobEUnit a` agrees with scalar action by `(k.frobE a).val` in
+any `W(C^♭)`-module compatible with the `A_inf`-action. -/
+@[simp]
+lemma frobEUnit_smul {M : Type*} [AddCommMonoid M] [Module WittCFlat M] [Module Ainf M]
+    [IsScalarTower Ainf WittCFlat M] {a : ℕ} {x : M} :
+    k.frobEUnit a • x = (k.frobE a).val • x := by
+  rw [Units.smul_def, frobEUnit, IsUnit.unit_spec, algebraMap_smul]
+
+/-- Powers of the unit `k.frobEUnit a` act by the corresponding powers of `(k.frobE a).val` in
+any `W(C^♭)`-module compatible with the `A_inf`-action. -/
+lemma frobEUnit_pow_smul {M : Type*} [AddCommMonoid M] [Module WittCFlat M] [Module Ainf M]
+    [IsScalarTower Ainf WittCFlat M] {a : ℕ} (n : ℕ) {x : M} :
+    k.frobEUnit a ^ n • x = (k.frobE a).val ^ n • x := by
+  rw [Units.smul_def, Units.val_pow_eq_pow_val, frobEUnit, IsUnit.unit_spec, ← map_pow,
+    algebraMap_smul]
+
+/-- Scalar action by the unit `k.zTauUnit` agrees with scalar action by `k.zTau` in any
+`W(C^♭)`-module compatible with the `A_inf`-action. -/
+lemma zTauUnit_smul {M : Type*} [AddCommMonoid M] [Module WittCFlat M] [Module Ainf M]
+    [IsScalarTower Ainf WittCFlat M] {x : M} :
+    k.zTauUnit • x = k.zTau • x := by
+  rw [Units.smul_def, zTauUnit, IsUnit.unit_spec, algebraMap_smul, zTau]
+
 variable {a : ℕ} {b : ℕ} (g : k.galMonoid)
 
 /-- The value of the Frobenius iterate `k.frobE a` is nonzero. -/

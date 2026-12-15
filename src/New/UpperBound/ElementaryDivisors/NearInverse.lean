@@ -262,9 +262,13 @@ variable {O X H Ed I L : Type*} [CommRing O] [DecidableEq Ed]
 def regroup (J : I ≃ L × H) : ((H × X) × L → O) →ₗ[O] X → I → O :=
   LinearMap.pi fun x : X ↦ LinearMap.funLeft O O fun i : I ↦ (((J i).2, x), (J i).1)
 
+/-- Evaluating `regroup J F` at `(x, i)` reads `F` at the reindexed coordinates `((h, x), l)` where
+`(l, h) = J i`. -/
 lemma regroup_apply (J : I ≃ L × H) (F : (H × X) × L → O) (x : X) (i : I) :
     regroup J F x i = F (((J i).2, x), (J i).1) := rfl
 
+/-- The coordinate reindexing map `regroup J` is surjective, since `J : I ≃ L × H` is a
+bijection. -/
 lemma regroup_surjective (J : I ≃ L × H) :
     Surjective (regroup J : ((H × X) × L → O) → X → I → O) :=
   fun G ↦ ⟨fun ((h, x), l) ↦ G x (J.symm (l, h)), by simp [funext_iff, regroup_apply]⟩
@@ -276,6 +280,8 @@ def edgewise (u : Ed → Matrix H H O) (A : Matrix L L O) :
 
 variable [Fintype H] [Fintype Ed] [Fintype L]
 
+/-- Multiplying two edgewise operators multiplies their `H × H` matrix families pointwise on each
+edge and multiplies the `L × L` matrices `A` and `A'`. -/
 lemma edgewise_mul (u u' : Ed → Matrix H H O) (A A' : Matrix L L O) :
     edgewise u A * edgewise u' A' = edgewise (fun e : Ed ↦ u e * u' e) (A * A') := by
   simp only [edgewise, ← mul_kronecker_mul, ← blockDiagonal_mul]
@@ -453,6 +459,8 @@ omit [NeZero N] in
 lemma two_le_rank : 2 ≤ k := by
   linarith [h_large.block_pos, h_large.two_mul_block_le]
 
+/-- Under `IsLargeDegree`, the product `N * k` of the number of letters `N ≥ 2` and the rank
+`k ≥ 2` is at least `4`. -/
 lemma four_le_mul : 4 ≤ N * k :=
   Nat.mul_le_mul T.two_le_card_letters h_large.two_le_rank
 

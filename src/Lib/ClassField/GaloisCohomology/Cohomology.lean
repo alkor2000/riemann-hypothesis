@@ -81,6 +81,7 @@ def π₁ : Z1 A.ρ →ₗ[R] A.H 1 where
     rw [← explicitH1AddEquivContinuousCohomology_smul, TauCeti.ContCohomology.H1.smul_mk]
     rfl
 
+/-- Every class in `H¹(Γ, A)` is represented by a continuous 1-cocycle. -/
 lemma π₁_surjective : Function.Surjective A.π₁ := A.classMap_surjective
 
 /-- A continuous 1-cocycle has class `0` in `H¹(Γ, A)` exactly when it is a coboundary. -/
@@ -122,8 +123,11 @@ def resZ1 : Z1 A.ρ →ₗ[R] Z1 (A.restrictAlong φ).ρ where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- Restriction of a continuous 1-cocycle `z` along `φ : G → Γ` evaluates at `g` as `z (φ g)`. -/
 lemma coe_resZ1_apply (z : Z1 A.ρ) (g : G) : (A.resZ1 φ z : G → A) g = (z : Γ → A) (φ g) := rfl
 
+/-- Restricting a 1-coboundary along a continuous homomorphism `φ : G → Γ` yields a
+1-coboundary. -/
 lemma resZ1_mem_B1 {z : Z1 A.ρ} (hz : z ∈ B1 A.ρ) : A.resZ1 φ z ∈ B1 (A.restrictAlong φ).ρ := by
   obtain ⟨m, hm⟩ := mem_B1_iff.1 hz
   exact mem_B1_iff.2 ⟨m, fun g ↦ hm (φ g)⟩
@@ -138,6 +142,8 @@ def resH1 : A.H 1 →ₗ[R] (A.restrictAlong φ).H 1 :=
     (B1 A.ρ).mapQ (B1 (A.restrictAlong φ).ρ) (A.resZ1 φ) (fun _ hz ↦ A.resZ1_mem_B1 φ hz) ∘ₗ
       A.quotEquivH1.symm.toLinearMap
 
+/-- Restriction `resH1 φ : H¹(Γ, A) → H¹(G, A)` sends the class of a continuous 1-cocycle `z` to
+the class of its restriction `resZ1 φ z`. -/
 @[simp]
 lemma resH1_π₁ (z : Z1 A.ρ) : A.resH1 φ (A.π₁ z) = (A.restrictAlong φ).π₁ (A.resZ1 φ z) := by
   have h : A.quotEquivH1.symm (A.π₁ z) = Submodule.Quotient.mk z :=
@@ -191,6 +197,7 @@ def π₂ : Z2 A.ρ →ₗ[R] A.H 2 where
     rw [← explicitH2AddEquivContinuousCohomology_smul, TauCeti.ContCohomology.H2.smul_mk]
     rfl
 
+/-- Every class in `H²(Γ, A)` is represented by a continuous 2-cocycle. -/
 lemma π₂_surjective : Function.Surjective A.π₂ := by
   refine (explicitH2AddEquivContinuousCohomology Γ A).surjective.comp <|
     (QuotientAddGroup.mk'_surjective _).comp fun z ↦ ⟨⟨z, ?_⟩, rfl⟩

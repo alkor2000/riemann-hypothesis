@@ -104,7 +104,7 @@ d = `differentBound` is 0 if e = 1 and v_p(e) + 1 otherwise. -/
 lemma exists_derivative_dvd_p_pow :
     ∃ P : (WittFq k.f)[X],
       k.E ∣ aeval k.z P ∧ theta (aeval k.z P.derivative).val ∣ p ^ k.differentBound := by
-  -- Take `P = X ^ e - R`, with `R` the remainder of `z ^ e` modulo `E`.
+  -- Take `P = X ^ e - r`, with `r` the remainder of `z ^ e` modulo `E`.
   have hdiv : ∀ s : k.S, ∃! r : (WittFq k.f)[X]_k.e, k.E ∣ s - aeval k.z r.val := by
     simpa [Chart.frobE] using k.weierstrass_division 0 (one_mul k.e)
   obtain ⟨r, hR⟩ := (hdiv (k.z ^ k.e)).exists
@@ -112,6 +112,8 @@ lemma exists_derivative_dvd_p_pow :
   refine ⟨X ^ k.e - r.val, hP_dvd, ?_⟩
   -- Apply abstract Weierstrass different bound along `θ : S → O_C`.
   set m : ℕ := padicValNat p k.e + 1
+  -- The quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
+  -- `S`-linear retraction of `A_inf` onto `S`.
   have hlift : ∀ s : k.S, (p : OC) ^ m ∣ theta s.val → ∃ x : k.S, k.E ∣ s - (p : k.S) ^ m * x := by
     intro s h_dvd
     have h_dvd_zero : thetaPhiInv 0 ((p ^ m : k.S) : Ainf) ∣ thetaPhiInv 0 s.val := by
@@ -119,6 +121,7 @@ lemma exists_derivative_dvd_p_pow :
     obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ m) s h_dvd_zero
     rw [k.coord₀_coe] at hx
     exact ⟨x, by simpa [Chart.frobE] using hx⟩
+  -- Pass from `Λ` to `O_C` by `θ`, and on to `ℕ` by `p`-adic norms.
   have hndvd : ¬((p ^ m : ℕ) : WittFq k.f) ∣ (k.e : WittFq k.f) := by
     intro h_coeff
     apply pow_succ_multiplicity_not_dvd (p := p) (NeZero.ne k.e)

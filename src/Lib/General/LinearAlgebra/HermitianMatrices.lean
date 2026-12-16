@@ -303,24 +303,24 @@ Lebesgue measure in `Im x a a` and `Re x a b`, `Im x a b` for one of each pair `
 `a ≠ b`. -/
 noncomputable def skewOfReal : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℂ where
   toFun y := of fun a b ↦ ((1 + I) * y a b - (1 - I) * y b a) / if a = b then 2 else √2
-  map_add' := by
-    simp [funext_iff]
-    grind
-  map_smul' := by
-    simp [funext_iff]
-    grind
+  map_add' x y := by
+    ext a b
+    simp [← add_div, mul_add, sub_add_sub_comm]
+  map_smul' r x := by
+    ext a b
+    simp [← mul_sub, mul_div_assoc, mul_left_comm]
 
 /-- The real coordinates of a complex matrix `x`: the entries `Re x a b + Im x a b`, divided by `√2`
 off the diagonal. It is a left inverse of `New.skewOfReal`, and a two-sided one on skew-hermitian
 `x`. -/
 noncomputable def skewCoords : Matrix n n ℂ →ₗ[ℝ] Matrix n n ℝ where
   toFun x := of fun a b ↦ ((x a b).re + (x a b).im) / if a = b then 1 else √2
-  map_add' := by
-    simp [funext_iff]
-    grind
-  map_smul' := by
-    simp [funext_iff]
-    grind
+  map_add' x y := by
+    ext a b
+    simp [add_div, add_add_add_comm]
+  map_smul' r x := by
+    ext a b
+    simp [← mul_add, mul_div_assoc]
 
 end HermitianInvolution
 

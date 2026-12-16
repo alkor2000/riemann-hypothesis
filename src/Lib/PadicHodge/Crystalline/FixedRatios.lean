@@ -220,6 +220,9 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
     (y : ι → BPlus) :
     ∑ l : ι, a l * algebraMap BPlus BdRPlus (y l) ∣
       ∑ l : ι, (a l : BdRPlus) * c.extendToBPlus f (y l) := by
+  -- Approximate each `a l` modulo `ξ ^ m` by an element of `c.bicommutant`, over which
+  -- `c.extendToBPlus f` is linear: every `ξ ^ m` that divides the first sum then divides the
+  -- second, and `BdRPlus` is a DVR with uniformiser `ξ`.
   refine RingHom.sum_mul_dvd_sum_mul_of_forall_pow_dvd (algebraMap BPlus BdRPlus)
     prime_xi.irreducible c.bicommutant.toSubmonoid (c.extendToBPlus f).toAddMonoidHom
     (fun t ht x ↦ c.extendToBPlus_mul f ht x) (fun m x hx ↦ ?_) Finset.univ

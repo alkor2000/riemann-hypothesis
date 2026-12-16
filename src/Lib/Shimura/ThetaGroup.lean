@@ -117,8 +117,9 @@ noncomputable def pullSections : L.H0 R →ₛₗ[φ] M.H0 R' where
   map_smul' a s := by
     ext i A t
     -- By `hf`, the image of `a` along `t ≫ f ≫ X.hom` is the image of `φ a` along `t ≫ X'.hom`.
-    rw [H0_smul]
-    simp [hf]
+    change (preimage ((t ≫ f) ≫ X.hom)).hom a * s.val i A (t ≫ f) =
+      (preimage (t ≫ X'.hom)).hom (φ a) * s.val i A (t ≫ f)
+    rw [Category.assoc, hf]
     simp [← Category.assoc]
 
 /-- A frame `u` of `N ⊗ (F^* L)⁻¹` gives the `R`-linear map `s ↦ u * F^* s` on sections, which is

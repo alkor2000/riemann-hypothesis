@@ -32,7 +32,8 @@ lifts, the orthogonal projection (for `σ = 1`) to `Z` does not increase the nor
 * `New.DescentPair.falseLiftsAt`, `New.DescentPair.IsOrthogonalToFalseLifts`,
   `New.DescentPair.IsTestForm`: false lifts, the forms orthogonal to them, and the integral ones
   among these for a fixed `e₀` and `Z = ker O.normalizedDescent`.
-* `New.Selmer.DenominatorLe`: a bound on the ℓ-adic denominator of the projection to a subspace Z.
+* `New.Selmer.DenominatorLe`: a bound on the ℓ-adic denominator of the projection to a subspace Z,
+  and `New.Selmer.DenominatorLe.norm_inner_starProjection_le_of_span_singleton` for a line `ℂ ∙ φ`.
 * `New.DescentPair.normSqAt_starProjection_le`: on forms orthogonal to the false lifts the
   projection to Z does not increase the norm at σ.
 
@@ -620,5 +621,37 @@ lemma normSqAt_starProjection_le {w : FinPlace E} (hw : star w ≠ w)
     (O.innerAt_eq_zero_of_mem_ker_sup_range hw hw_off he _ σ hx (hZ hz))
 
 end DescentPair
+
+namespace Selmer.DenominatorLe
+
+open LevelPlaces.LevelForm Submodule
+
+/-- On a line `ℂ ∙ φ`, a denominator bound `DenominatorLe` at `ι` bounds
+`‖ι ⟪Ξ, P Ξ''⟫‖ ≤ exp (#r * β)` for any form `Ξ` that is integral above `ℓ` and any form `Ξ''`
+that is integral at `ι` and orthogonal to the false lifts in `(ℂ ∙ φ)ᗮ`. -/
+lemma norm_inner_starProjection_le_of_span_singleton {E r n : Type} [Field E] [CMType E]
+    [WeilData E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
+    {O : DescentPair E r n} {ℓ : ℕ} [Fact ℓ.Prime] {ι : ℂ ≃+* PadicAlgCl ℓ}
+    {e : MonoidAlgebra ℂ (O.ChosenGL r)} {φ : O.FormV} {β : ℝ}
+    (h_denom : DenominatorLe ι O e (ℂ ∙ φ) β) {Ξ Ξ'' : O.FormV}
+    (hΞ_int : ∀ j : PadicPlace ℓ, Ξ ∈ integralForms j)
+    (hΞ''_int : Ξ'' ∈ integralForms (PadicPlace.ofIso ι))
+    (hΞ''_test : O.IsOrthogonalToFalseLifts e (ℂ ∙ φ)ᗮ Ξ'') :
+    ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ Real.exp (Fintype.card r * β) := by
+  by_cases h_zero : φ = 0
+  · simp [h_zero, Real.exp_nonneg]
+  -- On a line the operator `Λ` that clears the denominators is a number `μ`, its determinant.
+  obtain ⟨Λ, h_det, h_clear⟩ := h_denom
+  have h_rank : Module.finrank ℂ (ℂ ∙ φ) = 1 := finrank_span_singleton h_zero
+  obtain ⟨μ, rfl⟩ : ∃ μ : ℂ, Λ = μ • LinearMap.id :=
+    (Λ.existsUnique_eq_smul_id_of_finrank_eq_one h_rank).exists
+  have hμ : Real.exp (-(Fintype.card r * β)) ≤ ‖ι μ‖ := by simpa [h_rank] using h_det
+  obtain ⟨-, h_inner⟩ := h_clear Ξ'' hΞ''_int hΞ''_test
+  have h_one : ‖ι μ‖ * ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ 1 := by
+    simpa [inner_smul_right] using h_inner Ξ hΞ_int
+  grw [← hμ] at h_one
+  rwa [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _), mul_one] at h_one
+
+end Selmer.DenominatorLe
 
 end New

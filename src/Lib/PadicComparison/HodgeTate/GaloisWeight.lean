@@ -301,6 +301,49 @@ private lemma restrictToPairs_pull_galTwist {N : AbFunctor (CommAlg E)} {n : ℕ
     Abelian.Ext.toTotalH, h_comm, h_eq]
   rfl
 
+/-- Given `g ∈ Gal(ℚ̄_p/ℚ_p)` fixing `E ⊆ k` and `t : k` mapping to `cyclotomicGp g⁻¹`, there is
+a natural transformation `T : pairAlgE k E ⟶ galTwist g ⋙ pairAlgE k E` that agrees with the
+identity `E`-algebra twist `τ` on the base ring component and intertwines the `g`-twist of the
+pulled-back Hodge class of `x : HodgeH N q` with scaling the module by `t` followed by
+`twistForms g`. -/
+private lemma exists_galTwist_pull_baseChange
+    (hg : ∀ z : E, g (algebraMap k (PadicAlgCl p) (algebraMap E k z)) =
+      algebraMap k (PadicAlgCl p) (algebraMap E k z))
+    {N : AbFunctor (CommAlg E)} {q : ℕ} (x : HodgeH N q) {t : k}
+    (ht : algebraMap k (PadicAlgCl p) t = algebraMap ℤ_[p] (PadicAlgCl p) (cyclotomicGp g⁻¹).val) :
+    let τ : genericOver ⋙ restrictAlg E k ⟶ PadicTest.twist g ⋙ genericOver ⋙ restrictAlg E k :=
+      .mk fun (c : PadicTest) ↦
+      CommAlg.homOfRingHom (.id c.GenericRing) fun (z : E) ↦
+        ((c.genericStructureMap_twist g _).trans (congrArg c.genericStructureMap
+          ((UniformSpace.Completion.algEquiv_smul_coe ..).trans (congrArg _ (hg z))))).symm
+    let y : H (pairAlgE k E ⋙ N) (toHodgeTest ⋙ hodgeCoeff) q :=
+      (Comparison.restrict toHodgeTest _).pull (whiskerRight toSqZero (restrictAlg E k ⋙ N)) q
+        x.baseChange
+    let s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (HodgeTest.scaleModule t hodgeCoeff)
+    ∃ T : pairAlgE k E ⟶ galTwist g ⋙ pairAlgE k E,
+      (∀ (X : HodgeTatePair) (z : (pairAlgE k E).obj X),
+        (T X z).val.snd.fst = τ X.test z.val.snd.fst) ∧
+      TotalH.comp (homClass (whiskerRight T N))
+          (TotalH.map (restrictAlong (galTwist g)) y.toTotalH) =
+        TotalH.comp y.toTotalH (homClass (s ≫ twistForms g)) := by
+  intro τ y s
+  let φ : HodgeTest k ⥤ HodgeTest E := (HodgeTest.baseComparison (k := k) (E := E)).functor
+  let σ : toHodgeTest ⋙ φ ⟶ galTwist g ⋙ toHodgeTest ⋙ φ :=
+    toHodgeTest.whiskerLeft (HodgeTest.scaleModule t φ) ≫ .mk fun X ↦ ⟨τ X.test, .id⟩
+  let S : (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt ⟶
+      galTwist g ⋙ (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt :=
+    whiskerRight σ HodgeTest.sqZeroExt
+  obtain ⟨T, hT⟩ := exists_pairAlg_galTwist_natTrans hg ht (S := S) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+  refine ⟨T, fun X z ↦ show (T X z).val.snd.fst = (S X z.val.snd).fst from
+    congrArg TrivSqZeroExt.fst (hT X z), ?_⟩
+  -- The class `y` comes from the Hodge class `x` over `E`, so its twist along `T` is its scaling
+  -- by `t`.
+  refine pull_twist (Comparison.pull_trans _) σ (whiskerRight T N) (by ext; rfl) ?_
+  ext : 2
+  -- `using!`: the goal carries identity whiskerings `toHodgeTest.whiskerLeft (𝟙 _)` that `simp`
+  -- does not remove; they unfold to `𝟙`
+  simpa using! (N.map_commSq ⟨by ext; apply hT⟩).w
+
 /-- Let `g` in `Gal(ℚ̄_p/ℚ_p)` fix the subfield `E` of `k ⊆ ℚ̄_p`. Let `x` be a Hodge class of `N`
 over `E`, meaning a degree-`q` Ext class from `(A, M) ↦ N(A ⊕ M)` to `(A, M) ↦ ⋀_A M`. Let `ξ` be a
 degree-`n` class on `p`-adic tests `S` (families of valuation rings over O_C) with coefficients
@@ -328,17 +371,11 @@ theorem hodgeTateMap_galois_twist
         H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n) =
       restrictToPairs (t ^ h • ξ) := by
   -- The twist by `g`, combined with scaling the module of a pair by `t`, gives a map `T` over `E`
-  -- from `pairAlg` to its twist. The claim is then a computation of Yoneda products: twisting moves
-  -- past `contractionPow h` (`contractionPow_galTwist`) and turns into the scaling
-  -- `HodgeTest.scaleModule t` (`pull_twist`).
+  -- from `pairAlg` to its twist (`exists_galTwist_pull_baseChange`). The claim is then a
+  -- computation of Yoneda products: twisting moves past `contractionPow h`
+  -- (`contractionPow_galTwist`) and turns into the scaling `HodgeTest.scaleModule t`.
   intro τ
-  let φ : HodgeTest k ⥤ HodgeTest E := (HodgeTest.baseComparison (k := k) (E := E)).functor
-  let σ : toHodgeTest ⋙ φ ⟶ galTwist g ⋙ toHodgeTest ⋙ φ :=
-    toHodgeTest.whiskerLeft (HodgeTest.scaleModule t φ) ≫ .mk fun X ↦ ⟨τ X.test, .id⟩
-  let S : (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt ⟶
-      galTwist g ⋙ (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt :=
-    whiskerRight σ HodgeTest.sqZeroExt
-  obtain ⟨T, hT⟩ := exists_pairAlg_galTwist_natTrans hg ht (S := S) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+  obtain ⟨T, hT_base, h_pull⟩ := exists_galTwist_pull_baseChange hg x ht
   let y : H (pairAlgE k E ⋙ N) (toHodgeTest ⋙ hodgeCoeff) q :=
     (Comparison.restrict toHodgeTest _).pull (whiskerRight toSqZero (restrictAlg E k ⋙ N)) q
       x.baseChange
@@ -350,21 +387,11 @@ theorem hodgeTateMap_galois_twist
     TotalH.comp (TotalH.map (restrictAlong (galTwist g)) (contractionPow h)) β
   let s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (HodgeTest.scaleModule t hodgeCoeff)
   have h_tw : pullbackAlong (twistForms g) u = contractionPow h := contractionPow_galTwist g h
-  -- The class `y` comes from the Hodge class `x` over `E`, so its twist along `T` is its scaling
-  -- by `t`.
-  have h_pull : TotalH.comp α (TotalH.map (restrictAlong (galTwist g)) y.toTotalH) =
-      TotalH.comp y.toTotalH (homClass (s ≫ twistForms g)) := by
-    refine pull_twist (Comparison.pull_trans _) σ (whiskerRight T N) (by ext; rfl) ?_
-    ext : 2
-    -- `using!`: the goal carries identity whiskerings `toHodgeTest.whiskerLeft (𝟙 _)` that `simp`
-    -- does not remove; they unfold to `𝟙`
-    simpa using! (N.map_commSq ⟨by ext; apply hT⟩).w
   -- Here `restrictToPairs ξ = TotalH.comp y.toTotalH (contractionPow h)` by `hξ`.
   calc
     _ = TotalH.comp α
         (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) (restrictToPairs ξ)) β) :=
-      restrictToPairs_pull_galTwist τ T (fun X z ↦
-        show (T X z).val.snd.fst = (S X z.val.snd).fst from congrArg TrivSqZeroExt.fst (hT X z)) ξ
+      restrictToPairs_pull_galTwist τ T hT_base ξ
     _ = TotalH.comp α (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) y.toTotalH) u) := by
       rw [← hξ]
       exact congrArg _ (TotalH.map_comp_assoc ..)

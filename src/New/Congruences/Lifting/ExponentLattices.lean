@@ -100,11 +100,15 @@ def cost (a : ℕ) (n : ℤ) : ℕ := padicValInt p n + (k.differentBound + 3 * 
 
 /-- For a unit `ω` and an integer `n`, the elements `ω ^ |n| - 1` and `ω ^ n - 1` are associated:
 for negative `n` they differ by the unit `-ω ^ n`. -/
-lemma associated_pow_natAbs_sub_one {R : Type*} [CommRing R] (ω : Rˣ) (n : ℤ) :
+lemma associated_pow_natAbs_sub_one {R : Type*} [Ring R] (ω : Rˣ) (n : ℤ) :
     Associated (ω.val ^ n.natAbs - 1) ((ω ^ n).val - 1) := by
   cases n with
   | ofNat m => simp
-  | negSucc m => exact ⟨-ω⁻¹ ^ (m + 1), by simp [sub_mul, ← mul_pow]⟩
+  | negSucc m =>
+    refine ⟨-ω⁻¹ ^ (m + 1), ?_⟩
+    have h : (ω : R) ^ (m + 1) * (↑ω⁻¹ : R) ^ (m + 1) = 1 := by
+      rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow, Units.mul_inv]
+    simp [sub_mul, h]
 
 /-- The data for the step n ≠ 0 of the depth lemma at p_a = φ^a(E) (`k.frobE a`): an element g of
 the Galois group Γ' of the chart (`k.galMonoid`) that multiplies p_a by a unit ω and acts trivially

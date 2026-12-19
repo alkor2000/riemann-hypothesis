@@ -602,37 +602,35 @@ end TowerHelpers
 
 end New.Variety
 
-/-- Let `U` be a universal family over `R` for the PEL data `D` (`New.Variety.UniversalFamily`),
-where `E` contains ℚ(√−d₀) with d₀ ≡ 3 mod 4. Suppose that `D.level` is neat and that `D.β` is the
-image of (1 + √−d₀)/2. Suppose also that `D` is good (`New.PEL.IsGoodAt`) at every finite place `w`
-that is safe for `D.level`, meaning that the place of ℚ(√−d₀) below `w` is split and prime to the
-discriminant, and that `D.level` lies neither in `w` nor in any place above its conjugate. Then for
-every ν ≠ 0 there is a model `New.Variety.Model D.Index d₀ D.level ν R`, that is, a tower of
-Kuga–Sato varieties over `R` with base `base`, schemes `cover i` and legs `leg` to the base, finite
-deck groups `deckGroup i`, maps `mulMap` and complex points, satisfying the listed properties. -/
-lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
-    {d₀ : ℕ} [HasQuadSubfield d₀ E] {R : Subalgebra (𝓞 E) E} {D : PEL E} (U : UniversalFamily D R)
-    (hN : IsNeat D.Index D.level) (hβ : D.β = algebraMap (𝓞 (QuadField d₀)) (𝓞 E)
-      (QuadField.betaK d₀))
-    (hG : ∀ w : FinPlace E, IsSafe D.level w → D.IsGoodAt w.asIdeal) (ν : ℕ) [NeZero ν] :
+open scoped Classical in
+/-- Assemble a `Model` from chosen levels `M`, graph closures `C`, deck automorphisms `deck`,
+and leg morphisms `u` satisfying the translation characterisation `eq_u`. -/
+private lemma New.Variety.exists_model_of_towerLegs {E : Type} [Field E] [CMBase E]
+    {d₀ : ℕ} [HasQuadSubfield d₀ E] {R : Subalgebra (𝓞 E) E} {D : PEL E}
+    (U : UniversalFamily D R) (hN : IsNeat D.Index D.level)
+    (hβ : D.β = algebraMap (𝓞 (QuadField d₀)) (𝓞 E) (QuadField.betaK d₀))
+    (hG : ∀ w : FinPlace E, IsSafe D.level w → D.IsGoodAt w.asIdeal) (ν : ℕ) [NeZero ν]
+    (M : Finset (nonZeroDivisors (𝓞 E) × GUPlus E D.Index) → nonZeroDivisors (𝓞 E))
+    (hM : ∀ i, ∀ x ∈ insert (M i, 1) (insert 1 i), ∀ k ∈ levelGU D.Index (M i : 𝓞 E),
+      (x.2 : GL D.Index (𝔸f E))⁻¹ * k * x.2 ∈ levelGU D.Index D.level ⊓ levelGU D.Index x.1)
+    (C : ∀ i, U.GraphClosure (towerPairs D (M i) i) ν)
+    (deck : ∀ i, TowerQuot D (M i) →* End (C i).scheme)
+    (pt_deck : ∀ i (κ : levelGU D.Index D.level) (a : ModuliPoint E D.Index ν),
+      (C i).point a ≫ (deck i ⟦κ⟧).asHom =
+        (C i).point (a.act ⟨↑κ⁻¹, mem_GUPlus_of_mem_levelGU κ⁻¹.property⟩))
+    (u : ∀ i, (GL D.Index (𝔸f E) ⧸ levelGU D.Index D.level) →
+      ((C i).scheme ⟶ (Over.map U.base.hom).obj
+        (ThetaFamily.fibrePower (X := U.family) (NonzeroTorsion (E := E) 1 D.Index ⊕ Fin ν))))
+    (eq_u : ∀ i {g : GL D.Index (𝔸f E)} (hg : g ∈ GUPlus E D.Index)
+      {f : (C i).scheme ⟶ (Over.map U.base.hom).obj
+        (ThetaFamily.fibrePower (X := U.family) (NonzeroTorsion (E := E) 1 D.Index ⊕ Fin ν))},
+      (∀ a : ModuliPoint E D.Index ν, (C i).point a ≫ f = U.datumPoint 1 (a.act ⟨g, hg⟩)) →
+        f = u i ⟦g⟧) :
     Nonempty (Model D.Index d₀ D.level ν R) := by
-  classical
-  -- The cover of level `i` is the closure `C i` of the tuples of complex points translated by
-  -- `κ * g`, with `κ` in the finite quotient `New.Variety.TowerQuot D (M i)` of
-  -- `levelGU D.Index D.level` and `(𝔪, g)` in `i` or equal to `(1, 1)` or `(M i, 1)`
-  -- (`New.Variety.towerPairs`). All maps between covers are lifts of translations of points, and
-  -- are determined by them. `M i` is chosen so that `g⁻¹ K(M i) g ⊆ K(𝔑) ∩ K(𝔪)` for all these
-  -- `(𝔪, g)`.
-  choose M hM using exists_level_conj_mem (n := D.Index) hN.ne_zero
   -- The base is the fibre power at level `1`: smooth, with dense complex points, and `m α`
   -- multiplies the marked points by `α`.
   obtain ⟨smooth, dense, m, hm⟩ := U.smooth_and_isDenseFamily_and_exists_comp_eq_act ν
-  obtain ⟨C⟩ : Nonempty (∀ i, U.GraphClosure (towerPairs D (M i) i) ν) := inferInstance
-  -- the finite group `TowerQuot D (M i)` acts on `C i`; `κ` translates the points by `κ⁻¹`
-  choose deck pt_deck using fun i ↦ (C i).exists_towerQuot_deck (hM i)
-  -- the legs `u i`, and the set `s i` of the `g` for which `u i ⟦g⟧` translates points by `g`
-  choose u eq_u using fun i ↦
-    (C i).exists_forall_eq_apply_mk_of_translate ((C i).proj ⟨⟦1⟧, 1, by simp⟩)
+  -- `s i` is the set of `g` for which `u i ⟦g⟧` translates complex points by `g`.
   let s i := {g | ∃ hg, ∀ a, (C i).point a ≫ u i ⟦g⟧ = U.datumPoint 1 (a.act ⟨g, hg⟩)}
   have mem_s {i g f} (hg : g ∈ GUPlus E D.Index)
       (h : ∀ a, (C i).point a ≫ f = U.datumPoint 1 (a.act ⟨g, hg⟩)) : g ∈ s i :=
@@ -676,3 +674,33 @@ lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
                rw [← assoc, h.2, hm]
            congruence w hw i 𝔭 h𝔭 hs l f _ hq :=
              (C i).congruenceRelation hβ pt_u_one hw (hG _ hw) h𝔭 (fun A ↦ (hs A).2) hq }⟩
+
+/-- Let `U` be a universal family over `R` for the PEL data `D` (`New.Variety.UniversalFamily`),
+where `E` contains ℚ(√−d₀) with d₀ ≡ 3 mod 4. Suppose that `D.level` is neat and that `D.β` is the
+image of (1 + √−d₀)/2. Suppose also that `D` is good (`New.PEL.IsGoodAt`) at every finite place `w`
+that is safe for `D.level`, meaning that the place of ℚ(√−d₀) below `w` is split and prime to the
+discriminant, and that `D.level` lies neither in `w` nor in any place above its conjugate. Then for
+every ν ≠ 0 there is a model `New.Variety.Model D.Index d₀ D.level ν R`, that is, a tower of
+Kuga–Sato varieties over `R` with base `base`, schemes `cover i` and legs `leg` to the base, finite
+deck groups `deckGroup i`, maps `mulMap` and complex points, satisfying the listed properties. -/
+lemma New.Variety.exists_model {E : Type} [Field E] [CMBase E]
+    {d₀ : ℕ} [HasQuadSubfield d₀ E] {R : Subalgebra (𝓞 E) E} {D : PEL E} (U : UniversalFamily D R)
+    (hN : IsNeat D.Index D.level) (hβ : D.β = algebraMap (𝓞 (QuadField d₀)) (𝓞 E)
+      (QuadField.betaK d₀))
+    (hG : ∀ w : FinPlace E, IsSafe D.level w → D.IsGoodAt w.asIdeal) (ν : ℕ) [NeZero ν] :
+    Nonempty (Model D.Index d₀ D.level ν R) := by
+  classical
+  -- The cover of level `i` is the closure `C i` of the tuples of complex points translated by
+  -- `κ * g`, with `κ` in the finite quotient `New.Variety.TowerQuot D (M i)` of
+  -- `levelGU D.Index D.level` and `(𝔪, g)` in `i` or equal to `(1, 1)` or `(M i, 1)`
+  -- (`New.Variety.towerPairs`). All maps between covers are lifts of translations of points, and
+  -- are determined by them. `M i` is chosen so that `g⁻¹ K(M i) g ⊆ K(𝔑) ∩ K(𝔪)` for all these
+  -- `(𝔪, g)`.
+  choose M hM using exists_level_conj_mem (n := D.Index) hN.ne_zero
+  obtain ⟨C⟩ : Nonempty (∀ i, U.GraphClosure (towerPairs D (M i) i) ν) := inferInstance
+  -- the finite group `TowerQuot D (M i)` acts on `C i`; `κ` translates the points by `κ⁻¹`
+  choose deck pt_deck using fun i ↦ (C i).exists_towerQuot_deck (hM i)
+  -- the legs `u i`, characterized by translating points by `g` whenever such a map exists
+  choose u eq_u using fun i ↦
+    (C i).exists_forall_eq_apply_mk_of_translate ((C i).proj ⟨⟦1⟧, 1, by simp⟩)
+  exact exists_model_of_towerLegs U hN hβ hG ν M hM C deck pt_deck u fun i _ hg _ ↦ eq_u i hg

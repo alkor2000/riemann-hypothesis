@@ -175,10 +175,10 @@ lemma card_gridIndex : Fintype.card (D.GridIndex z i j) =
 is that of the `n < r + z` with `entrySign o j (n + 1 - k) = -1`. -/
 lemma negCount_gridSigns_eq_sum : negCount (D.gridSigns z o i j) =
     ∑ n ∈ range (D.r + z.toNat), (if (entrySign o j (n + 1 - D.k) = -1) then 1 else 0) := by
-  rw [negCount, Fintype.card_subtype, card_filter, ← D.gridBlockEquiv.symm.sum_comp, sum_range]
+  rw [negCount, Fintype.card_subtype, card_filter, ← D.gridBlockEquiv.symm.sum_comp]
   -- the added blocks have the sign `+1` and contribute nothing
-  simp [gridSigns, -sum_boole]
-  rfl
+  simpa [gridSigns, -sum_boole] using!
+    (sum_range fun n ↦ if entrySign o j (n + 1 - D.k) = -1 then 1 else 0).symm
 
 /-- With offset `0`, the node `(i, j)` has `⌊(m - j)/2⌋` negative signs in grid `Y` and
 `⌊(m - j + 1)/2⌋` in grid `Ỹ` (the space `Ỹ^j_i`), where `m - j` is truncated at `0`. -/

@@ -457,6 +457,56 @@ private lemma New.Variety.injective_algebraMap_mvPolynomial_of_isHolomorphicImme
     simpa [IsScalarTower.algebraMap_apply (MvPolynomial (Fin d) R) Γ(X, W) (Away f)] using hQ
   exact eq_zero_of_ofSection_eq_zero hW hz hρ h_over h_emb_inj h_imm w₀_f h_spec Q_w₀
 
+/-- Given an affine open `W` of `X` over `Spec R` through which `arc` factors via `α : Γ(X, W) ⟶ V`,
+and a surjection `π` from a standard étale algebra over `A = R[X₁, …, X_d]` onto `Γ(X, W)[1/f]`
+where `f` is nonzero at the closed point, the holomorphic immersion `φ` forces `A` to embed in `V`;
+normality of `R` then yields an open set `U` through which `arc` factors on which `s` is smooth of
+relative dimension `d`. -/
+private lemma New.Variety.exists_landsIn_smoothOfRelativeDimension_of_standardEtale_away {d : ℕ}
+    {X : Scheme} {R : CommRingCat} {w₀ : Fin d → ℂ} {emb : R ⟶ of ℂ} {k : Type}
+    {φ : (Fin d → ℂ) → (Spec (of ℂ) ⟶ X)} {V : ValuationSubring ℂ} [Field k] {ϑ : V →+* k}
+    [IsLocalHom ϑ] (s : X ⟶ Spec R) [IsDomain R] [IsIntegrallyClosed R]
+    {W : X.Opens} (hW : IsAffineOpen W) {ρ : R ⟶ Γ(X, W)} [Algebra R Γ(X, W)]
+    (hρ : Spec.map ρ = hW.fromSpec ≫ s) (α : Γ(X, W) ⟶ of V) {z : Fin d → Γ(X, W)}
+    [Algebra (MvPolynomial (Fin d) R) Γ(X, W)]
+    [IsScalarTower R (MvPolynomial (Fin d) R) Γ(X, W)]
+    (hz : ∀ Q : MvPolynomial (Fin d) R,
+      algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q = eval₂Hom ρ.hom z Q)
+    (h_imm : IsHolomorphicImmersionAt φ w₀)
+    (h_arc_extends : specMap V.subtype ≫ Spec.map α ≫ hW.fromSpec = φ w₀)
+    (h_over : ∀ w : Fin d → ℂ, φ w ≫ s = Spec.map emb) (h_emb_inj : Function.Injective emb)
+    (h_spec : ∀ᶠ w : Fin d → ℂ in nhds w₀, φ w₀ (closedPoint ℂ) ⤳ φ w (closedPoint ℂ))
+    {f : Γ(X, W)} (f_ne_zero : ϑ (α.hom f) ≠ 0)
+    (C : StandardEtalePair (MvPolynomial (Fin d) R))
+    (π : C.Ring →ₐ[MvPolynomial (Fin d) R] Away f) (π_surj : Function.Surjective π) :
+    ∃ U : X.Opens, LandsIn (Spec.map α ≫ hW.fromSpec) U ∧ SmoothOfRelativeDimension d (U.ι ≫ s) :=
+  by
+  let A : Type := MvPolynomial (Fin d) R
+  obtain ⟨β, rfl⟩ : ∃ β : of (Away f) ⟶ of V, ofHom (algebraMap Γ(X, W) (Away f)) ≫ β = α := by
+    -- `f` is nonzero at the closed point and `ϑ` is local, so `α f` is a unit of `V`
+    have αf_unit : IsUnit (α.hom f) := .of_map ϑ (α.hom f) (.mk0 _ f_ne_zero)
+    exact ⟨ofHom (IsLocalization.Away.lift f αf_unit), hom_ext (lift_comp f αf_unit)⟩
+  algebraize [β.hom, β.hom.comp (algebraMap A (Away f))]
+  have : FormallyUnramified A (Away f) := .of_surjective π π_surj
+  -- `A` embeds in `V`: a `Q` that vanishes at `φ w₀` vanishes at its specialisations `φ w`, so
+  -- on the image of the submersion given by the values of the `z i`, so `Q = 0`.
+  have A_inj : Function.Injective (algebraMap A V) :=
+    injective_algebraMap_mvPolynomial_of_isHolomorphicImmersionAt hW hz hρ h_over
+      h_emb_inj h_imm h_spec h_arc_extends
+  -- By normality some `B[1/f][1/g]` is étale over `A`, so smooth of dimension `d` over `R`.
+  obtain ⟨g, g_unit, g_smooth⟩ : ∃ g : Away f, IsUnit (algebraMap (Away f) V g) ∧
+      Algebra.IsStandardSmoothOfRelativeDimension d R (Away g) :=
+    exists_isStandardSmoothOfRelativeDimension_away A_inj C π π_surj
+  have chart_over : (specMap (algebraMap Γ(X, W) (Away f)) ≫ hW.fromSpec) ≫ s =
+      specMap (algebraMap R (Away f)) := by
+    rw [Category.assoc, ← hρ, ← Spec.map_comp]
+    refine congrArg Spec.map (hom_ext (RingHom.ext fun r ↦ ?_))
+    have hρ_alg : algebraMap R Γ(X, W) r = ρ.hom r := by
+      simpa [IsScalarTower.algebraMap_apply R (MvPolynomial (Fin d) R) Γ(X, W)] using
+        hz (MvPolynomial.C r)
+    simp [← hρ_alg, IsScalarTower.algebraMap_apply R Γ(X, W) (Away f)]
+  simpa using exists_smooth_open_of_standardSmooth_away s _ chart_over g g_smooth β g_unit
+
 /-- Let `s : X ⟶ Spec R` be locally of finite type, `R` a normal domain, `φ` a family of complex
 points of `X` and `arc` a point with values in a valuation subring `V` of `ℂ`. Assume:
 (a) `arc` extends `φ w₀`;
@@ -511,26 +561,7 @@ lemma New.Variety.exists_landsIn_smoothOfRelativeDimension {d : ℕ} {X : Scheme
   -- which the arc factors is a quotient of a standard étale `A`-algebra.
   obtain ⟨z, f, f_ne_zero, C, π, π_surj⟩ :=
     exists_standardEtale_away_of_finrank_cotangent_le cotangent_le
-  let A : Type := MvPolynomial (Fin d) R
   let q : MvPolynomial (Fin d) R →ₐ[R] B := aeval z
   algebraize [q.toRingHom]
-  obtain ⟨β, rfl⟩ : ∃ β : of (Away f) ⟶ of V, ofHom (algebraMap B (Away f)) ≫ β = α := by
-    -- `f` is nonzero at the closed point and `ϑ` is local, so `α f` is a unit of `V`
-    have αf_unit : IsUnit (α.hom f) := .of_map ϑ (α.hom f) (.mk0 _ f_ne_zero)
-    exact ⟨ofHom (IsLocalization.Away.lift f αf_unit), hom_ext (lift_comp f αf_unit)⟩
-  algebraize [β.hom, β.hom.comp (algebraMap A (Away f))]
-  have : FormallyUnramified A (Away f) := .of_surjective π π_surj
-  -- `A` embeds in `V`: a `Q` that vanishes at `φ w₀` vanishes at its specialisations `φ w`, so
-  -- on the image of the submersion given by the values of the `z i`, so `Q = 0`.
-  have A_inj : Function.Injective (algebraMap A V) :=
-    injective_algebraMap_mvPolynomial_of_isHolomorphicImmersionAt hW (fun _ ↦ rfl) hρ h_over
-      h_emb_inj h_imm h_spec h_arc_extends
-  -- By normality some `B[1/f][1/g]` is étale over `A`, so smooth of dimension `d` over `R`.
-  obtain ⟨g, g_unit, g_smooth⟩ : ∃ g : Away f, IsUnit (algebraMap (Away f) V g) ∧
-      Algebra.IsStandardSmoothOfRelativeDimension d R (Away g) :=
-    exists_isStandardSmoothOfRelativeDimension_away A_inj C π π_surj
-  have chart_over : (specMap (algebraMap B (Away f)) ≫ hW.fromSpec) ≫ s =
-      specMap (algebraMap R (Away f)) := by
-    rw [Category.assoc, ← hρ, ← Spec.map_comp]
-    rfl
-  simpa using exists_smooth_open_of_standardSmooth_away s _ chart_over g g_smooth β g_unit
+  exact exists_landsIn_smoothOfRelativeDimension_of_standardEtale_away s hW hρ α (fun _ ↦ rfl)
+    h_imm h_arc_extends h_over h_emb_inj h_spec f_ne_zero C π π_surj

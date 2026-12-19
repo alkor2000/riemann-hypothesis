@@ -833,6 +833,38 @@ private lemma New.Exchange.pairwise_le_norm_archCoords_sub {E n : Type} {s : n �
   rw [← map_sub]
   exact h_sep.trans ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_le)
 
+/-- For coset representatives in a left complement of `V.Γ` inside `(V ⊕ ⟨1⟩).Γ` whose
+translates meet `principalLevel (n ⊕ Unit) a`, the tail series `∑' γ ≠ base, (d / ‖col γ‖) ^ A`
+converges and is at most `10 / d`, where `col γ` is the archimedean coordinate of the last column
+of `γ` at `x ⊕ 1`. -/
+private lemma New.Exchange.summable_and_tsum_div_norm_archCoords_le {E n : Type} {s : n → ℤˣ}
+    [Field E] [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s}
+    [HasEnoughRootsOfUnity E 5040] {a : NumberField.RingOfIntegers E} {R d : ℝ} {A : ℕ}
+    (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖)
+    (hA : 2 * Core.numInfPlaces E * (card n + 1) + 2 ≤ A)
+    {x : G E s} (h_sep : d ^ 2 ≤ R * (V.move x).firstMinimum) (hd : Core.numInfPlaces E ≤ d)
+    (hd_ten_le : 10 ≤ d)
+    {reps : Set (V.sum (signedSpace (n := Unit) E 1)).Γ}
+    (hC : Subgroup.IsComplement reps
+      ((inlLine E s).range.subgroupOf (V.sum (signedSpace (n := Unit) E 1)).Γ))
+    {supp : Set reps} {k : supp → G E s}
+    (hk : ∀ γ : supp,
+      ((inlLine E s x)⁻¹ * γ.val.val.val * inlLine E s (k γ)).2 ∈ principalLevel (n ⊕ Unit) a)
+    {base : supp} (hbase : (base.val.val : (V.sum (signedSpace (n := Unit) E 1)).Γ) = 1)
+    {y : (V.sum (signedSpace (n := Unit) E 1)).Γ → n ⊕ Unit → E}
+    (hy : ∀ γ : (V.sum (signedSpace (n := Unit) E 1)).Γ, V.IsLastColumn γ (y γ)) :
+    let col (γ : supp) : EuclideanSpace ℂ (NumberField.InfinitePlace E × (n ⊕ Unit)) :=
+      ((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords (y γ)
+    Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
+      ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d := by
+  intro col
+  have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ :=
+    New.Exchange.pairwise_le_norm_archCoords_sub hR_le h_sep hC hk hy
+  have norm_base_le : ‖col base‖ ≤ d := by
+    simpa only [col, hbase] using ((hy 1).norm_archCoords_one_le x).trans hd
+  exact tsum_div_norm_pow_le_of_separated hd_ten_le separated norm_base_le
+    (by simpa [← mul_assoc, finrank_real_of_complex])
+
 /-- The period of a Poincaré series of deep level is its main term, up to a small error. Let `E`
 have a primitive root of unity of order `5040` and let `F` be automorphic on `V` of level `a ≠ 0`
 and bounded by `S`. Let the parameters `l w` for `V ⊕ ⟨1⟩` have a large gap for `2 A`, and let
@@ -890,13 +922,9 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     Classical.skolem.1 V.exists_isLastColumn
   let col (γ : supp) : EuclideanSpace ℂ (NumberField.InfinitePlace E × (n ⊕ Unit)) :=
     (Z.move (inlLine E s x)).archCoords (y γ)
-  have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ :=
-    New.Exchange.pairwise_le_norm_archCoords_sub hR_le h_sep hC hk hy
-  have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
   obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
       ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=
-    tsum_div_norm_pow_le_of_separated hd_ten_le separated norm_base_le
-      (by simpa [← mul_assoc, finrank_real_of_complex])
+    New.Exchange.summable_and_tsum_div_norm_archCoords_le hR_le hA h_sep hd hd_ten_le hC hk rfl hy
   -- the decay: the product of the local operator norms of `transl γ h` is at least `‖col γ‖ / d`
   have term_bound (γ : supp) :
       Integrable (term γ) ∧ ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A :=

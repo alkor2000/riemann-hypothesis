@@ -306,8 +306,9 @@ lemma eq_one_of_reduceAt_scalar_eq_one {ζ : E}
   have h_red (w : S.chosenPlaces i) : stdLevel.reduceAt (w : FinPlace E) ⟨x, h_mem⟩ = 1 := by
     ext
     simpa [stdLevel.reduceAt, x, z, scalarIsometry] using h_residue w
-  have hz : z = 1 := S.eq_one_of_reduceAt_eq_one (by simp; linarith [S.thousand_mul_le_k]) i h_mem
-    h_red
+  have hz : z = 1 :=
+    S.eq_one_of_reduceAt_eq_one (by rw [Fintype.card_unique]; linarith [S.thousand_mul_le_k]) i
+      h_mem h_red
   simpa [z, scalarIsometry] using congrArg (fun g : U (stdSpace E Unit).J ↦ g.val () ()) hz
 
 /-- The product `k f` of the rank `k` of `X₀` and the number `f` of infinite places of `E` is at

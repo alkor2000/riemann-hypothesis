@@ -680,7 +680,7 @@ lemma isRelAffine_pointMap (h : IsProperOver s) (y : Z.obj T) :
     refine ⟨I, ∅, fun C f ↦ (Set.ext_iff.1 Set.range_diag _).trans ?_⟩
     -- membership in the diagonal says that the two components agree
     change Z.map f x.1 = Z.map f x.2 ↔ _
-    simpa [IsConcreteLE.le_iff] using hI C f
+    simpa [le_iff_mem_imp_mem] using hI C f
   refine .of_diag (F := uliftCoyoneda) (h_image.baseChange
     (v := Subfunctor.toRange (lift (𝟙 Z) (𝟙 Z))) (u := (tensorLeftIsoProd Z).inv.app Z) ?_) _
   exact .of_horiz_isIso ⟨hom_ext _ _ (prod.lift_fst ..).symm (prod.lift_snd ..).symm⟩
@@ -934,7 +934,7 @@ lemma New.Variety.IsProperOver.isCohomDense_of_coincidences {Λ : Ab}
     -- by naturality, `P i` and `P j` agree at `f y` iff `f` kills the ideal of their values at `y`
     have h_pair (i j : J) : Z.map f ((P i).app R y) = Z.map f ((P j).app R y) ↔
         ∀ a ∈ I R ((P i).app R y) ((P j).app R y), f a = 0 :=
-      (hI R _ _ B f).trans IsConcreteLE.le_iff
+      (hI R _ _ B f).trans le_iff_mem_imp_mem
     -- both sides say that `f` kills `I (P i y) (P j y)` whenever `j ∈ ε i`
     aesop (add simp [V, h_pair])
   · -- A point `y` over `O` has the coincidences of its generic point `z`, as points of `Z` over `O`

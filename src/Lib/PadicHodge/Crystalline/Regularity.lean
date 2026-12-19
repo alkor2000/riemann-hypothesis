@@ -108,6 +108,7 @@ lemma eventually_tensorAction_eq {x : ι → Bmax ⊗[ℤ_[p]] T}
   | add a a' ha ha' => filter_upwards [ha, ha'] with g _ _ using by simp_all
   | single i b => filter_upwards [hx i] with g hg using by simp_all [tensorAction_smul]
 
+/-- The endomorphism `coeffEnd R T a` acts on a pure tensor `b ⊗ₜ x` by scaling `x` by `a`. -/
 @[simp]
 lemma coeffEnd_tmul (a : R) (b : Bmax) (x : T) : coeffEnd R T a (b ⊗ₜ x) = b ⊗ₜ (a • x) := rfl
 

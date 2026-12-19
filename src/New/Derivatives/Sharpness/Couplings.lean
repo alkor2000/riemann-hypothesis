@@ -283,7 +283,7 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
 
 /-- The coefficients of the substitution `z_0 = δ_0 z' + z''`, `z_c = δ_c z'` for `c ≠ 0`, in two
 copies `z'`, `z''` of the variables. -/
-noncomputable def couplingSubst {R : Type} [CommRing R] {n : ℕ} (δ : Fin (n + 1) → R)
+def couplingSubst {R : Type*} [Zero R] [One R] {n : ℕ} (δ : Fin (n + 1) → R)
     (c : Fin (n + 1)) : Fin 2 → R := TauCeti.couplingSubst δ 0 c
 
 /-- The coefficients of `couplingSubst δ` are integral if the `δ_c` are. -/
@@ -296,7 +296,7 @@ lemma norm_couplingSubst_le_one {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]}
 `G(z', z'') = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`, `z''` of the variables. Only the
 first factor involves `z''`, so if `∂_x F = L F`, then the derivative of `G` in `z''_x` is
 `L(z' + z'') G`. -/
-lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [CommRing R] {n : ℕ}
+lemma pderiv_prod_copySubst_couplingSubst {X R : Type*} [CommRing R] {n : ℕ}
     {δ : Fin (n + 1) → R} (hδ : δ 0 = 1) {F L : MvPowerSeries X R} {x : X}
     (hF : pderiv x F = L * F) :
     pderiv (x, 1) (∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F) =

@@ -502,6 +502,41 @@ private lemma New.IsLargeLevel.SplitPlaces.card_trivializedCocycles_eq_mul_card_
     rw [card_hom_lattice_eq_card_equivariant l hτ hΛ h_indep h_rank, h_ker_p_card]
   rw [h_ker_p, r.card_eq_card_ker_mul_card_mul_card_range p h_range_p]
 
+open scoped Classical in
+/-- Equality case of `card_trivialized_of_isHigmanProjective`: when `z` acts on `l`-th roots of
+unity by `n` and `K` is totally complex, every intertwining map kills torsion and the tame
+generator evaluation `s.evalTameGeneratorsHom` is surjective onto `ker j`, so both inclusions in the
+cardinality factorisations become equalities. -/
+private lemma New.IsLargeLevel.SplitPlaces.card_trivialized_eq_of_cyclotomic {G K R ι : Type}
+    [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω]
+    [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime] [NeZero N] {V : DiscreteModule R G}
+    [Finite V] [Module (ZMod l) V] {I : Set G} {U : OpenNormalSubgroup G}
+    (s : SplitPlaces l N I U ι) [Fintype ι] {z : G} {n : ℕ} (h_triv : ∀ g ∈ U, ∀ x : V, V.ρ g x = x)
+    (h_inj : Function.Injective fun x : V ↦ V.ρ z x - n • x) {τ : V →+ V}
+    (hτ : ∀ a : V, ∑ δ, liftedActionRep h_triv δ (τ (liftedActionRep h_triv δ⁻¹ a)) = a)
+    {γ : ι → G} {β₀ : fixedSUnits N U →+ ι → ZMod l}
+    (hβ : s.PowerResidueSymbols γ β₀)
+    (h_cyc : (cyclotomicCharMod Ω l z).val = n) [IsTotallyComplex K] :
+    let W := liftedActionRep h_triv
+    let r := s.evalTameGeneratorsHom W (fun _ ↦ rfl) γ β₀ hβ
+    Nat.card (torsionFreeIntertwiningMaps N U W) =
+        Nat.card ((fixedSUnitsProdRep N U).IntertwiningMap W) ∧
+      Nat.card r.range = Nat.card (symbolIntertwiningMap W (fun _ ↦ rfl) β₀).ker := by
+  intro W r
+  -- Equality, first part: every `x` kills torsion, since `z` acts on a torsion element `y` by an
+  -- integer `a = n` modulo `l`, so that `z - n` kills `x y`.
+  have h_torsion (x : (fixedSUnitsProdRep N U).IntertwiningMap W) :
+      torsion ℤ _ ≤ LinearMap.ker x.toLinearMap :=
+    torsion_le_ker_of_map_act_eq h_inj h_cyc x.toLinearMap fun y ↦
+      Representation.IntertwiningMap.isIntertwining _ _ x z y
+  -- Second part: `r` is onto, by the converse of reciprocity.
+  have h_range_r : r.range = ⊤ := by
+    refine r.range_eq_top.mpr fun ⟨⟨a, c⟩, h_ker⟩ ↦ ?_
+    obtain ⟨rfl, P, hP, hPγ⟩ := exists_mem_trivializedCocycles_of_mem_ker W (fun _ ↦ rfl) τ hτ β₀ γ
+      (hβ.exists_mem_trivializedCocycles (isTotallyComplex_of_algebra K _)) h_ker
+    exact ⟨⟨P, hP⟩, Subtype.ext (Prod.ext (funext hPγ) rfl)⟩
+  exact ⟨Nat.card_congr (.subtypeUnivEquiv h_torsion), by rw [h_range_r, card_top]⟩
+
 /-- Count of the trivialised cocycles, for split places indexed by `ι`. Let `V` be finite, killed by
 the prime `l`, fixed by `U`, Higman-projective over `G ⧸ U`, with `z - n` injective; let `U` fix
 `z r / r ^ n` whenever `r ^ l` is an `N`-unit fixed by `U` and every `s.φ i` fixes `r`. (a) There
@@ -572,18 +607,9 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
     have : Nonempty r.range := ⟨0⟩
     exact mul_pos (mul_pos card_pos card_pos) card_pos
   · grw [r.range.card_le_card_addGroup, Finite.card_subtype_le]
-  -- Equality, first part: every `x` kills torsion, since `z` acts on a torsion element `y` by an
-  -- integer `a = n` modulo `l`, so that `z - n` kills `x y`.
-  have h_torsion (x : ρ.IntertwiningMap W) : torsion ℤ _ ≤ LinearMap.ker x.toLinearMap :=
-    torsion_le_ker_of_map_act_eq h_inj h_cyc x.toLinearMap fun y ↦
-      (Representation.IntertwiningMap.isIntertwining _ _ x z y).trans (congrFun (hW z) (x y)).symm
-  -- Second part: `r` is onto, by the converse of reciprocity.
-  have h_range_r : r.range = ⊤ := by
-    refine r.range_eq_top.mpr fun ⟨⟨a, c⟩, h_ker⟩ ↦ ?_
-    obtain ⟨rfl, P, hP, hPγ⟩ := exists_mem_trivializedCocycles_of_mem_ker W hW τ hτ β₀ γ
-      (hβ.exists_mem_trivializedCocycles (isTotallyComplex_of_algebra K _)) h_ker
-    exact ⟨⟨P, hP⟩, Subtype.ext (Prod.ext (funext hPγ) rfl)⟩
-  rw [h_range_r, card_top, Nat.card_congr (.subtypeUnivEquiv h_torsion)]
+  · obtain ⟨h_card_H, h_card_r⟩ :=
+      s.card_trivialized_eq_of_cyclotomic h_triv h_inj hτ hβ h_cyc
+    rw [h_card_H, h_card_r]
 
 /-- Under the hypotheses of `card_trivialized_of_isHigmanProjective`, if `K` is totally complex and
 `z` raises the `l`-th roots of unity to the power `n`, there are exactly `#V ^ (#ι + 1)`

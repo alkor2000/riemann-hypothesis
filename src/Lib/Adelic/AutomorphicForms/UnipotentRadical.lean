@@ -129,6 +129,7 @@ section Height
 
 variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {A : Matrix n n ℂ}
 
+/-- Left multiplication by an element of `USign s` preserves nonvanishing of a complex matrix. -/
 theorem coe_uSign_mul_ne_zero (hA : A ≠ 0) (z : USign s) : (z : Matrix n n ℂ) * A ≠ 0 :=
   mt (z : GL n ℂ).mul_right_eq_zero.1 hA
 

@@ -323,6 +323,7 @@ private lemma filtration_eq_glBlockFiltration (s : ℕ) :
     simp only [filtration, TauCeti.glBlockFiltration_succ, ih]
     rfl
 
+/-- The representation filtration `ρ.filtration ε x` is monotone in the stage index. -/
 theorem filtration_mono : Monotone (ρ.filtration ε x) :=
   monotone_nat_of_le_succ fun _ ↦ le_sup_left
 

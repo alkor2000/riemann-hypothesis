@@ -234,6 +234,7 @@ namespace New.Variety
 
 variable {E : Type*} [Field E]
 
+/-- For a totally complex field `E`, no complex embedding equals its complex conjugate. -/
 @[simp, grind .]
 lemma conjugate_ne_self [IsTotallyComplex E] (σ : E →+* ℂ) :
     conjugate σ ≠ σ :=

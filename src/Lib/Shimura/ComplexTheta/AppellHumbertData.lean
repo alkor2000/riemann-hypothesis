@@ -330,8 +330,8 @@ lemma add (hB' : IsAppellHumbert B' χ') : IsAppellHumbert (B + B') (χ * χ') w
   re_symm u v := by simp [hB.re_symm u v, hB'.re_symm u v]
   norm_eq_one l hl := by simp [hB.norm_eq_one l hl, hB'.norm_eq_one l hl]
   semicharacter l hl m hm := by
-    simp [hB.semicharacter l hl m hm, hB'.semicharacter l hl m hm, mul_add, exp_add]
-    ring
+    simp [hB.semicharacter l hl m hm, hB'.semicharacter l hl m hm, mul_add, exp_add,
+      mul_mul_mul_comm]
 
 /-- If `(B, χ)` are Appell–Humbert data, then so are `(-B, χ⁻¹)`. -/
 lemma neg : IsAppellHumbert (-B) χ⁻¹ where
@@ -353,7 +353,8 @@ instance mul_riemannPhase (a : V) (C : RealComplexForm V := B) :
   re_symm := hB.re_symm
   norm_eq_one l hl := by simp [hB.norm_eq_one l hl, norm_exp]
   semicharacter l hl m hm := by
-    simp [RealComplexForm.riemannPhase, hB.semicharacter l hl m hm, mul_add, exp_add]
+    simp only [RealComplexForm.riemannPhase, map_add, LinearMap.add_apply, AddChar.map_add_eq_mul,
+      Circle.coe_mul, hB.semicharacter l hl m hm]
     ring
 
 /-- For Appell–Humbert data, two twisted translations commute up to the phase 𝐞(E(u, v)). -/

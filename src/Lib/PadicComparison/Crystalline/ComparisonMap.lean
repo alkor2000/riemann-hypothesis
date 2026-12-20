@@ -960,12 +960,18 @@ private def pdReductionLiftHom (G : CommAlg (S ⧸ pdIdeal S)) :
     pdReductionLift G ⟶ pdReduction (.id (S ⧸ pdIdeal S)) ⋙ reprBy G :=
   .mk fun _ ↦ ↾fun x ↦ x.val.1
 
-/-- The `(m + 1)`-fold Čech fibre power of `pdReductionLiftHom G` is representable by a
-divided-power envelope `E` of a polynomial ring over `S`. -/
-private lemma exists_bijective_pointMap_cech_pdReductionLift
+/-- Over the divided-power envelope `E = Envelope S {f | π f = 0}` of the polynomial ring on
+`Fin (m + 1) × G` along `π : X (i, g) ↦ g`, the variables `X (i, g)` provide a tautological
+point of the `(m + 1)`-fold Čech fibre power of `pdReductionLiftHom G`. -/
+private lemma exists_cech_pdReductionLift_universal
     (G : CommAlg (S ⧸ pdIdeal S)) (m : ℕ) :
-    ∃ (E : CrysTest S) (z : (cech (pdReductionLiftHom G) m).obj E),
-      ∀ B, Bijective ((pointMap z).app B) := by
+    let π : MvPolynomial (Fin (m + 1) × G) S →+* G :=
+      eval₂Hom ((algebraMap (S ⧸ pdIdeal S) G).comp (pdQuotientMk S)) Prod.snd
+    ∃ z : (cech (pdReductionLiftHom G) m).obj (Envelope S {f | π f = 0}),
+      ∀ (i : Fin (m + 1)) (g : G),
+        (z.val i).val.2 g =
+          algebraMap (MvPolynomial (Fin (m + 1) × G) S) (Envelope S {f | π f = 0})
+            (MvPolynomial.X (i, g)) := by
   let ρ : CrysTest S ⥤ CommAlg (S ⧸ pdIdeal S) := pdReduction (.id (S ⧸ pdIdeal S))
   -- The `(m + 1)`-fold fibre power is represented by the envelope `E` of the polynomial ring on
   -- `m + 1` copies of `G` along the kernel of `π : X (i, g) ↦ g`.
@@ -994,9 +1000,19 @@ private lemma exists_bijective_pointMap_cech_pdReductionLift
         y g := by
     simp [← hy, π]
   -- The universal point: `y` with the lifts `g ↦ X (i, g)`.
-  let z : (cech (pdReductionLiftHom G) m).obj E :=
-    ⟨fun i ↦ ⟨(⟨y'⟩, fun g ↦ algebraMap (MvPolynomial _ S) E (X (i, g))), hy_X i⟩, fun _ _ ↦ rfl⟩
-  refine ⟨E, z, fun B ↦ (bijective_iff_existsUnique _).2 fun e ↦ ?_⟩
+  exact ⟨⟨fun i ↦ ⟨(⟨y'⟩, fun g ↦ algebraMap (MvPolynomial _ S) E (X (i, g))), hy_X i⟩,
+    fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+
+/-- The `(m + 1)`-fold Čech fibre power of `pdReductionLiftHom G` is representable by a
+divided-power envelope `E` of a polynomial ring over `S`. -/
+private lemma exists_bijective_pointMap_cech_pdReductionLift
+    (G : CommAlg (S ⧸ pdIdeal S)) (m : ℕ) :
+    ∃ (E : CrysTest S) (z : (cech (pdReductionLiftHom G) m).obj E),
+      ∀ B, Bijective ((pointMap z).app B) := by
+  let π : MvPolynomial (Fin (m + 1) × G) S →+* G :=
+    eval₂Hom ((algebraMap (S ⧸ pdIdeal S) G).comp (pdQuotientMk S)) Prod.snd
+  obtain ⟨z, hz_lift⟩ := exists_cech_pdReductionLift_universal (S := S) G m
+  refine ⟨Envelope S {f | π f = 0}, z, fun B ↦ (bijective_iff_existsUnique _).2 fun e ↦ ?_⟩
   -- A point `e` over `B` gives `k : X (i, g) ↦` (the `i`-th lift of `g`). It sends the kernel
   -- of `π` into `𝔡 B`, because modulo `𝔡 B` it is the common map `G ⟶ B / 𝔡` composed with `π`.
   let k : MvPolynomial (Fin (m + 1) × G) S →ₐ[S] B := aeval fun (i, g) ↦ (e.val i).val.2 g
@@ -1027,7 +1043,7 @@ private lemma exists_bijective_pointMap_cech_pdReductionLift
       (((pointMap z).app B g).val i).val.2 b =
         g.down.hom.hom (algebraMap (MvPolynomial (Fin (m + 1) × G) S)
           (PrincipalCompletion (preEnvelope {f | π f = 0}) p) (X (i, b))) :=
-    rfl
+    congrArg g.down.hom.hom (hz_lift i b)
   -- Both sides say that for each `i` and `b`, `g` sends `X (i, b)` to the `b`-lift of the
   -- `i`-th point of `e`.
   refine Subtype.ext_iff.trans ?_

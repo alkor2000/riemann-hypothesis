@@ -203,6 +203,8 @@ noncomputable def heckeGenEigenspace (L : Subgroup G) (F : ι → G → ℂ) (θ
     Submodule ℂ M :=
   levelSpace ρ L ⊓ ⨅ i : ι, (heckeFun ρ L (F i)).maxGenEigenspace (θ i)
 
+/-- A vector `x` lies in `heckeGenEigenspace ρ L F θ` if and only if it is fixed by `L` and lies
+in the generalised eigenspace of `heckeFun ρ L (F i)` for eigenvalue `θ i` for every `i`. -/
 @[simp]
 lemma mem_heckeGenEigenspace {ρ : Representation ℂ G M} {L : Subgroup G} {F : ι → G → ℂ}
     {θ : ι → ℂ} {x : M} :

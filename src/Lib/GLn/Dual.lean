@@ -650,13 +650,14 @@ namespace New.Rows
 
 open Finset Matrix Fintype Kronecker Sum «GL»
 
-variable {Φ n N m R L : Type} [CommRing R] [Fintype N] [Fintype m]
-
 /-- Casting an integer matrix product entrywise to `R` and applying it to `v` is applying the
 casts of the two factors in turn. -/
-lemma _root_.New.map_intCast_mul_mulVec (A : Matrix n m ℤ) (B : Matrix m N ℤ) (v : N → R) :
+lemma _root_.New.map_intCast_mul_mulVec {n N m R : Type*} [Ring R] [Fintype N] [Fintype m]
+    (A : Matrix n m ℤ) (B : Matrix m N ℤ) (v : N → R) :
     (A * B).map (↑) *ᵥ v = A.map (↑) *ᵥ B.map (↑) *ᵥ v := by
   simp [← Int.coe_castRingHom]
+
+variable {Φ n N m R L : Type} [CommRing R] [Fintype N] [Fintype m]
 
 variable [Fintype n] {kp km : Φ → ℕ → ℕ}
 

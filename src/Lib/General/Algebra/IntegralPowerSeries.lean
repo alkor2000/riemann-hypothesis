@@ -54,6 +54,8 @@ a ring homomorphism. -/
 noncomputable abbrev New.seriesToCp : MvPowerSeries σ (valRingCp p) →+* MvPowerSeries σ ℂ_[p] :=
   MvPowerSeries.map (σ := σ) (valRingCp p).subtype
 
+/-- The inclusion `seriesToCp` of integral power series into power series over `ℂ_[p]` is
+equivariant for scalar multiplication by `valRingCp p`. -/
 @[simp]
 lemma New.seriesToCp_smul (k : valRingCp p) (f : MvPowerSeries σ (valRingCp p)) :
     seriesToCp (p := p) (σ := σ) (k • f) = (k : ℂ_[p]) • seriesToCp f :=

@@ -129,7 +129,7 @@ lemma hyperplaneSum_zero [Finite k] (χ : MulChar k ℂ) : hyperplaneSum χ (0 :
 
 /-- In a representation `σ`, the hyperplane sum of a row `λ = l` acts as `∑ χ(det s)⁻¹ σ(s)` over
 the invertible matrices `s = 1 + v λ`. -/
-lemma asAlgebraHom_hyperplaneSum [Finite k] {V : Type*} [AddCommGroup V] [Module ℂ V]
+lemma asAlgebraHom_hyperplaneSum [Finite k] {V : Type*} [AddCommMonoid V] [Module ℂ V]
     (σ : Representation ℂ (GL r k) V) (χ : MulChar k ℂ) (l : r → k) (y : V) :
     σ.asAlgebraHom (hyperplaneSum χ l) y =
       ∑ s : hyperplaneGroup l, χ⁻¹ ((s : GL r k) : Matrix r r k).det • σ (s : GL r k) y := by

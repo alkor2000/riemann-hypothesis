@@ -71,6 +71,7 @@ variable {n : Type} [Fintype n] [DecidableEq n]
   {ε : n → ℤˣ} {A : ℕ} {X : Type*} {l : HCParam (n := n) ε} [NormedAddCommGroup X] [NormedSpace ℂ X]
   (π : USign ε →* X →L[ℂ] X) (f : USign ε → ℂ)
 
+/-- The discrete series kernel `l.dsKernel` is continuous on `U(diag ε)`. -/
 @[fun_prop]
 theorem continuous_dsKernel : Continuous l.dsKernel := by fun_prop [dsKernel]
 

@@ -457,6 +457,52 @@ private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ
     noncomm_ring [hk]
   exact ⟨t, h_conj.trans ht_eq, ht⟩
 
+/-- Under the complementary-minor hypotheses of `exists_principalMinor_conj_eq_exp_of_compl`,
+expanding the complementary minors of `g` and `y` on `¬p` yields remainders `x` and `z` equating
+their exponential expansions with bounds in terms of `‖g - 1‖ * ‖[P, g - 1]‖ ^ 2`. -/
+private lemma exists_complMinor_exp_eq (g : USign ε) {y : Matrix n n ℂ}
+    (hX_four : 4 * ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹)
+    (hy_near : ‖y - 1‖ ≤ 4 * ‖(g : Matrix n n ℂ) - 1‖)
+    (p : n → Prop) [DecidablePred p]
+    (h_compl : principalMinor y (¬p ·) = principalMinor (g : Matrix n n ℂ) (¬p ·))
+    (h_lie : ‖⁅coordProj p, y - 1⁆ - (⁅coordProj p, (g : Matrix n n ℂ) - 1⁆ -
+        blockDiagPart ε ⁅coordProj p, (g : Matrix n n ℂ) - 1⁆)‖ ≤
+      8 * ‖(g : Matrix n n ℂ) - 1‖ * ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖) :
+    let X : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
+    let P : Matrix n n ℂ := coordProj p
+    let A : Matrix n n ℂ := ⁅P, X⁆
+    let A_off : Matrix n n ℂ := A - blockDiagPart ε A
+    ∃ x z : ℂ,
+      cexp (((1 - P) * logOneAdd X).trace - 4⁻¹ * (-A * -A).trace + x) =
+        cexp (((1 - P) * logOneAdd (y - 1)).trace - 4⁻¹ * (-A_off * -A_off).trace + z) ∧
+      ‖x‖ ≤ 100 * ‖X‖ * ‖A‖ ^ 2 ∧
+      ‖z‖ ≤ 100 * (4 * ‖X‖) * (4 * ‖A‖) ^ 2 := by
+  set X : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
+  set P : Matrix n n ℂ := coordProj p
+  set A : Matrix n n ℂ := ⁅P, X⁆
+  set A_off : Matrix n n ℂ := A - blockDiagPart ε A
+  have hA_off_le : ‖A_off‖ ≤ ‖A‖ := norm_sub_blockDiagPart_le A
+  have hX_nonneg : 0 ≤ ‖X‖ := norm_nonneg X
+  have hP_compl : IsStarProjection (1 - P) := (isStarProjection_coordProj p).one_sub
+  have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
+  have h_det_compl (x : Matrix n n ℂ) :
+      (1 + (1 - P) * (x - 1)).det = principalMinor x (¬p ·) := by
+    simp [P, det_apply, sub_mul]
+    grind
+  have hX_half : ‖X‖ ≤ 2⁻¹ := by linarith
+  -- The complementary minor of `g`.
+  obtain ⟨x, hx_eq, hx⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A) hP_compl hP_compl
+    hX_half le_rfl (by simp) (by simp [A, mul_sub, sub_mul, mul_nonneg]) (norm_neg A).le (by simp)
+  -- The complementary minor of `y`, which equals that of `g`.
+  have h_near_compl : ‖⁅1 - P, y - 1⁆ - -A_off‖ ≤ 4 * ‖X‖ * (4 * ‖A‖) := by
+    rw [show ⁅1 - P, y - 1⁆ - -A_off = -(⁅P, y - 1⁆ - A_off) by simp only [lie_def]; noncomm_ring,
+      norm_neg]
+    linarith [mul_nonneg hX_nonneg hA_nonneg]
+  obtain ⟨z, hz_eq, hz⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A_off) hP_compl hP_compl
+    hX_four hy_near (by simp) h_near_compl (by rw [norm_neg]; linarith) (by simp)
+  rw [h_det_compl, h_compl, ← h_det_compl, hx_eq] at hz_eq
+  exact ⟨x, z, hz_eq, hx, hz⟩
+
 /-- If `y` satisfies `‖y - 1‖ ≤ 4 ‖X‖` (where `X = g - 1` and `4 ‖X‖ ≤ 2⁻¹`), has the same
 `exp (tr (logOneAdd (· - 1)))` and complementary minor on `¬p` as `g`, and satisfies the
 off-block-diagonal commutator bound for `P = coordProj p`, then the principal minor of `κᴴ y κ` on
@@ -479,34 +525,17 @@ private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Mat
       ‖r‖ ≤ 200000 * ‖(g : Matrix n n ℂ) - 1‖ *
         (‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖ ^ 2 +
           ‖⁅coordProj p, (κ : Matrix n n ℂ)⁆‖ ^ 2) := by
-  -- Notation: `P` projects to `p`, `A = [P, X]`, and `A_off` is the off-block-diagonal part of `A`.
+  -- Notation: `P` projects to `p` and `A = [P, X]`.
   set X : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
   set P : Matrix n n ℂ := coordProj p
   set A : Matrix n n ℂ := ⁅P, X⁆
-  set A_off : Matrix n n ℂ := A - blockDiagPart ε A
-  have hA_off_le : ‖A_off‖ ≤ ‖A‖ := norm_sub_blockDiagPart_le A
   have hX_nonneg : 0 ≤ ‖X‖ := norm_nonneg X
   have hP : IsStarProjection P := isStarProjection_coordProj p
-  have hP_compl : IsStarProjection (1 - P) := hP.one_sub
   have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
-  have h_det_compl (x : Matrix n n ℂ) :
-      (1 + (1 - P) * (x - 1)).det = principalMinor x (¬p ·) := by
-    simp [P, det_apply, sub_mul]
-    grind
   have hX_half : ‖X‖ ≤ 2⁻¹ := by linarith
-  -- The complementary minor of `g`.
-  obtain ⟨x, hx_eq, hx⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A) hP_compl hP_compl
-    hX_half le_rfl (by simp) (by simp [A, mul_sub, sub_mul, mul_nonneg]) (norm_neg A).le (by simp)
-  -- The complementary minor of `y`, which equals that of `g`.
-  have h_near_compl : ‖⁅1 - P, y - 1⁆ - -A_off‖ ≤ 4 * ‖X‖ * (4 * ‖A‖) := by
-    rw [show ⁅1 - P, y - 1⁆ - -A_off = -(⁅P, y - 1⁆ - A_off) by simp only [lie_def]; noncomm_ring,
-      norm_neg]
-    linarith [mul_nonneg hX_nonneg hA_nonneg]
-  obtain ⟨z, hz_eq, hz⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A_off) hP_compl hP_compl
-    hX_four hy_near (by simp) h_near_compl (by rw [norm_neg]; linarith) (by simp)
+  obtain ⟨x, z, hz_eq, hx, hz⟩ := exists_complMinor_exp_eq g hX_four hy_near p h_compl h_lie
   obtain ⟨t, ht_eq, ht⟩ := exists_principalMinor_conj_eq_exp hX_four hy_near p hP hA_nonneg
     (by linarith) κ
-  rw [h_det_compl, h_compl, ← h_det_compl, hx_eq] at hz_eq
   obtain ⟨e, he_eq, he⟩ := exists_trace_lie_sq_sub_two_mul_offDiag g hX_half p
   refine ⟨t + z - x + e, ?_, ?_⟩
   · -- Multiply by the complementary minor and by `det y = det g`, and compare exponents.

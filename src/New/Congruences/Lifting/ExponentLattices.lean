@@ -1067,7 +1067,8 @@ lemma exists_valueAt_depthStepOperator_sub_smul_mem (a : ℕ) (hn : n ≠ 0) :
   have h_value : valueAt a μ (p ^ cost a n • x + -υ • w) - p ^ cost a n • (c : BdR) =
       -(phiInvToBdR a υ * (valueAt a μ w - phiInvToBdR a X * y) +
         y * phiInvToBdR a (υ * X - p ^ cost a n)) := by
-    simp [hy]
+    simp only [map_add, map_nsmul, map_smulₛₗ, map_neg, map_sub, map_mul, map_pow, map_natCast,
+      hy, nsmul_eq_mul, smul_eq_mul, Nat.cast_pow]
     ring
   have hυ : phiInvToBdR a υ ∈ hodgeFil 0 := algebraMap_mem_hodgeFil_zero
   rw [depthStepOperator_singleton, ← hw, h_value, neg_mem_iff]

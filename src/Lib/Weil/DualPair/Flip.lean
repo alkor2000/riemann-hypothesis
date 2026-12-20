@@ -118,9 +118,9 @@ def flipCoords : CoordChange E (.id ℂ) (homSigns t s) (homSigns s t') where
       ← mul_assoc, mul_comm, starCoordEquiv, sum_prod_type]
   finEquiv_mem x := by
     -- Both the unit `c` and conjugation preserve `Ô E`.
-    refine (Submodule.smul_mem_iff' _ c).trans ?_
-    simp [intVectors, stdLattice]
-    grind [star_star, star_mem_Ô]
+    refine (Submodule.smul_mem_iff' _ c).trans
+      ⟨fun h i ↦ by simpa [intVectors, stdLattice, starCoordEquiv] using star_mem_Ô (h i.swap),
+        fun h i ↦ by simpa [intVectors, stdLattice, starCoordEquiv] using star_mem_Ô (h i.swap)⟩
 
 /-- For a unit `c` of `Ô E` with c̄c = −1 and signs `t' = -t`, the map `φ` of the change of
 coordinates `flipCoords` is computed as follows. It reads a vector `x` on pairs in `a × n` as a

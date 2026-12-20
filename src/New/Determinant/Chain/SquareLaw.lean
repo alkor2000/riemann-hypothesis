@@ -76,14 +76,14 @@ structure SquareLaw [CommRing R] (χ : MulChar R ℂ) (σ : b ⊕ a ≃ n) (c : 
 variable (R) in
 /-- The point datum: the indicator function of the inclusion matrix `(1; 0)` among the
 `(a ⊕ b) × a` matrices. -/
-abbrev pointDatum [CommRing R] [DecidableEq R] :
+abbrev pointDatum [Semiring R] [DecidableEq R] :
     Matrix (a ⊕ b) a R → ℂ := Pi.single (inclMatrix R Sum.inl) 1
 
 /-- The datum built from a function `p` on `n × a` matrices. It is a function on
 `(n ⊕ b) × (a ⊕ b)` matrices. At a block matrix `(η s; 0 1)`, with `η` of size `n × a` and `s` any
 `n × b` matrix, its value is `p (-η)` divided by the number of all `n × b` matrices over `R`; it
 vanishes at all other matrices. -/
-def nextDatum [CommRing R] [DecidableEq R]
+def nextDatum [Ring R] [DecidableEq R]
     (p : Matrix n a R → ℂ) (y : Matrix (n ⊕ b) (a ⊕ b) R) : ℂ :=
   if y.toBlocks₂₂ = 1 ∧ y.toBlocks₂₁ = 0 then p (-y.toBlocks₁₁) / Fintype.card (Matrix n b R) else 0
 

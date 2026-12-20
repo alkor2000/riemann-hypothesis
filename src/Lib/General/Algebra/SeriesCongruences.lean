@@ -49,7 +49,10 @@ section PrimePowerSeries
 open PowerSeries Finset
 
 namespace New
-variable {R : Type*} [CommRing R] {p : ℕ} {I J : Set ℕ}
+
+section
+
+variable {R : Type*} [Semiring R] {p : ℕ} {I : Set ℕ}
 
 variable (R p I) in
 open Classical in
@@ -60,10 +63,14 @@ noncomputable def primePowerSeries : R⟦X⟧ :=
 
 /-- Mapping coefficients along a ring homomorphism `f : R →+* S` sends `primePowerSeries R p I`
 to `primePowerSeries S p I`. -/
-lemma map_primePowerSeries {S : Type*} [CommRing S] (f : R →+* S) :
+lemma map_primePowerSeries {S : Type*} [Semiring S] (f : R →+* S) :
     (primePowerSeries R p I).map f = primePowerSeries S p I := by
   ext n
   simp only [primePowerSeries, coeff_map, coeff_mk, apply_ite f, map_one, map_zero]
+
+end
+
+variable {R : Type*} [CommRing R] {p : ℕ} {I J : Set ℕ}
 
 /-- In characteristic `p` the `p`-th power of `∑_{i even} z ^ p ^ i` is `∑_{i odd} z ^ p ^ i`. Here
 `primePowerSeries R p I` is the series `∑_{i ∈ I} z ^ p ^ i`. -/

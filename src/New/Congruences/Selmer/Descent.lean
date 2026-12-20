@@ -254,7 +254,7 @@ with all slopes `0`, satisfies `IsTiedPrimes`. That is, `P₀` has prime norm, d
 complex conjugate `P̄₀`, both lie outside `S₀`, and the conditions on later primes are empty. The
 condition on the norm lets the Greenberg–Wiles count keep its extra primes away from `P₀` and
 `P̄₀`. -/
-lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E)}
+lemma exists_isTiedPrimes_singleton {O ι : Type} [Zero O] {W : Set Gal(Ω/E)}
     (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀)
     (V : ι → Gal(Ω/E) → Prop) (N : ℕ) :
     ∃ (P₀ : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),

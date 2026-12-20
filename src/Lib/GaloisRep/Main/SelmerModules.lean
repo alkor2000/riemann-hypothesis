@@ -140,7 +140,8 @@ structure IsFromU1 (S I : Set (FinPlace E)) (χ : Gal(Ω/E) →* C) where
 
 /-- Given a ring map e:O→O', a character ψ:G→O' and a matrix representation ρ over O, the
 representation g ↦ ψ(g)·e(ρ(g)) over O'. -/
-def twistRep (e : O →+* O') (ψ : G →* O') (ρ : G →* Matrix n n O) : G →* Matrix n n O' :=
+def twistRep {G O O' n : Type*} [Semiring O] [CommSemiring O'] [Fintype n] [DecidableEq n]
+    [Monoid G] (e : O →+* O') (ψ : G →* O') (ρ : G →* Matrix n n O) : G →* Matrix n n O' :=
   smulMonoidHom.comp (ψ.prod (e.mapMatrix.toMonoidHom.comp ρ))
 
 variable (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))

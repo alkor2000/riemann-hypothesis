@@ -482,8 +482,7 @@ lemma exists_isChar_descendsTo_labelChar [Finite L] (hP : Irreducible P) (hP_lab
   calc
     _ = (-1) ^ P.natDegree *
         rankInner P.natDegree (labelChar T (P.map (algebraMap k k'))) (mulMoebius B) := by
-      simp [rankInner, mulMoebius, ← finMean_const_mul]
-      ac_rfl
+      simp [rankInner, mulMoebius, ← finMean_const_mul, mul_left_comm, mul_comm]
     _ = finMean fun u : Fin g → k'⟮x⟯ˣ ↦
           (∏ j : Fin g, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
             B (simClassOf (LinearMap.mulLeft k' fun j : Fin g ↦ (u j).val)) := h_avg B

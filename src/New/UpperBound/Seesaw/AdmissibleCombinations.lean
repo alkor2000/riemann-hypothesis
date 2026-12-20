@@ -163,7 +163,7 @@ variable {R X ι : Type _} [DecidableEq X] {s N : ℕ} [CommRing R]
 paired antidiagonally to `1`, with `-p` in the middle; for odd `s` the vector of `Unit` has norm
 `q` and pairs to `-1` with the middle vector (for even `s` it is a unit vector orthogonal to the
 string). -/
-def gluedGram {K : Type*} [CommRing K] (p q : K) :
+def gluedGram {K : Type*} [Ring K] (p q : K) :
     Matrix ((X ⊕ Unit) ⊕ Fin s) ((X ⊕ Unit) ⊕ Fin s) K :=
   let C : Matrix (X ⊕ Unit) (Fin s) K := of (0 ⊕ᵥ fun _ b ↦ if b = b.rev then -1 else 0)
   fromBlocks (diagonal (1 ⊕ᵥ fun _ : Unit ↦ if Odd s then q else 1)) C Cᵀ
@@ -185,7 +185,7 @@ lemma ne_rev_of_not_odd (hs : ¬ Odd s) (c : Fin s) : c ≠ c.rev := by
   omega
 
 /-- A ring homomorphism carries `gluedGram p q` to the form with parameters `(f p, f q)`. -/
-lemma map_gluedGram {K L : Type*} [CommRing K] [CommRing L] (f : K →+* L) (p q : K) :
+lemma map_gluedGram {K L : Type*} [Ring K] [Ring L] (f : K →+* L) (p q : K) :
     (gluedGram p q).map f = gluedGram (X := X) (s := s) (f p) (f q) := by
   ext ((i | i) | b) ((j | j) | c) <;>
     simp only [gluedGram, transpose_of, map_apply, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
@@ -195,7 +195,7 @@ lemma map_gluedGram {K L : Type*} [CommRing K] [CommRing L] (f : K →+* L) (p q
 
 /-- On the two middle coordinates of an odd string the Gram matrix acts by the block
 `[[q, -1], [-1, -p]]`. On the rest of the string it acts by reversal. -/
-private lemma gluedGram_mulVec_apply [Fintype X] {K : Type*} [CommRing K] (p q : K)
+private lemma gluedGram_mulVec_apply [Fintype X] {K : Type*} [Ring K] (p q : K)
     (v : ((X ⊕ Unit) ⊕ Fin s) → K) (i : (X ⊕ Unit) ⊕ Fin s) :
     (gluedGram p q *ᵥ v) i = match i with
       | .inl (.inl x) => v (.inl (.inl x))

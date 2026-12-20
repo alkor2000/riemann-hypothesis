@@ -218,9 +218,16 @@ lemma arrowProduct_twistedPairWeil (g' : G E ε') (g'' : G E ε'') :
           ((V'.hom V'').ω (G.onHom (g', g'')) f') :=
     omega_boxProd (homSigns_sum_target signs_comp_refl) h_blocks _ _
   rw [tripleWeil, _root_.smul_apply, h_box]
-  simp [pairWeil, flipCoords_map_omega, arrowProduct, ← mul_smul]
   -- The scalars on the two sides are the same product of character values.
-  module
+  have h_scalar :
+      pairChar (rankTwist b ι') (rankTwist b ι'') (g', g'') *
+          (pairChar (rankTwist a ι) (rankTwist a ι') (g, g') *
+            pairChar (upsilonU1 ^ card ι') (upsilonU1 ^ card ι) (g', g)) =
+        pairChar (rankTwist a ι) (rankTwist a ι') (g, g') *
+          pairChar (rankTwist b ι') (rankTwist b ι'') (g', g'') *
+          pairChar (upsilonU1 ^ card ι') (upsilonU1 ^ card ι) (g', g) := by
+    ring
+  simp [pairWeil, flipCoords_map_omega, arrowProduct, ← mul_smul, -pairChar_apply, h_scalar]
 
 /-! ### The joining map on finite parts -/
 

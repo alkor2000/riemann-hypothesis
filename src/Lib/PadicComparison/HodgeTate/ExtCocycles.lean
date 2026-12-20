@@ -116,6 +116,8 @@ is `u.down`. -/
 def Gm : AbFunctor CommRingCat :=
   liftCoeff (forget₂ CommRingCat CommMonCat ⋙ CommMonCat.units ⋙ CommGrpCat.toAddCommGrp)
 
+/-- Two elements `u` and `v` of `Gm A` are equal if and only if their underlying elements in `A`
+coincide. -/
 lemma Gm.ext {A : CommRingCat} {u v : Gm A} : u = v ↔ u.down.val = v.down.val :=
   ULift.ext_iff.trans Units.ext_iff
 

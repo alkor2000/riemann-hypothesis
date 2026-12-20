@@ -204,6 +204,46 @@ private lemma exists_twistedNorm_eq_single {k k' C : Type*} [Field k] [Field k']
       MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
     _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
 
+/-- Evaluating `k'[ZMod |G|]` at `j γ` intertwines the coefficient action of `σ` with `τ`, so it
+carries any unit `z` whose `σ`-twisted norm is the generator `1` of `ZMod |G|` to an `(ord σ)`-th
+root of `inl (j γ)` in `Sˣ ⋊[β] Gal(k'/k)`. -/
+private lemma semidirect_pow_orderOf_eq_inl {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
+    [Ring S] [Finite k'] [Algebra k' S] {β : Gal(k'/k) →* MulAut Sˣ} {σ : Gal(k'/k)}
+    (τ : S →+* S) (hβ : ∀ u : Sˣ, β σ u = τ u) (hτ : Semiconj (algebraMap k' S) σ τ)
+    {j : G →* Sˣ} {γ : G} (h_fix : β σ (j γ) = j γ)
+    {z : k'[ZMod (Nat.card G)]ˣ}
+    (h_norm : ((Units.map (mapAlgAut k (ZMod (Nat.card G)) σ).toRingHom.toMonoidHom).twistedNorm
+      (orderOf σ) z : k'[ZMod (Nat.card G)]) = single (1 : ZMod (Nat.card G)) 1) :
+    let ev : k'[ZMod (Nat.card G)] →ₐ[k'] S := lift k' S (ZMod (Nat.card G))
+      ⟨⟨fun c : Multiplicative (ZMod (Nat.card G)) ↦ j (γ ^ c.toAdd.val), by simp⟩,
+        by simp [val_add, pow_add]⟩
+    (⟨z.map ↑ev, σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
+  intro ev
+  let C : Type := ZMod (Nat.card G)
+  let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
+  have h_ev (w : k'[C]) : τ (ev w) = ev (s w) := by
+    induction w using induction_linear with
+    | zero => simp only [map_zero]
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | single c x =>
+      have hs_single : s (single c x) = single c (σ x) := by simp [s]
+      rw [hs_single]
+      simp only [ev, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def,
+        map_mul, map_pow, hτ.eq, ← hβ, h_fix]
+  let sU := Units.map s.toMonoidHom
+  let ψ := Units.map ev.toMonoidHom
+  have hψ (u : k'[C]ˣ) : ψ (sU u) = (β σ).toMonoidHom (ψ u) :=
+    Units.ext ((h_ev u).symm.trans (hβ (ψ u)).symm)
+  rw [mk_eq_inl_mul_inr, TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one]
+  apply congrArg inl
+  change (β σ).toMonoidHom.twistedNorm (orderOf σ) (ψ z) = j γ
+  rw [← MonoidHom.map_twistedNorm ψ hψ]
+  apply Units.ext
+  change ev (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = ↑(j γ)
+  rw [h_norm]
+  simp only [ev, lift_single, one_smul, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
+    val_one_eq_one_mod, pow_mod_natCard, pow_one]
+
 /-- Let `S` be an algebra over the finite field `k'`, let `σ ∈ Gal(k'/k)` act on `Sˣ` through a
 `σ`-semilinear ring endomorphism `τ`, and let `j` embed the finite group `G` onto the units fixed by
 `σ`. Then there is `r : G → Sˣ ⋊ Gal(k'/k)` such that (a) `r` is a root choice: each `r γ` lies over
@@ -222,37 +262,12 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
   -- Let R = k'[C], with C cyclic of order |G| and σ acting on the coefficients. A generator of C
   -- is the norm of a unit z of R. Evaluate the generator at j γ and put r γ = (z(γ), σ).
   let C : Type := ZMod (Nat.card G)
-  let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
-  -- the evaluation map R → S that sends the generator to j γ; it turns σ on R into τ on S
   let ev (γ : G) : k'[C] →ₐ[k'] S := lift k' S C
     ⟨⟨fun c : Multiplicative C ↦ j (γ ^ c.toAdd.val), by simp⟩, by simp [C, val_add, pow_add]⟩
-  have h_fix (γ : G) : β σ (j γ) = j γ := (h_range (j γ)).mp ⟨γ, rfl⟩
-  have h_ev (γ : G) (z : k'[C]) : τ (ev γ z) = ev γ (s z) := by
-    induction z using induction_linear with
-    | zero => simp only [map_zero]
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | single c x =>
-      have hs_single : s (single c x) = single c (σ x) := by simp [s]
-      rw [hs_single]
-      simp only [ev, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def,
-        map_mul, hτ.eq, ← hβ, h_fix]
   -- The twisted norm of z is the generator of the cyclic group algebra.
-  let sU := Units.map s.toMonoidHom
   obtain ⟨z, h_norm⟩ := exists_twistedNorm_eq_single σ (1 : C)
-  -- Evaluation commutes with the action, so it carries this norm to j γ.
-  have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
-    let ψ := Units.map (ev γ).toMonoidHom
-    have hψ (u : k'[C]ˣ) : ψ (sU u) = (β σ).toMonoidHom (ψ u) :=
-      Units.ext ((h_ev γ u).symm.trans (hβ (ψ u)).symm)
-    rw [mk_eq_inl_mul_inr, TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one]
-    apply congrArg inl
-    change (β σ).toMonoidHom.twistedNorm (orderOf σ) (ψ z) = j γ
-    rw [← MonoidHom.map_twistedNorm ψ hψ]
-    apply Units.ext
-    change ev γ (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = ↑(j γ)
-    rw [h_norm]
-    simp only [ev, lift_single, one_smul, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
-      val_one_eq_one_mod, pow_mod_natCard, pow_one]
+  have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) :=
+    semidirect_pow_orderOf_eq_inl τ hβ hτ ((h_range (j γ)).mp ⟨γ, rfl⟩) h_norm
   -- z(γ) is a polynomial in j γ, so it follows conjugation
   have h_conj {γ : G} (δ : G) (u : Sˣ) (h_eq : j γ = u * j δ * u⁻¹) :
       z.map ↑(ev γ) = u * z.map ↑(ev δ) * u⁻¹ := by

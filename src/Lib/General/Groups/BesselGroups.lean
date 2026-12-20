@@ -164,8 +164,14 @@ def Shape.besselIndexEquiv : 𝔰.κ ⊕ Fin (2 * 𝔰.ϱ + 1) ≃ 𝔰.BesselIn
           (Sum.elim (Sum.elim Sum.inl fun _ ↦ Sum.inr ⟨𝔰.ϱ, by grind⟩) fun i ↦
             Sum.inr ⟨2 * 𝔰.ϱ - i, by grind⟩)) <| by
       -- an injection between finite sets of the same size
-      simp [↓Fintype.bijective_iff_injective_and_card, Function.Injective]
-      grind
+      rw [Fintype.bijective_iff_injective_and_card]
+      refine ⟨fun x y h ↦ ?_, ?_⟩
+      · rcases x with i | (x | ⟨⟩) | i <;> rcases y with j | (y | ⟨⟩) | j <;>
+          simp only [Sum.elim_inl, Sum.elim_inr, Sum.inl.injEq, Sum.inr.injEq, Fin.mk.injEq,
+            reduceCtorEq] at h ⊢ <;>
+          grind
+      · simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_unit]
+        omega
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {α : Type*} [LinearOrder α] (lev : n → α)
 

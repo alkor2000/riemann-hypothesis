@@ -697,6 +697,56 @@ private lemma ball_subset_conjInlHom_norm_le [Nonempty n]
       rw [norm_one]
       exact add_le_add hβ hg⟩
 
+/-- Given a stationary position `(v, i₀)` for `-l'` and `-l` and the corresponding unitary matrix
+`w = (i₀, v)` with `‖w‖² ≤ β`, the period over the conjugated subgroup `w U(ε) w⁻¹` bounds the
+volume of the unit ball `{g | ‖g - 1‖ ≤ 1}` in `U(ε)`. -/
+private lemma IsSteep.volume_le_mul_norm_integral_dsCoeff_of_isStationary [Nonempty n]
+    {B β : ℝ} {l : HCParam ε} {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {M L h : ℕ}
+    {e : X ⊕ Fin M ≃ n} {e' : X ⊕ Fin (M + 1) ≃ n ⊕ Unit}
+    (h_steep : IsSteep l B e) (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B)
+    (hl : l.HasLargeGap h) (hl' : l'.HasLargeGap h)
+    (hL : ∀ a : n, |l a| ≤ L) (hL' : ∀ a : n ⊕ Unit, |l' a| ≤ L) (hβ : 10 ^ 12 ≤ β)
+    (hn : card (n ⊕ Unit) + card n + L ≤ β)
+    (hh : 10 ^ 30 * ((card (n ⊕ Unit) + card n) ^ 2 * β.log) ^ 3 ≤ h)
+    {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : Matrix (n ⊕ Unit) n ℂ}
+    (hP : IsStationary (-l') (-l) e' e 0 v i₀)
+    {w : USign (Sum.elim ε (1 : Unit → ℤˣ))}
+    (hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)))
+    (hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β) :
+    volume.real {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ≤
+      β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
+        ‖∫ g : USign ε, l.dsCoeff g *
+          conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)))‖ := by
+  classical
+  have h_mem (i : n) : ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) :=
+    h_steep.lowestKType_neg_mem hl (by linarith) i
+  -- The first component of `j g = (w (g ⊕ 1) w⁻¹, g)` maps `U(ε)` onto the group of the position.
+  let j := conjInlHom w
+  have h_proper : IsProperMap fun g : USign ε ↦ (j g).1 :=
+    (Homeomorph.smul (ConjAct.toConjAct w)).isProperMap.comp isProperMap_inl
+  have h_zero (x : X) : (-l).lowestKType (e (Sum.inl x)) = 0 := by simp [h_steep.weight_eq_zero]
+  have h_lowers (g : USign ε) :
+      LowersFlag 0 v (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) 0 :=
+    lowersFlag_conj_inl_sub_one hw g
+  have h_induces (g : USign ε) : InducesOn 0 v i₀
+      (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) (((j g).2 : Matrix n n ℂ) - 1) :=
+    inducesOn_conj_inl_sub_one hw g
+  let Large : Set (USign ε) := {g : USign ε |
+    ‖((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ≤ β + 1 ∧ ‖((j g).2 : Matrix n n ℂ)‖ ≤ β + 1}
+  have h_period : volume Large ≤ ENNReal.ofReal (β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
+      ‖∫ g : USign ε, (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g‖) :=
+    hP.period_lower_bound_of_surjective h_steep' hB h_steep.sign_inl h_zero
+      (fun i ↦ mod_cast (h_mem i).left) (fun i _ _ ↦ (h_mem i).right) hl'.neg hl.neg
+      (by simpa using hL') (by simpa using hL) hβ hn hh volume h_proper
+      (fun _ ↦ hP.exists_conj_inl_eq hw) h_lowers h_induces
+  -- The function `laplaceIntegrand` is the integrand of the pairing, and the ball `‖g - 1‖ ≤ 1`
+  -- lies in the set whose volume `h_period` bounds.
+  have h_ball : {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆ Large :=
+    ball_subset_conjInlHom_norm_le w (by linarith) hw_norm
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  simpa only [j, laplaceIntegrand_conjInlHom_eq w hl hl'] using
+    (measure_mono h_ball).trans h_period
+
 /-- **Restriction.** Let the parameter `l = 2 λ` of `U(ε)` be steep for `(X, M, B)` with `M` even
 and `B ≥ 1`, and let `l' = 2 λ'` be a parameter of `U(ε ⊕ 1)` with `-l'` steep for `(X, M + 1, B)`.
 With `n = card n`, let `HasLargeGap h` hold for both: the entries of `l` (resp. `l'`) are distinct
@@ -728,9 +778,6 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
             conj (l'.dsCoeff (y⁻¹ * U.inl ε 1 g * y : USign (Sum.elim ε 1)))‖ := by
   -- Take a stationary position `(v, i₀)` of `U(ε)` in `U(ε ⊕ 1)` for the parameters `-l'`, `-l`,
   -- put `w = (i₀, v)` and `y = w⁻¹`, and bound the period over its group `w U(ε) w⁻¹` from below.
-  classical
-  have h_mem (i : n) : ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) :=
-    h_steep.lowestKType_neg_mem hl (by linarith) i
   obtain ⟨v, i₀, hP, h_norm, h_vec_le, h_isometry_le⟩ :=
     h_steep.exists_isStationary_conjTranspose_mul_mul_eq_one hM h_steep' hB hl
   let w : USign (Sum.elim ε (1 : Unit → ℤˣ)) :=
@@ -742,32 +789,9 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
     calc _ ≤ card (n ⊕ Unit) ^ 4 * ((6 * B) ^ (M + 1)) ^ 2 :=
           sq_norm_fromCols_le h_vec_le h_isometry_le
       _ ≤ β := le_of_eq_of_le (by ring) h_size
-  -- The first component of `j g = (w (g ⊕ 1) w⁻¹, g)` maps `U(ε)` onto the group of the position.
-  let j := conjInlHom w
-  have h_proper : IsProperMap fun g : USign ε ↦ (j g).1 :=
-    (Homeomorph.smul (ConjAct.toConjAct w)).isProperMap.comp isProperMap_inl
-  have h_zero (x : X) : (-l).lowestKType (e (Sum.inl x)) = 0 := by simp [h_steep.weight_eq_zero]
-  have h_lowers (g : USign ε) :
-      LowersFlag 0 v (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) 0 :=
-    lowersFlag_conj_inl_sub_one hw g
-  have h_induces (g : USign ε) : InducesOn 0 v i₀
-      (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) (((j g).2 : Matrix n n ℂ) - 1) :=
-    inducesOn_conj_inl_sub_one hw g
-  let Large : Set (USign ε) := {g : USign ε |
-    ‖((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ≤ β + 1 ∧ ‖((j g).2 : Matrix n n ℂ)‖ ≤ β + 1}
-  have h_period : volume Large ≤ ENNReal.ofReal (β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
-      ‖∫ g : USign ε, (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g‖) :=
-    hP.period_lower_bound_of_surjective h_steep' hB h_steep.sign_inl h_zero
-      (fun i ↦ mod_cast (h_mem i).left) (fun i _ _ ↦ (h_mem i).right) hl'.neg hl.neg
-      (by simpa using hL') (by simpa using hL) hβ hn hh volume h_proper
-      (fun _ ↦ hP.exists_conj_inl_eq hw) h_lowers h_induces
-  -- The function `laplaceIntegrand` is the integrand of the pairing, and the ball `‖g - 1‖ ≤ 1`
-  -- lies in the set whose volume `h_period` bounds.
-  have h_ball : {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆ Large :=
-    ball_subset_conjInlHom_norm_le w (by linarith) hw_norm
-  refine ⟨w⁻¹, by rwa [U.norm_inv], ENNReal.toReal_le_of_le_ofReal (by positivity) ?_⟩
-  simpa only [j, laplaceIntegrand_conjInlHom_eq w hl hl', inv_inv] using
-    (measure_mono h_ball).trans h_period
+  refine ⟨w⁻¹, by rwa [U.norm_inv], ?_⟩
+  simpa only [inv_inv] using h_steep.volume_le_mul_norm_integral_dsCoeff_of_isStationary
+    h_steep' hB hl hl' hL hL' hβ hn hh hP hw hw_norm
 
 end New.DiscreteSeries
 

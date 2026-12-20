@@ -646,10 +646,10 @@ lemma schurMap_mem_largeWeightSubmodule (ρ : Fin k → ℤ) (t : ℤ)
   -- By density twice, it is enough to multiply two points of the Levi subgroup.
   have h_top : S = ⊤ := by
     refine eq_top_of_schurMap_eq_leviMonomialValues τ ι hW S fun {c'} a hc' ↦ ?_
-    change U ≤ U.comap (schurMap O τ d c').toLin'
+    change U ≤ U.comap (schurMap O τ d c').mulVecLin
     rw [hc']
     refine largeWeightSubmodule_le_of_forall_leviMonomialValues τ ι hW fun a' j hj ↦ ?_
-    rw [mem_comap, toLin'_apply, mulVec_mulVec, ← schurMap_leviMonomialValues_mul]
+    rw [mem_comap, mulVecLin_apply, mulVec_mulVec, ← schurMap_leviMonomialValues_mul]
     exact schurMap_mulVec_single_mem_largeWeightSubmodule τ hj (leviMonomialValues τ ι d (a * a'))
   exact h_top.ge (mem_top (x := c))
 
@@ -747,7 +747,8 @@ lemma averagePart_conjSubst (h_adj : IsAdjointWeight η) (a : levi W τ)
 lemma range_dualOperator_monomial_le {α : Fin k × Fin k →₀ ℕ}
     (hα : t < weight (fun v : Fin k × Fin k ↦ ρ v.1) α) :
     (dualOperator τ η d (monomial α 1)).toLin'.range ≤ largeWeightSubmodule O τ ρ t d := by
-  rw [range_toLin', span_le]
+  change (dualOperator τ η d (monomial α 1)).mulVecLin.range ≤ largeWeightSubmodule O τ ρ t d
+  rw [range_mulVecLin, span_le]
   rintro _ ⟨j, rfl⟩
   rw [← mulVec_single_one]
   by_cases hj : t < ∑ l : Fin d, ρ (j l)
@@ -795,7 +796,7 @@ lemma dualOperator_mulVec_mem_smul (h_adj : IsAdjointWeight η) {J : Ideal O}
   let U : Submodule O ((Fin d → Fin k) → O) := largeWeightSubmodule O τ ρ t d
   -- By density it is enough to treat the image of a basis tensor `j` of large weight under a point
   -- `a` of the Levi subgroup.
-  suffices h_le : U ≤ (J • U).comap (dualOperator τ η d ψ).toLin' from fun v hv ↦ h_le hv
+  suffices h_le : U ≤ (J • U).comap (dualOperator τ η d ψ).mulVecLin from fun v hv ↦ h_le hv
   refine largeWeightSubmodule_le_of_forall_leviMonomialValues τ ι hW fun a j hj ↦ ?_
   let P : Matrix (Fin d → Fin k) (Fin d → Fin k) O := schurMap O τ d (leviMonomialValues τ ι d a)
   -- `dualOperator τ η d ψ * P = P * dualOperator τ η d φ` for the conjugate `φ` of `ψ` by `a⁻¹`,
@@ -806,7 +807,7 @@ lemma dualOperator_mulVec_mem_smul (h_adj : IsAdjointWeight η) {J : Ideal O}
   have h_stable : (J • U).map P.toLin' ≤ J • U := by
     rw [map_smul'']
     exact smul_mono_right J (map_le_iff_le_comap.2 (schurMap_mem_largeWeightSubmodule τ ι hW ρ t _))
-  rw [mem_comap, toLin'_apply, mulVec_mulVec, h_move, ← mulVec_mulVec]
+  rw [mem_comap, mulVecLin_apply, mulVec_mulVec, h_move, ← mulVec_mulVec]
   exact h_stable (mem_map_of_mem
     (dualOperator_mulVec_single_mem_smul τ ρ t η (hψ (a⁻¹).val (a⁻¹).prop) hj))
 
@@ -831,10 +832,10 @@ lemma averagePart_monomial_eq_zero_of_lt [IsDomain O] [ValuationRing O]
     averagePart τ ι hW ρ t η (monomial α 1) = 0 := by
   let U : Submodule O ((Fin d → Fin k) → O) := largeWeightSubmodule O τ ρ t d
   have : Free O U := free_largeWeightSubmodule τ ρ t
-  have h_mem (v : (Fin d → Fin k) → O) : (dualOperator τ η d (monomial α 1)).toLin' v ∈ U :=
+  have h_mem (v : (Fin d → Fin k) → O) : (dualOperator τ η d (monomial α 1)).mulVecLin v ∈ U :=
     range_dualOperator_monomial_le τ ρ t η hα (LinearMap.mem_range_self _ v)
   let f : ((Fin d → Fin k) → O) →ₗ[O] U :=
-    (dualOperator τ η d (monomial α 1)).toLin'.codRestrict U h_mem
+    (dualOperator τ η d (monomial α 1)).mulVecLin.codRestrict U h_mem
   have h_restrict : largeWeightRep τ ι hW ρ t (scaledCoeff η d (monomial α 1)) = f ∘ₗ U.subtype :=
     LinearMap.ext fun v ↦ Subtype.ext (coe_largeWeightRep_apply τ ι hW ρ t _ v)
   rw [averagePart_apply, sub_eq_zero, eq_comm]
@@ -842,7 +843,7 @@ lemma averagePart_monomial_eq_zero_of_lt [IsDomain O] [ValuationRing O]
         rw [largeWeightTrace_apply, h_restrict]
     _ = trace O ((Fin d → Fin k) → O) (U.subtype ∘ₗ f) := trace_comp_comm' U.subtype f
     _ = (dualOperator τ η d (monomial α 1)).trace := by
-        rw [subtype_comp_codRestrict, trace_toLin'_eq]
+        rw [subtype_comp_codRestrict, trace_mulVecLin_eq]
 
 /-- Let `ψ♯` be the matrix on `U = (O ^ k)^{⊗ d}` whose entry at `(i, j)` is `η α` times the
 coefficient in `ψ` of `α = ∏ l, X (j l, i l)` if `τ (i l) = τ (j l)` for all `l`, and `0` otherwise.

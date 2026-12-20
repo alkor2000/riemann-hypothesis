@@ -305,7 +305,7 @@ every `t : k`, where each `Φ t i` is a sum over `w ∈ s i` of `(P ⟨i, w⟩).
 times a vector on which `φ` takes the value `1`, then
 `Q = ∑ i, ∑ w ∈ s i, (b i / (P ⟨i, w⟩).eval 1) • P ⟨i, w⟩`. -/
 private lemma polynomial_eq_sum_div_eval_one_smul {k : Type*} [Field k] [Infinite k]
-    {ι : Type*} [Fintype ι] {α : Type*} {M : Type*} [AddCommGroup M] [Module k M]
+    {ι : Type*} [Fintype ι] {α : Type*} {M : Type*} [AddCommMonoid M] [Module k M]
     (b : ι → k) (s : ι → Finset α) (P : (Σ _ : ι, α) → k[X])
     (φ : Module.Dual k M) (v : α → M) (hφ : ∀ w : α, φ (v w) = 1)
     (Φ : k → ι → M)

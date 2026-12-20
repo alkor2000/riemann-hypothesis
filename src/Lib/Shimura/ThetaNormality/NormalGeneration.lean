@@ -177,6 +177,7 @@ lemma thetaNorm_smul (c : ℂ) : B.thetaNorm v (c • f) = v c * B.thetaNorm v f
     funext fun x ↦ by simp [LatticeForm.sizeAt]
   simp only [LatticeForm.thetaNorm, h_size, NNReal.mul_iSup]
 
+/-- The theta norm of the zero function is `0`. -/
 @[simp]
 lemma thetaNorm_zero : B.thetaNorm v 0 = 0 := by simp [range, LatticeForm.sizeAt]
 

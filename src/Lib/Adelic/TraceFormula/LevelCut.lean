@@ -266,6 +266,8 @@ lemma coe_lowerAt_apply (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) 
   rw [lowerAt, coe_localAction_apply, asAlgebraHom_lineHeckeLower]
 
 omit [IsLevel K] in
+/-- The inclusion `cutInclusion` of the vectors of level `K` in those of the cut level acts as the
+identity on underlying vectors in `M`. -/
 lemma coe_cutInclusion_apply (y : levelSpace ρ K) : (cutInclusion w K ρ i y : M) = y := rfl
 
 /-- `meanAt`, followed by the inclusion of the vectors of level `K`, is `sphericalMean`, the mean

@@ -271,6 +271,7 @@ lemma extendToAdeles_of_mem {z : 𝔸 E} (hz : z.2 ∈ integralOff T) :
     extendToAdeles T r F z = F (fun v : InfinitePlace E ↦ r v * z.1 v, evalPlaces T z.2) := by
   simp [extendToAdeles, hz]
 
+/-- On an adele `z` whose finite part is not integral off `T`, `extendToAdeles T r F` vanishes. -/
 lemma extendToAdeles_of_notMem {z : 𝔸 E} (hz : z.2 ∉ integralOff T) :
     extendToAdeles T r F z = 0 := by simp [extendToAdeles, hz]
 

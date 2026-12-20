@@ -170,14 +170,20 @@ lemma homSource_lAdelic : (D.homSource T).lAdelic = ↑T.x⁻¹ ⊗ₖ D.kCoord�
   simp [lAdelic, hom, homSource, Matrix.mul_assoc, map_kronecker, transpose_map, map_J,
     ← mul_kronecker_mul, ← transpose_mul, kCoord]
 
+/-- The adelic ι-frame of the splitting `New.Space.Splitting.homSource` of `Hom(V, T)` is the
+Kronecker product of `1` with the transpose of `D.iCoord`. -/
 lemma homSource_iAdelic : (D.homSource T).iAdelic = 1 ⊗ₖ D.iCoordᵀ := by
   simp [iAdelic, ratMap, hom, homSource, Matrix.mul_assoc, map_kronecker, transpose_map, map_J_inv,
     map_J, ← mul_kronecker_mul, ← transpose_mul, iCoord]
 
+/-- The adelic k-frame of the splitting `New.Space.Splitting.homTarget` of `Hom(T, V)` is the
+Kronecker product of `D.kAdelic` with the transpose of `New.Space.dualFrame` of `T`. -/
 lemma homTarget_kAdelic : (D.homTarget T).kAdelic = D.kAdelic ⊗ₖ T.dualFrameᵀ := by
   simp [kAdelic, hom, homTarget, map_kronecker, transpose_map, map_J, ← mul_kronecker_mul,
     ← transpose_mul, dualFrame]
 
+/-- The adelic ι-frame of the splitting `New.Space.Splitting.homTarget` of `Hom(T, V)` is the
+Kronecker product of `D.iAdelic` with `1`. -/
 lemma homTarget_iAdelic : (D.homTarget T).iAdelic = D.iAdelic ⊗ₖ 1 := by
   simp [iAdelic, ratMap, hom, homTarget, map_kronecker, ← mul_kronecker_mul, ← transpose_mul]
 

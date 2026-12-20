@@ -75,9 +75,8 @@ def trivializedCocycles : AddSubgroup ((X → V) × (G → V)) :=
       (∀ (g : G) (x : X), V.ρ g (p.1 x) = p.1 (g • x) + p.2 g) ∧ ∀ g ∈ I, p.2 g = 0}
     ⟨0, continuous_zero, by simp, by simp⟩ <| by
     rintro p ⟨hp, hp_triv, hp_zero⟩ q ⟨hq, hq_triv, hq_zero⟩
-    refine ⟨hp.add hq.neg, fun g x ↦ ?_, fun g hg ↦ by simp [hp_zero g hg, hq_zero g hg]⟩
-    simp [hp_triv, hq_triv]
-    abel
+    refine ⟨hp.add hq.neg, fun g x ↦ by simp [hp_triv, hq_triv, add_assoc, add_comm, add_left_comm],
+      fun g hg ↦ by simp [hp_zero g hg, hq_zero g hg]⟩
 
 variable {X I V} in
 /-- Membership in `New.DiscreteModule.trivializedCocycles`, written out. -/

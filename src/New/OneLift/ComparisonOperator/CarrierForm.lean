@@ -436,9 +436,19 @@ lemma carrierForm_mem_rapidOfLevel_and_isAdelicHol {m : ℕ} [NeZero m] (hm_even
     modKernelStdSpace_mem_rapidOfLevel h_tame N g
   let o : Fin (2 * m) ⊕ Fin m → ℤ := (fun i ↦ -1 - (i : ℤ)) ⊕ᵥ fun i ↦ (i : ℤ)
   have h_first : IsPosFirstOrder (1 ⊕ᵥ -1) o := by
-    simp [o, IsPosFirstOrder, Injective]
     -- the positive indices get negative values, the negative ones values at least 0
-    lia
+    refine ⟨?_, ?_⟩
+    · rintro (i | i) (j | j) h <;> dsimp only [o, Sum.elim_inl, Sum.elim_inr] at h
+      · exact congrArg Sum.inl (Fin.ext (by lia))
+      · lia
+      · lia
+      · exact congrArg Sum.inr (Fin.ext (by lia))
+    · rintro (i | i) (j | j) hi hj
+      · simp at hj
+      · dsimp only [o, Sum.elim_inl, Sum.elim_inr]
+        lia
+      · simp at hi
+      · simp at hi
   -- The polynomial 1 is a product of zeroth powers of minors, so its Fock vector is holomorphic.
   have h_vacuum : Fock.polyVector _ 1 ∈ holomorphicData (E := E) (1 ⊕ᵥ -1)
       (1 : Fin (2 * m) ⊕ Fin m → ℤˣ) o (fun _ ↦ 0 ⊕ᵥ 3 * m) (fun _ ↦ m) 0 := by

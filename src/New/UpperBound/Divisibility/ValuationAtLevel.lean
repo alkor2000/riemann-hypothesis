@@ -201,9 +201,13 @@ private lemma smul_schrodingerOpAt_directDatum_mem_standardData (x : D.Translati
       (Rows.modulusResidue 𝔪 (hS.ge ⟨w, rfl⟩) (vecToMatrix T a (.inr ())))) = lastBasisVector
     then 1 else 0
   have hΘ : (D.homX j).schrodingerOp 𝔪.places (𝔪.liftFn Ψ) (D.translateDatum x j).val = Θ.val := by
-    simp only [Θ, IsSplitLevel.schrodingerOpAt, directDatum, lastColDatum]
-    simp [Ψ, liftFn_eq_residueDatum, ← Rows.liftFn_eq_residueDatum hS, hS]
-    rfl
+    have h_fn : 𝔪.liftFn Ψ =
+        (D.isSplitLevel_nonInducedPlaces.liftFn fun T ↦
+          if Tᵀ (.inr ()) = lastBasisVector then 1 else 0) ∘
+          fun x ↦ (vecToMatrix x).map (evalPlaces D.nonInducedPlaces) := by
+      rw [liftFn_eq_residueDatum, ← Rows.liftFn_eq_residueDatum hS]
+      rfl
+    simp [Θ, IsSplitLevel.schrodingerOpAt, directDatum, lastColDatum, homX, X, hS, h_fn]
   have hΨ (T : D.X (j + 1) × D.X j → 𝔪.ResidueRing) : Ψ T ∈ integralAway 1 := by
     unfold Ψ
     split_ifs

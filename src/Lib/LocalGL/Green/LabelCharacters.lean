@@ -694,15 +694,15 @@ private lemma labelChar_scaleRoots [Algebra k K] (χ : MulChar k ℂ) (hc : IsLa
   refine hc.induction_irreducible_mul K (by simp) fun P _ c y hPm hPi hP0 hy ih ↦ ?_
   simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, hallEquiv_mul, ih]
   refine congrArg (· * _) (hallEquiv.symm.injective (Hall.ext fun _ f ↦ ?_))
-  obtain ⟨M, rfl⟩ := Matrix.toLin'.surjective f
+  obtain ⟨M, rfl⟩ : ∃ M, Matrix.mulVecLin M = f := Matrix.toLin'.surjective f
   -- `scaleThetaChar T (charName T χ)` extends `χ` to `K` (`thetaChar_charName`), so `χ (det M)`
   -- is its value at the product of the eigenvalues of `M` in `K`.
   have h_det : χ M.det =
-      scaleThetaChar T (charName T χ) ((simClassOf M.toLin').charpoly.aroots K).prod := by
+      scaleThetaChar T (charName T χ) ((simClassOf M.mulVecLin).charpoly.aroots K).prod := by
     rw [← thetaChar_charName T, RingHom.map_det, det_eq_prod_roots_charpoly,
-      RingHom.mapMatrix_apply, charpoly_map, ← charpoly_toLin', ← charpoly_simClassOf]
+      RingHom.mapMatrix_apply, charpoly_map, ← charpoly_mulVecLin, ← charpoly_simClassOf]
   rw [Equiv.symm_apply_apply, hallEquiv_symm_apply, MulChar.detTwist_apply, hallEquiv_apply,
-    Equiv.symm_apply_apply, simClassEquiv_simClassOf, MulChar.detChar_ofEnd, LinearMap.det_toLin',
+    Equiv.symm_apply_apply, simClassEquiv_simClassOf, MulChar.detChar_ofEnd, det_mulVecLin,
     labelChar_scaleRoots_of_irreducible (charName T χ) hPm hPi hP0 hy, h_det, mul_comm]
 
 /-- Let T be faithful, let c be a label of degree r (monic squarefree, with nonzero constant term)
@@ -715,8 +715,9 @@ lemma evalGL_labelChar_mul_det [Algebra k K]
     [DecidableEq n] (hc : IsLabel r c) (χ : MulChar k ℂ) (g : GL n k) :
     (labelChar T c).evalGL g * χ g.val.det =
       (labelChar T (c.scaleRoots (charName T χ))).evalGL g := by
-  have h := congrFun (labelChar_scaleRoots (T := T) χ hc) (simClassEquiv (simClassOf g.val.toLin'))
-  simpa [Hall.evalGL, LinearMap.det_toLin', mul_comm] using h.symm
+  have h := congrFun (labelChar_scaleRoots (T := T) χ hc)
+    (simClassEquiv (simClassOf g.val.mulVecLin))
+  simpa [Hall.evalGL, det_mulVecLin, mul_comm] using h.symm
 
 end LabelTwist
 

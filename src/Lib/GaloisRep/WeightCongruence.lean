@@ -304,8 +304,9 @@ private lemma eq_of_forall_mem_leftOrder_eq {l N : ℕ} {Φ : Type} [Fact l.Prim
         (∑ i ∈ range 1, Finsupp.single ((![⟨τ, a⟩] 0 : Σ _ : Φ, Fin N).fst, i) 1) +
           diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N d) := by
       ext ⟨σ, i⟩
-      simp [diagramWeight_apply, shiftedRapidWeight, Pi.single_apply, sum_add_distrib]
-      grind [a.isLt]
+      by_cases hi : i = 0 <;>
+        simp [diagramWeight_apply, shiftedRapidWeight, Pi.single_apply, Finsupp.single_apply,
+          sum_add_distrib, hi, a.pos, eq_comm, add_comm, add_left_comm, add_assoc]
     rw [h_weight]
     exact SetLike.mul_mem_graded (minor_mem_nabla (Fin.forall_fin_one.2 rfl)) hF
   -- That multiplier is `∑ b, z γ τ a b * v b` at `γ`, and `v` is independent over `L`.

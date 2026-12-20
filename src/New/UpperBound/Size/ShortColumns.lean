@@ -108,7 +108,9 @@ lemma IsShort.sub_translate {B : ℝ} {k : Gf E n} {φ : AlgForm n κ e} (hφ : 
     have parallelogram :
         weylNormSq (σ ∘ (φ.val g - φ.val (g * k))) + weylNormSq (σ ∘ (φ.val g + φ.val (g * k))) =
           2 * weylNormSq (σ ∘ φ.val g) + 2 * weylNormSq (σ ∘ φ.val (g * k)) := by
-      simp [weylNormSq, mulVec_sub, mulVec_add]
+      simp only [weylNormSq, map_comp_sub, star_sub, mulVec_sub, dotProduct_sub, sub_dotProduct,
+        Complex.sub_re, map_comp_add, star_add, mulVec_add, dotProduct_add, add_dotProduct,
+        Complex.add_re]
       ring
     change weylNormSq (σ ∘ (φ.val g - φ.val (g * k))) ≤ 4 * B
     linarith [h_norm σ g, h_norm σ (g * k), weylNormSq_nonneg (σ ∘ (φ.val g + φ.val (g * k)))]

@@ -303,7 +303,8 @@ lemma dotProduct_linkMetric_mulVec (p q : 𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex 
         star (p ∘ inr) ⬝ᵥ S.positiveGram *ᵥ (q ∘ inr) := by
     simp [fromBlocks_mulVec, dotProduct]
   rw [linkMetric_eq_smul_fromBlocks, smul_mulVec, dotProduct_smul, h_split]
-  simp [dotProduct_positiveGram_mulVec_eq_sum_add, linkSource, linkTarget]
+  simp only [dotProduct_positiveGram_mulVec_eq_sum_add, linkSource, linkTarget, smul_eq_mul,
+    LinearMap.funLeft_apply, Function.comp_apply, Pi.star_apply, Sum.elim_inl, Sum.elim_inr]
   ring
 
 /-- For pairs `p`, `q` in the link of `γ`, the form `linkMetric` is the product of their images

@@ -215,7 +215,9 @@ end Action
 
 section Embedding
 
-variable {Φ R : Type} [CommRing R] {n : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
+section
+
+variable {Φ R : Type} [IntCast R] {n : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
   [Fintype Φ] [DecidableEq Φ]
 
 variable (n κ) in
@@ -233,6 +235,11 @@ abbrev fillingMatrixOver : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) R 
 lemma fillingMatrixOver_int : fillingMatrixOver ℤ n κ = fillingMatrix n κ := by
   ext T i
   simp
+
+end
+
+variable {Φ R : Type} [CommRing R] {n : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
+  [Fintype Φ] [DecidableEq Φ]
 
 variable [∀ τ : Φ, DecidableEq (n τ)]
 

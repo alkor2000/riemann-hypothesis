@@ -117,6 +117,8 @@ def sectionMatrix (Z W : 𝔰.FrameMatrix) : Matrix 𝔰.BesselIndex 𝔰.Bessel
 
 /-! ### The open set `Ω` -/
 
+/-- A frame matrix `Z` lies in `𝔰.openCell` if and only if it is invertible (`det Z ≠ 0`) and the
+last diagonal entry `invCorner Z` of `Z⁻¹` has norm strictly less than `1`. -/
 lemma mem_openCell {Z : 𝔰.FrameMatrix} : Z ∈ 𝔰.openCell ↔ det Z ≠ 0 ∧ ‖invCorner Z‖ < 1 := Iff.rfl
 
 /-- For a shape `𝔰` and a frame matrix `Z : 𝔰.FrameMatrix`, the last diagonal entry of

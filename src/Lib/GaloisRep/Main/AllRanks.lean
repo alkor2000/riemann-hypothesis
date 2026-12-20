@@ -616,7 +616,7 @@ lemma iota_ell_algebraMap (a : EllAdicIntegers) :
 
 /-- The `New.Patching.EllAdicIntegers`-algebra of complex-linear endomorphisms of W that map the
 submodule M into itself. -/
-def endPreserving {W : Type*} [AddCommGroup W] [Module ℂ W] [Module EllAdicIntegers W]
+def endPreserving {W : Type*} [AddCommMonoid W] [Module ℂ W] [Module EllAdicIntegers W]
     [IsScalarTower EllAdicIntegers ℂ W] (M : Submodule EllAdicIntegers W) :
     Subalgebra EllAdicIntegers (Module.End ℂ W) where
   carrier := {T : Module.End ℂ W | ∀ f ∈ M, T f ∈ M}

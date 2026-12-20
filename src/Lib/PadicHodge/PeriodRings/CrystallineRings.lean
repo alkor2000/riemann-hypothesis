@@ -121,6 +121,7 @@ instance isLocalizationAway_p_bPlus : IsLocalization.Away (p : Amax) BPlus := is
 /-- B is the localization of B⁺ at the powers of μ. -/
 instance : IsLocalization.Away (mu : BPlus) Bmax := isLocalization
 
+/-- The prime `p` is a unit in `B⁺ = A[1/p]`. -/
 @[simp]
 lemma BPlus.isUnit_p : IsUnit (p : BPlus) := mod_cast algebraMap_isUnit (p : Amax)
 
@@ -151,6 +152,7 @@ private lemma isSMulRegular_xi_mod_p :
     rw [frobeniusEquiv_symm_epsTilt, sub_eq_zero] at h
     exact theta_tau_ne_zero (by rw [tau, h, map_one, sub_self, map_zero])
 
+/-- In `Amax`, multiplying `Amax.xiDivP` by `p` recovers `ξ`. -/
 @[simp ←]
 lemma p_mul_X : p * Amax.xiDivP = xi :=
   (AMax.natCast_mul_xiDivP p epsTilt).trans (congrArg _ xi_eq_tauCeti.symm)
@@ -606,6 +608,7 @@ instance : FaithfulSMul Ainf BPlus := by
   simp_all [Injective, IsHausdorff.eq_iff_smodEq (I := span {↑p, xi}) (M := Ainf),
     mem_span_pow_of_p_pow_dvd, SModEq.sub_mem]
 
+/-- The element `μ` is nonzero in `B⁺`. -/
 lemma BPlus.mu_ne_zero : (mu : BPlus) ≠ 0 := mod_cast ne_zero_of_map constantCoeff_mu_ne_zero
 
 open scoped Classical in

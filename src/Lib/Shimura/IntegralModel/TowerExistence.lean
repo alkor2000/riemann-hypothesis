@@ -377,13 +377,13 @@ lemma New.Variety.UniversalFamily.GraphClosure.exists_forall_eq_apply_mk_of_tran
   obtain ⟨u, hu⟩ := (factorsThrough_iff _).mp factors
   exact ⟨u, fun hg h ↦ congrFun hu ⟨⟨_, hg⟩, _, h⟩⟩
 
-/-- Maps from a subring `R` of a number field that contains the integers to fields of
+/-- Maps from a subring `R` of a number field that contains the integers to commutative rings of
 characteristic zero are injective, as `R` is algebraic over `ℤ`. -/
 lemma New.Variety.injective_of_subalgebra_of_charZero {E : Type*} [Field E] [NumberField E]
-    (R : Subalgebra (𝓞 E) E) (k : Type*) [Field k] [CharZero k] (f : R →+* k) :
+    (R : Subalgebra (𝓞 E) E) (k : Type*) [CommRing k] [CharZero k] (f : R →+* k) :
     Function.Injective f := by
   -- `E` is algebraic over `ℤ` through `𝓞 E`, hence so is its subring `R`; a map from an algebraic
-  -- `ℤ`-algebra to a field of characteristic zero is injective
+  -- `ℤ`-algebra to a commutative ring of characteristic zero is injective
   let algebra_R_k : Algebra R k := f.toAlgebra
   have h_alg_E : Algebra.IsAlgebraic ℤ E := IsAlgebraic.trans ℤ (𝓞 E) E
   have h_alg_R : Algebra.IsAlgebraic ℤ R := h_alg_E.tower_bot_of_injective Subtype.val_injective
@@ -516,7 +516,7 @@ private lemma UniversalFamily.GraphClosure.isGaloisCovering_towerCover [NeZero �
     (h_pt : ∀ a : ModuliPoint E D.Index ν, C.point a ≫ leg = U.datumPoint 1 a)
     (h_inv : ∀ κ : levelGU D.Index D.level, (deck ⟦κ⟧).asHom ≫ leg = leg) :
     IsGaloisCovering (Δ := FiniteGrp.of (TowerQuot D M)) leg deck := by
-  refine isGaloisCovering_of_complex_points (injective_of_subalgebra_of_charZero R)
+  refine isGaloisCovering_of_complex_points (fun k _ _ ↦ injective_of_subalgebra_of_charZero R k)
     (Quot.ind h_inv) ?_ ?_
   · -- Its image is closed and contains the dense points `U.datumPoint 1 a`.
     exact dense.surjective _ _ fun a ↦ congr($(h_pt a).1)

@@ -444,10 +444,19 @@ lemma Bmax.exists_coe_eq_sub (β : BdR (p := p)) :
   obtain ⟨r, hr⟩ : IsUnit ((xi : Bmax) ^ k) :=
     (isUnit_coe_Bmax_of_dvd_mu (Dvd.intro tau xi_mul_tau)).pow k
   refine ⟨y • ↑r⁻¹, -x₀, ?_⟩
-  linear_combination (norm := skip)
-    -(hβ - (((r⁻¹ : Bmaxˣ) : Bmax) : BdR) * congrArg (algebraMap BdRPlus BdR) h_approx)
   -- In the field `B_dR` the inverses of `r` and `u` become `(ξ ^ k)⁻¹` and `u⁻¹`, and `ξ ≠ 0`.
-  simp [smul_def, Ainf.prime_xi.ne_zero, hr, ← IsScalarTower.algebraMap_apply, sub_eq_zero]
+  have hξ : (algebraMap Ainf BdR xi) ^ k ≠ 0 := by simp [Ainf.prime_xi.ne_zero]
+  have h_y : ((y • ↑r⁻¹ : Bmax) : BdR) = (y : BdR) * ((algebraMap Ainf BdR xi) ^ k)⁻¹ := by
+    simp [smul_def, hr, ← IsScalarTower.algebraMap_apply]
+  have h_approx' : (x : BdR) * ((u : BdRPlus) : BdR)⁻¹ - (y : BdR) =
+      (algebraMap Ainf BdR xi) ^ k * (x₀ : BdR) := by
+    simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap BdRPlus BdR) h_approx
+  have hβ' : β = (x : BdR) * ((u : BdRPlus) : BdR)⁻¹ * ((algebraMap Ainf BdR xi) ^ k)⁻¹ := by
+    simpa [div_eq_mul_inv, mul_inv_rev, mul_assoc, ← IsScalarTower.algebraMap_apply] using hβ.symm
+  have h_x₀ : (x₀ : BdR) =
+      ((algebraMap Ainf BdR xi) ^ k)⁻¹ * ((x : BdR) * ((u : BdRPlus) : BdR)⁻¹ - (y : BdR)) := by
+    rw [h_approx', inv_mul_cancel_left₀ hξ]
+  simp only [map_neg, h_x₀, h_y, hβ']
   ring
 
 /-- For every `a` in `B` there is `y` in `B` with `φ y - y = a` whose image in `B_dR` is the image

@@ -841,6 +841,47 @@ private lemma derivativeCocycle_mem_dualCocycles_of_isJacobiFamily
     exact (h_congr (G' := 0) fun hx ↦
       commutatorLog_eq_zero_of_mem_inertiaOff hJ hM_eq hM hg hx).trans (map_zero _)
 
+omit [Fact l.Prime] in
+/-- For a Jacobi family `lⁿ • y` at levels `M` and `q M` and `Y b = y (x + b / q)` with `M • x = 0`,
+collects the local unit, principal-unit congruence, Frobenius/inertia Galois action, and
+distribution relations needed by `derivative_sub_frob_mem_principalUnits`. -/
+private lemma jacobiFamily_local_properties {q : Nat.Primes}
+    (hJ : IsJacobiFamily p B c M (l ^ n • y))
+    (hJ_q : IsJacobiFamily p B c ((q : ℕ) * M) (l ^ n • y))
+    (hq_cop : (q : ℕ).Coprime M) (hq_one : (q : ℕ) ≡ 1 [MOD c]) (hpq : (p : ℕ) ≡ 1 [MOD q])
+    {v : (ZMod q)ˣ} {A : ClosurePlace} (hqA : A.valuation (q : Ω) < 1)
+    {τ φ : Gal(Ω/ℚ)}
+    (hτ_cyc : ∀ x : QZ, M • x = 0 → ∀ u : ZMod q,
+      (cyclotomicCharMod Ω ((q : ℕ) * M) τ : ZMod ((q : ℕ) * M)).val • (x + ofZMod q (v * u)) =
+        x + ofZMod q u)
+    (hφ : IsFrob A q φ) {x : QZ} (hx : M • x = 0) :
+    let Y (b : ZMod q) : DiscreteUnits Ω := y (x + ofZMod q b)
+    (∀ A' : ClosurePlace, A'.valuation (q : Ω) < 1 → ∀ b : ZMod q,
+      A'.valuation (l ^ n • Y b).toMul.val = 1) ∧
+    (∀ A' : ClosurePlace, A'.valuation (q : Ω) < 1 → ∀ b : ZMod q,
+      l ^ n • (Y b - Y 0) ∈ principalUnits A') ∧
+    l ^ n • (galUnitsRep φ (Y 0) - y ((q : ℕ) • x)) = 0 ∧
+    (∀ u : ZMod q, l ^ n • (galUnitsRep τ (Y (v * u)) - Y u) = 0) ∧
+    IsOfFinAddOrder (l ^ n • (∑ b : ZMod q, Y b - y ((q : ℕ) • x))) := by
+  intro Y
+  have h_level (b : ZMod q) : ((q : ℕ) * M) • (x + ofZMod q b) = 0 := by
+    simp [← map_nsmul, mul_smul, hx, natCast_self]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · exact fun A' hqA' b ↦ hJ_q.valuation_eq_one (h_level b) A'
+      (hpq.coprime_of_modEq_one.symm.valuation_eq_one hqA')
+  · exact fun A' hqA' b ↦ by
+      simpa [Y, smul_sub] using hJ.sub_mem_principalUnits hx q A' (ofZMod q b)
+        (by simp [← map_nsmul, natCast_self]) hpq.symm.dvd' hqA'
+  · simpa [Y] using nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily hJ hx φ q
+      (hφ.cyclotomicCharMod_eq (hq_cop.valuation_eq_one hqA))
+  · exact fun u ↦ by
+      simpa only [hτ_cyc x hx u] using
+        nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily hJ_q (h_level (v * u)) τ _
+          (ZMod.natCast_zmod_val _).symm
+  · simpa [Y, smul_sub, smul_sum] using
+      hJ_q.isOfFinAddOrder_sum_sub (h_level 0) q (dvd_mul_right _ _)
+        hq_one.coprime_of_modEq_one.symm
+
 /-- Frobenius and inertia for the exponents at one `x` killed by `M`: for a Frobenius `φ` at a place
 `A` above `q` and `τ` in the inertia group of `A` whose cyclotomic character mod `q M` fixes the
 `M`-torsion and sends `v u / q` to `u / q` (where `L q v = 1`), the exponents of `y (x + u/q)`
@@ -867,30 +908,11 @@ private lemma sum_mul_commutatorLog_eq_of_isJacobiFamily {q : Nat.Primes}
   have h_level (b : ZMod q) : ((q : ℕ) * M) • (x + ofZMod q b) = 0 := by
     simp [← map_nsmul, mul_smul, hx, natCast_self]
   have hx_q : M • ((q : ℕ) • x) = 0 := by simp [smul_comm M, hx]
-  have h_unit (A' : ClosurePlace) (hqA' : A'.valuation (q : Ω) < 1) (b : ZMod q) :
-      A'.valuation (l ^ n • Y b).toMul.val = 1 :=
-    hJ_q.valuation_eq_one (h_level b) A'
-      (hpq.coprime_of_modEq_one.symm.valuation_eq_one hqA')
-  have h_cong (A' : ClosurePlace) (hqA' : A'.valuation (q : Ω) < 1) (b : ZMod q) :
-      l ^ n • (Y b - Y 0) ∈ principalUnits A' := by
-    simpa [Y, smul_sub] using hJ.sub_mem_principalUnits hx q A' (ofZMod q b)
-      (by simp [← map_nsmul, natCast_self]) hpq.symm.dvd' hqA'
   have h_lg_step (u : (ZMod q)ˣ) : ((l ^ n : ℕ) : ℤ) ∣ lg (v * u) - lg u - 1 := by
     rw [← intCast_zmod_eq_zero_iff_dvd]
     simp [hlg, hv]
-  -- Up to `lⁿ`-th roots of unity, `φ` sends `Y 0 = y x` to `y (q x)`, and `τ` sends `Y (v u)` to
-  -- `Y u`.
-  have hφ_Y : l ^ n • (galUnitsRep φ (Y 0) - y ((q : ℕ) • x)) = 0 := by
-    simpa [Y] using nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily hJ hx φ q
-      (hφ.cyclotomicCharMod_eq (hq_cop.valuation_eq_one hqA))
-  have hτ_Y (u : ZMod q) : l ^ n • (galUnitsRep τ (Y (v * u)) - Y u) = 0 := by
-    simpa only [hτ_cyc x hx u] using
-      nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily hJ_q (h_level (v * u)) τ _
-        (ZMod.natCast_zmod_val _).symm
-  have h_dist : IsOfFinAddOrder (l ^ n • (∑ b : ZMod q, Y b - y ((q : ℕ) • x))) := by
-    simpa [Y, smul_sub, smul_sum] using
-      hJ_q.isOfFinAddOrder_sum_sub (h_level 0) q (dvd_mul_right _ _)
-        hq_one.coprime_of_modEq_one.symm
+  obtain ⟨h_unit, h_cong, hφ_Y, hτ_Y, h_dist⟩ :=
+    jacobiFamily_local_properties hJ hJ_q hq_cop hq_one hpq hqA hτ_cyc hφ hx
   have h_image : (rootPowHom Ω (l ^ n)).val
       (∑ u : (ZMod q)ˣ, (L q u).toAdd * commutatorLog (l ^ n) γ (y (x + ofZMod q u)) τ -
         commutatorLog (l ^ n) γ (y ((q : ℕ) • x)) φ) =

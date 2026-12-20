@@ -228,6 +228,7 @@ lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
     (blockTriangular_diagonal (b := w) d).principalMinorProd_mul_left,
     principalMinorProd_diagonal hd]
 
+/-- The product of principal minors `weightMinors w` evaluates to `1` at the identity matrix. -/
 @[simp]
 theorem weightMinors_one : weightMinors w 1 = 1 := by simp [weightMinors]
 

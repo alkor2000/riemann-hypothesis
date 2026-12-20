@@ -102,6 +102,7 @@ variable (p : ℕ) {X : Type*} [Fintype X]
 noncomputable def valFactorial (ν : X →₀ ℕ) : ℝ :=
   ∑ x, (padicValNat p (ν x)! : ℝ)
 
+/-- The `p`-adic valuation `v_p(ν!)` of a multi-index factorial `ν! = ∏_x (ν x)!` is nonnegative. -/
 lemma valFactorial_nonneg (ν : X →₀ ℕ) : 0 ≤ valFactorial p ν := by
   unfold valFactorial
   positivity

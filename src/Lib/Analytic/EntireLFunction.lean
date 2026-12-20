@@ -124,6 +124,8 @@ lemma norm_sum_dirichletCharacter_sub_one_div_totient_le {q : ℕ} [NeZero q]
 
 /-! ### The logarithmic derivative of a Dirichlet L-function -/
 
+/-- For any Dirichlet character `χ`, the function `entireL χ` (`L(s, χ)` for nontrivial `χ`, and
+`(s - 1) L(s, χ)` for trivial `χ`) is analytic at every complex number `s`. -/
 @[fun_prop]
 lemma analyticAt_entireL (s : ℂ) : AnalyticAt ℂ (entireL χ) s := by
   refine Differentiable.analyticAt ?_ s

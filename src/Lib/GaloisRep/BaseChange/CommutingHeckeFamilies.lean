@@ -353,6 +353,7 @@ variable {G M : Type*} [Group G] [AddCommGroup M] [Module ℂ M] (ρ : Represent
 def HeckeCommute (L : Subgroup G) (φ ψ : G → ℂ) : Prop :=
   ∀ x ∈ levelSpace ρ L, heckeFun ρ L φ (heckeFun ρ L ψ x) = heckeFun ρ L ψ (heckeFun ρ L φ x)
 
+/-- Every Hecke operator commutes with itself on the `L`-fixed vectors. -/
 @[simp]
 lemma heckeCommute_self (L : Subgroup G) (φ : G → ℂ) : HeckeCommute ρ L φ φ :=
   fun _ _ ↦ rfl

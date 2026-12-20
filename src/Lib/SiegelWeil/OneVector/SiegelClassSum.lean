@@ -729,7 +729,7 @@ lemma New.integral_gaussian_mul_stdAddChar (Φ₀ : LocallyConstant (κ → 𝔸
   refine .inl (congrArg cexp ?_)
   simp only [ofReal_pow]
   congr with v
-  simp [← mul_sum]
+  simp only [sum_neg_distrib, ← mul_sum]
   ring
 
 /-- Let `c` be a function on the finite unitary group `Gf E κ` of x*x that is right invariant under
@@ -788,8 +788,8 @@ private lemma integral_gaussian_fourierCoeff_eq_mul_normDensity
   simp_rw [gaussianWeight, integral_gaussian_mul_stdAddChar Φ₀ α]
   rw [normDensity, integral_prod_mul (fun z : InfinitePlace E → ℝ ↦ ∏ v, gauss v (z v)) F,
     integral_fintype_prod_volume_eq_prod]
-  simp [gaussianNormFactor, h_gauss, prod_mul_distrib, ← Complex.exp_sum]
-  ring
+  simp [gaussianNormFactor, h_gauss, prod_mul_distrib, ← Complex.exp_sum, F, mul_assoc,
+    mul_left_comm]
 
 open scoped Classical in
 /-- The quotient-integral form of `New.classSum_eq_mul_normDensity`, without a level `K`. Let

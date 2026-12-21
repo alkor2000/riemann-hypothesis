@@ -1,9 +1,12 @@
 module
 
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Analysis.Normed.Field.UnitPerturbation
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.Analysis.Normed.Ring.Ultra
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.General.NumberTheory.GaussValuation
+import Lib.General.NumberTheory.PadicLimitsValuation
 
 /-!
 # Stickelberger systems
@@ -14,8 +17,9 @@ characters for `Q` change by Euler factors when `Q` grows to an auxiliary set. A
 `Q` is a Galois character with `IsFromU1 (placesDividing E ℓ) Q`; it is read on `Cl_Q` through
 `y / ȳ ↦ Art y`. Its order is not assumed to be a power of `ℓ`.
 
-* `New.Selmer.U1ClassGroup`, `New.Selmer.groupRingEval`: the group `Cl_Q`, and the value of a
-  function on the Galois group at an element of its group ring.
+* `New.Selmer.U1ClassGroup`, `New.Selmer.groupRingEval`, `New.Selmer.evalOne`: the group `Cl_Q`,
+  the value of a function on the Galois group at an element of its group ring, and evaluation at
+  the trivial character.
 * `New.Selmer.StickelbergerSystem`, `New.Selmer.StickelbergerSystem.β`: the systems and their
   constant.
 
@@ -224,7 +228,58 @@ lemma eulerFactor_zpow_units (δ : ℤˣ) :
 
 end EulerFactor
 
+section Valuation
+
+variable {ℓ : ℕ} [ThePrime ℓ] {a b : PadicAlgCl ℓ} {M : ℝ≥0∞}
+
+/-- If `ellVal b < ellVal (a - b)`, then `a` and `b` have the same valuation. -/
+lemma ellVal_eq_of_lt_ellVal_sub (h_lt : ellVal b < ellVal (a - b)) : ellVal a = ellVal b := by
+  have h_norm : ‖a - b‖ < ‖b‖ := lt_of_not_ge fun h_le ↦ h_lt.not_ge (ellVal_le_ellVal h_le)
+  refine ellVal_congr_norm ?_
+  simpa [max_eq_right h_norm.le] using IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_norm.ne
+
+/-- For a unit `a`, the valuation of `a ^ k - 1` is at least that of `a - 1`, for every integer
+`k`. -/
+lemma ellVal_sub_one_le_ellVal_zpow_sub_one (ha : ‖a‖ = 1) (k : ℤ) :
+    ellVal (a - 1) ≤ ellVal (a ^ k - 1) :=
+  ellVal_le_ellVal (TauCeti.norm_zpow_sub_one_le_norm_sub_one ha k)
+
+/-- Let `a` be an `ℓ`-adic unit with `a ≡ b` and `q ≡ 1` up to valuation `M`, and let
+`M > 2 r v(b - 1)`, where `r` is the length of the list `exps`. Then the product
+`eulerFactor exps a q` of the factors `1 - a ^ (±1) q ^ (-e)`, `e ∈ exps`, has valuation at most
+`2 r v(b - 1)`. -/
+lemma ellVal_eulerFactor_le {q : ℕ} (exps : List ℤ) (ha : ‖a‖ = 1) (hab : M ≤ ellVal (a - b))
+    (hq : M ≤ ellVal (q - 1 : PadicAlgCl ℓ)) (hM : exps.length * (2 * ellVal (b - 1)) < M) :
+    ellVal (eulerFactor exps a q) ≤ exps.length * (2 * ellVal (b - 1)) := by
+  induction exps with
+  | nil => simp [ellVal, eulerFactor_nil]
+  | cons e exps ih =>
+    rw [List.length_cons, Nat.cast_succ, add_one_mul] at hM ⊢
+    have hlt : ellVal (b - 1) < M :=
+      (le_self_add.trans_eq (two_mul _).symm).trans_lt (le_add_self.trans_lt hM)
+    have hab' : ‖a - b‖ < ‖b - 1‖ :=
+      lt_of_not_ge fun h ↦ (hlt.trans_le hab).not_ge (ellVal_le_ellVal h)
+    have hq' : ‖(q : PadicAlgCl ℓ) - 1‖ < ‖b - 1‖ :=
+      lt_of_not_ge fun h ↦ (hlt.trans_le hq).not_ge (ellVal_le_ellVal h)
+    have hfac : ellVal ((1 - a * (q : PadicAlgCl ℓ) ^ (-e)) *
+        (1 - a⁻¹ * (q : PadicAlgCl ℓ) ^ (-e))) = 2 * ellVal (b - 1) := by
+      rw [← Nat.cast_two, ← ellVal_pow]
+      exact ellVal_congr_norm <| by
+        simpa [norm_pow] using
+          TauCeti.norm_one_sub_mul_zpow_mul_one_sub_inv_mul_zpow_eq ha hab' hq' (-e)
+    rw [eulerFactor_cons, add_comm]
+    exact ellVal_mul_le.trans (add_le_add hfac.le (ih (le_self_add.trans_lt hM)))
+
+end Valuation
+
 variable (ℓ : ℕ) [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
+
+/-- The value `1(a)` of the trivial character at an element `a` of the group ring of `Cl_Q` over
+`ℤ̄_ℓ`, read in `PadicAlgCl ℓ`: the sum of the coefficients of `a`. The number `β` of a
+Stickelberger system is read from `1(Θ_∅)`. -/
+abbrev evalOne {ℓ : ℕ} [ThePrime ℓ] {Q : Finset (FinPlace E)}
+    (a : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup Q)) : PadicAlgCl ℓ :=
+  groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) a
 
 open scoped Classical in
 /-- A Stickelberger system for a finite set `S₀` of places of the CM field `E` and an element `g₀`
@@ -244,7 +299,7 @@ structure StickelbergerSystem (S₀ : Finset (FinPlace E)) (g₀ : Gal(Ω/E)) wh
   /-- The element `Θ_Q` of the group ring of `Cl_Q` attached to a finite set `Q` of places. -/
   element (Q : Finset (FinPlace E)) : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup Q)
   /-- The trivial character does not vanish at the element for the empty set. -/
-  one_element_empty_ne_zero : groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (element ∅) ≠ 0
+  one_element_empty_ne_zero : evalOne (element ∅) ≠ 0
   /-- The norm relation: for a character `ψ` for `Q`, adding a prime `P` to `Q` multiplies the
   value of `ψ` by the factors `1 - (ϑ ψ)(φ) ^ (±1) (N P) ^ (-e)`, where `φ` is any Frobenius
   element at `P`. As both signs occur, arithmetic and geometric Frobenius elements give the same
@@ -265,7 +320,7 @@ the `ℓ`-adic valuation `ellVal`, `ϑ = Y.twistChar`, `g₀` is the Galois elem
 has `ϑ(g₀) ≠ 1`, `e` runs over the list `Y.exponents`, and `1(Θ_∅)` is the value of the trivial
 character at the group-ring element `Θ_∅ = Y.element ∅`. -/
 def β : ℝ≥0∞ :=
-  ellVal (groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element ∅)) +
+  ellVal (evalOne (Y.element ∅)) +
     Y.exponents.length * (2 * ellVal (Y.twistChar g₀ - 1 : PadicAlgCl ℓ))
 
 /-- The values of the character `Y.twistChar` (written `ϑ`), read in `PadicAlgCl ℓ`, have norm one,
@@ -277,9 +332,9 @@ lemma norm_twistChar (g : Gal(Ω/E)) : ‖(Y.twistChar g : PadicAlgCl ℓ)‖ = 
 `ℤ̄_ℓ` of the group `Cl_Q` of norm-one idele classes. The value of the trivial character at `Θ_Q`
 has norm at most one, as it is the image of an element of `ℤ̄_ℓ`. -/
 lemma norm_groupRingEval_one_element_le_one (Q : Finset (FinPlace E)) :
-    ‖groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element Q)‖ ≤ 1 := by
+    ‖evalOne (Y.element Q)‖ ≤ 1 := by
   have h_coe : ((groupRingEval (fun _ ↦ 1) (Y.element Q) : intQpBar ℓ) : PadicAlgCl ℓ) =
-      groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element Q) :=
+      evalOne (Y.element Q) :=
     map_groupRingEval (Algebra.linearMap (intQpBar ℓ) (PadicAlgCl ℓ)) (fun _ ↦ 1) (Y.element Q)
   rw [← h_coe]
   exact norm_coe_le_one _
@@ -323,8 +378,8 @@ lemma groupRingEval_element_union
           eulerFactor Y.exponents ((Y.twistChar (φ v) : PadicAlgCl ℓ) * ψ (φ v)) v.q :=
       Y.element_insert (Q ∪ I) v (notMem_union.2 ⟨hvQ, hv⟩) h_aux ψ
         (hψ.mono (coe_subset.2 subset_union_left)) (A v) hAv (φ v) hφv
-    rw [h_insert, prod_insert hv, ih h_disj' (h_aux.mono (subset_insert _ _)) hA hφ]
-    ring
+    rw [h_insert, prod_insert hv, ih h_disj' (h_aux.mono (subset_insert _ _)) hA hφ,
+      mul_right_comm, mul_assoc]
 
 end StickelbergerSystem
 

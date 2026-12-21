@@ -22,11 +22,11 @@ import New.Spanning.Unfolding.ReducedPoints
 # Schur's test for one orbit
 
 A term is a rational point `γ` of the unitary group with
-`S.translateByClassReps c c' γ = h_c⁻¹ γ h_c'` integral. Its orbit is the double coset of `γ` under
-the groups `New.Filling.classUnipotent₀` of unipotent elements of level `M = S.M` that fix the
-frame. The amplitude majorants of the terms of an orbit are summed by Schur's test: the mean of the
-sum of the weights over the orbit is reduced to a sum over a lattice, and then to the integral of a
-kernel divided by the covolume of the lattice.
+`S.translateByClassReps c c' γ = h_c⁻¹ γ h_c'` integral. Its orbit `New.Filling.termOrbit` is the
+double coset of `γ` under the groups `New.Filling.classUnipotent₀` of unipotent elements of level
+`M = S.M` that fix the frame. The amplitude majorants of the terms of an orbit are summed by Schur's
+test: the mean of the sum of the weights over the orbit is reduced to a sum over a lattice, and then
+to the integral of a kernel divided by the covolume of the lattice.
 
 Throughout, `Λ` is the lattice of the class `c`, `A` is the isotropic space spanned by `e₁, …, e_ϱ`,
 and `X₀` is the positive definite part of dimension `k`. For a term of cell rank `j`
@@ -43,11 +43,12 @@ Notions from other files:
 
 ## Main definitions and results
 
+* `New.Filling.termOrbit`: the orbit of a term.
 * `New.Filling.tsum_orbit_le_of_isLatticeTranslate`: the frames of an orbit lie in at most
   `isotropicRowsIndex ^ k` cosets of a lattice.
 * `New.Filling.exists_tsum_schurWeight_le`: from cosets to the lattice.
 * `New.Filling.tsum_schurIntegral_le`: from the lattice to an integral.
-* `New.Filling.sq_tsum_amplitudeMajorant_doubleCoset_le`,
+* `New.Filling.sq_tsum_amplitudeMajorant_termOrbit_le`,
   `New.Filling.tsum_amplitudeMajorant_orbit_le`: the test, and its form as a bound by
   `New.Filling.orbitBound`.
 -/
@@ -63,22 +64,30 @@ open NumberField (InfinitePlace)
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
   {j : Fin (𝔰.ϱ + 2)} {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
 
-/-- The terms of an orbit have the same cell rank: if `δ` lies in the double coset of `γ` under the
-unipotent groups `classUnipotent₀` of `c` and `c'`, and `γ` has cell rank `j`, then so has `δ`. -/
-lemma HasCellRank.of_mem_doubleCoset {δ : S.G E}
-    (hδ : δ ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'))
-    (h_rank : S.HasCellRank j γ) : S.HasCellRank j δ := by
+variable (S) in
+/-- The orbit `U⁰_c γ U⁰_c'` of a term `γ` from `c'` to `c`. Here `U⁰_c = S.classUnipotent₀ c` is
+the group of the rational unipotent elements of level `M` for the lattice of `c` that fix the frame.
+The cell rank of a term, its matrix of products and the block over which it lies are constant on the
+orbit, so the amplitudes of the orbit can be estimated together. -/
+noncomputable def termOrbit (c c' : S.Classes) (γ : S.G E) : Set (S.G E) :=
+  doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')
+
+/-- Inversion exchanges the two classes: it maps the orbit of `γ` onto that of `γ⁻¹`. -/
+lemma inv_termOrbit : (S.termOrbit c c' γ)⁻¹ = S.termOrbit c' c γ⁻¹ := doubleCoset_inv ..
+
+/-- The terms of an orbit have the same cell rank: if `δ` lies in the orbit of `γ`, and `γ` has cell
+rank `j`, then so has `δ`. -/
+lemma HasCellRank.of_mem_termOrbit {δ : S.G E}
+    (hδ : δ ∈ S.termOrbit c c' γ) (h_rank : S.HasCellRank j γ) : S.HasCellRank j δ := by
   obtain ⟨u, ⟨-, hu_bessel, -⟩, x, ⟨-, hx_bessel, -⟩, rfl⟩ := mem_doubleCoset.1 hδ
   have h_stable : S.HasCellRank j (u⁻¹⁻¹ * γ * x) ↔ S.HasCellRank j γ :=
     isStable_hasCellRank j u⁻¹ (inv_mem hu_bessel) x hx_bessel γ
   rw [inv_inv] at h_stable
   exact h_stable.2 h_rank
 
-/-- If `δ` lies in the orbit of `γ`, the double coset under the groups `classUnipotent₀` of the
-classes `c` and `c'`, then `δ` and `γ` have the same matrix of products of the frame with its
-image. -/
-lemma frameProducts_eq_of_mem_doubleCoset {δ : S.G E}
-    (hδ : δ ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) :
+/-- If `δ` lies in the orbit of `γ`, then `δ` and `γ` have the same matrix of products of the frame
+with its image. -/
+lemma frameProducts_eq_of_mem_termOrbit {δ : S.G E} (hδ : δ ∈ S.termOrbit c c' γ) :
     S.frameProducts δ = S.frameProducts γ := by
   obtain ⟨u, ⟨-, hu_frame⟩, x, ⟨-, hx_frame⟩, rfl⟩ := mem_doubleCoset.1 hδ
   rw [mul_assoc, frameProducts_mul_of_mem_besselU0 hu_frame]
@@ -86,23 +95,21 @@ lemma frameProducts_eq_of_mem_doubleCoset {δ : S.G E}
 
 /-- The terms of an orbit lie over the same block `(c, s, c')`: if `γ ∈ S.termsOver c s c'` (its
 translate by the class representatives is integral with residue `s`), then so is every `δ` in the
-double coset of `γ` under `classUnipotent₀ c` and `classUnipotent₀ c'`. -/
-lemma termsOver.of_mem_doubleCoset {δ : S.G E}
-    (hδ : δ ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'))
-    (h_over : γ ∈ S.termsOver c s c') : δ ∈ S.termsOver c s c' := by
+orbit of `γ`. -/
+lemma termsOver.of_mem_termOrbit {δ : S.G E}
+    (hδ : δ ∈ S.termOrbit c c' γ) (h_over : γ ∈ S.termsOver c s c') : δ ∈ S.termsOver c s c' := by
   obtain ⟨u, ⟨⟨-, hu_over⟩, -⟩, x, ⟨⟨-, hx_over⟩, -⟩, rfl⟩ := mem_doubleCoset.1 hδ
   simpa using termsOver.mul (termsOver.mul hu_over h_over) hx_over
 
 /-- For `δ` in the orbit of `γ`, the conjugate of each row `i` of middle coordinates of the frame
-moved by `translateByClassReps c c' δ` differs from that for `γ` by `M` times an `Ô`-combination of
-the conjugates of the isotropic rows of the products (`frameGram`) of the frame with its image under
-`translateByClassReps c c' γ`. -/
+moved by `translateByClassReps c c' δ` differs from that for `γ` by `M` times the products of some
+vector of `Λ ∩ A` with the image of the frame under `translateByClassReps c c' γ`
+(`isotropicProducts`). -/
 lemma col_frameMiddle_sub_mem {δ : S.G E}
-    (hδ : δ ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) (i : 𝔰.MiddleIndex) :
+    (hδ : δ ∈ S.termOrbit c c' γ) (i : 𝔰.MiddleIndex) :
     (frameMiddle (S.translateByClassReps c c' δ) - frameMiddle (S.translateByClassReps c c' γ))ᴴ.col
       i ∈
-      S.ideleM • colLattice (Ô E)
-        (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ := by
+      S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ) := by
   -- Write `δ = u γ x`. The new frame is `u'` times the old one, where
   -- `u' = translateByClassReps c c u` is `u` in the basis of the lattice, and `M⁻¹ (u' - 1)` is
   -- integral.
@@ -221,7 +228,7 @@ isotropic space the frame of `p` is that of `p₀` moved in `X₀` by `S.M • l
 `min ϱ j` rows of the matrix of products of `γ`. -/
 def IsLatticeTranslate (c : S.Classes) (γ p₀ p : S.G E) (l : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E) :
     Prop :=
-  IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix l) ∧
+  l ∈ S.integralColumns (Fin (min 𝔰.ϱ j)) c ∧
     (frameImage (p : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
       (frameImage (p₀ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ +
         fromRows (fromRows (S.M • (l * (isotropicRows (S.frameProducts γ)).submatrix
@@ -367,13 +374,12 @@ lemma HasCellRank.exists_isLatticeTranslate (h_rank : S.HasCellRank j γ) {p₀ 
     rw [← Nat.cast_smul_eq_nsmul E]
     exact Matrix.map_injective (algebraMap E (𝔸f E)).injective
       (mul_right_injective_of_inv _ _ (gram_classCoordX₀ c) h_coords)
-  refine ⟨l, by simpa only [hl] using hW_int.conjTranspose, ?_⟩
+  refine ⟨l, by simpa only [mem_integralColumns, hl] using hW_int.conjTranspose, ?_⟩
   rw [← hξ, ← h_rational]
   ext (⟨i | i⟩ | i) b
   · simp [hx]
-  · simpa [frameGram, splitGram, middleGram, Matrix.mul_apply, S.N_prime.ne_zero] using
-      congrFun₂ h_eq 𝔰.top b
-  · simpa [frameGram, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ h_eq i.castSucc b
+  · simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ h_eq 𝔰.top b
+  · simpa [frameProducts_castSucc_apply] using congrFun₂ h_eq i.castSucc b
 
 /-- Change in the middle part of the frame from `γ` to `p` after translating by the class
 representatives `(c, c')`. -/
@@ -390,21 +396,20 @@ private noncomputable abbrev latticeBelow (S : Filling E 𝔰) (c c' : S.Classes
       (fun b : IndexBelow j ↦ b.val.castSucc) _root_.id)ᴴ
 
 /-- If `a` is an integral basis of `Λ ∩ X₀` with left inverse `Q` for `S.classCoordX₀ c * a`, and
-two elements `p₀`, `p` in the double coset of `γ` have `(Q * frameMiddleDiff S c c' γ p)ᴴ` and
+two elements `p₀`, `p` in the orbit of `γ` have `(Q * frameMiddleDiff S c c' γ p)ᴴ` and
 `(Q * frameMiddleDiff S c c' γ p₀)ᴴ` agreeing columnwise modulo
 `S.ideleM • latticeBelow S c c' γ j`, then `p` is a lattice translate of `p₀`. -/
 private lemma HasCellRank.exists_isLatticeTranslate_of_sub_col_mem (h_rank : S.HasCellRank j γ)
     {a : GL 𝔰.κ (𝔸f E)} (ha : IsIntMatrix (Ô E) (S.classCoordX₀ c * a.val))
     {Q : Matrix 𝔰.κ 𝔰.MiddleIndex (𝔸f E)} (hQa : Q * (S.classCoordX₀ c * a.val) = 1)
     {p₀ p : S.G E}
-    (hp₀ : p₀ ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'))
-    (hp : p ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'))
+    (hp₀ : p₀ ∈ S.termOrbit c c' γ) (hp : p ∈ S.termOrbit c c' γ)
     (h_sub : ∀ i : 𝔰.κ,
       (Q * frameMiddleDiff S c c' γ p)ᴴ.col i - (Q * frameMiddleDiff S c c' γ p₀)ᴴ.col i ∈
         S.ideleM • (latticeBelow S c c' γ j).toAddSubgroup) :
     ∃ l : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E, IsLatticeTranslate c γ p₀ p l := by
-  have hZ₀ : S.frameProducts p₀ = S.frameProducts γ := frameProducts_eq_of_mem_doubleCoset hp₀
-  have hZ : S.frameProducts p = S.frameProducts γ := frameProducts_eq_of_mem_doubleCoset hp
+  have hZ₀ : S.frameProducts p₀ = S.frameProducts γ := frameProducts_eq_of_mem_termOrbit hp₀
+  have hZ : S.frameProducts p = S.frameProducts γ := frameProducts_eq_of_mem_termOrbit hp
   have h_basis {q : S.G E} (hq : S.frameProducts q = S.frameProducts γ) :
       S.classCoordX₀ c * a.val * (Q * frameMiddleDiff S c c' γ q) = frameMiddleDiff S c c' γ q := by
     have hQ_inv : Q * S.classCoordX₀ c = (a⁻¹).val :=
@@ -440,10 +445,10 @@ points, then the sum over the orbit is at most `isotropicRowsIndex ^ k * bound`,
 into at most `isotropicRowsIndex ^ k` such sets. -/
 lemma tsum_orbit_le_of_isLatticeTranslate [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (w : S.G E → ℝ≥0∞) (bound : ℝ≥0∞)
-    (h_coset : ∀ B : Set (S.G E), B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c') →
+    (h_coset : ∀ B : Set (S.G E), B ⊆ S.termOrbit c c' γ →
       ∀ p₀ ∈ B, ∀ l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E,
         (∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p)) → ∑' p : B, w p ≤ bound) :
-    ∑' p : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'), w p ≤
+    ∑' p : S.termOrbit c c' γ, w p ≤
       .ofReal (S.isotropicRowsIndex j (S.translateByClassReps c c' γ) ^ 𝔰.k) * bound := by
   -- The middle parts of the frames differ by `k` rows in a basis of `Λ ∩ X₀`. These rows lie in `M`
   -- times the larger lattice in the definition of `isotropicRowsIndex`; colour them modulo `M`
@@ -451,15 +456,15 @@ lemma tsum_orbit_le_of_isLatticeTranslate [HasEnoughRootsOfUnity E 5040]
   -- coordinates.
   obtain ⟨a, -, ha, Q, hQ, hQa⟩ :=
     exists_preimageLattice_eq_colLattice (R := Ô E) ⟨_, gram_classCoordX₀ c⟩
-  -- `Z` is the matrix of products of `γ` in the basis of the lattice.
-  let Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (𝔸f E) :=
-    (S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)
+  -- `L` is the larger lattice, the products of `Λ ∩ A` with the frame moved by `γ`.
+  let L : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) :=
+    S.isotropicProducts (S.translateByClassReps c c' γ)
   have h_index : relIndex (S.ideleM • (latticeBelow S c c' γ j).toAddSubgroup)
-      (S.ideleM • (colLattice (Ô E) (isotropicRows Z)ᴴ).toAddSubgroup) ≠ 0 :=
+      (S.ideleM • L.toAddSubgroup) ≠ 0 :=
     ((relIndex_pointwise_smul S.ideleM ..).trans_gt (isotropicRowsIndex_pos h_over h_rank)).ne'
-  have h_mem_all (p : S.G E) (hp : p ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'))
+  have h_mem_all (p : S.G E) (hp : p ∈ S.termOrbit c c' γ)
       (i : 𝔰.κ) :
-      (Q * frameMiddleDiff S c c' γ p)ᴴ.col i ∈ S.ideleM • colLattice (Ô E) (isotropicRows Z)ᴴ :=
+      (Q * frameMiddleDiff S c c' γ p)ᴴ.col i ∈ S.ideleM • L :=
     col_conjTranspose_mul_mem hQ (col_frameMiddle_sub_mem hp) i
   have h_card : card 𝔰.κ = 𝔰.k := by simp
   rw [isotropicRowsIndex, submoduleIndex, ← relIndex_pointwise_smul S.ideleM, ← h_card]
@@ -470,27 +475,23 @@ lemma tsum_orbit_le_of_isLatticeTranslate [HasEnoughRootsOfUnity E 5040]
     h_rank.exists_isLatticeTranslate_of_sub_col_mem ha hQa (hB hp₀) (hB hp) (h_colour p hp p₀ hp₀)
   exact h_coset B hB p₀ hp₀ l hl
 
-/-- Let the terms of `B` lie in the orbit of `γ` and be lattice translates of `p₀` with parameters
-`l`. The frames of the terms with one lattice point `q` differ by vectors of the isotropic space. So
-by packing, for `γ` over the block `(c, s, c')` and any exponent `i`, the sum of their weights
-`schurWeight` at `y` is at most `tailScale` times a common bound `C` for the products over the
-places of the powers `-(k + i)` of the ratios of the volumes (`volumeRatio`). -/
-lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
-    (hB : B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) {p₀ : S.G E}
-    [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] {l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E}
-    (hl : ∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p))
-    {y : NumberField.InfinitePlace E → 𝔰.G₁} (h_over : γ ∈ S.termsOver c s c')
-    (q : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E) {i : ℕ} {C : ℝ≥0∞}
-    (hC : ∀ p ∈ B, l p = q →
-      ∏ v : NumberField.InfinitePlace E,
-        ENNReal.ofReal ((volumeRatio (S.ratToInf p v) (y v))⁻¹ ^ (𝔰.k + i)) ≤ C) :
-    ∑' p : {p ∈ B | l p = q}, S.schurWeight c' p i y ≤ .ofReal S.tailScale * C := by
-  have h_term (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
-      S.schurWeight c' p i y ≤ S.classCutoff c' ((S.ratToInf p)⁻¹ * y) * C := by
-    obtain ⟨p, hp_mem, hp_point⟩ := p
-    grw [schurWeight, boxCutoff, Set.indicator_le_self .., hC p hp_mem hp_point]
-  have h_box (p : {p ∈ B | l p = q}) (hp : S.schurWeight c' p i y ≠ 0) :
-      (S.ratToInf p)⁻¹ * y ∈ S.boxedPoints :=
+/-- In a family of distinct terms over the block `(c, s, c')`, suppose the lower rows of the
+frames agree. The frames then differ by vectors in the isotropic space. By packing, the sum of
+their Schur weights is at most `tailScale` times a common bound `C` for the products of the
+inverse volume ratios raised to `k + i`. -/
+lemma tsum_schurWeight_fiber_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
+    {α : Type*} {g : α → S.G E} (h_inj : Function.Injective g)
+    (h_over : ∀ p, g p ∈ S.termsOver c s c')
+    (h_rows : ∀ p p₁, (frameImage (g p).val.val).toRows₂ = (frameImage (g p₁).val.val).toRows₂)
+    {y : NumberField.InfinitePlace E → 𝔰.G₁} {i : ℕ} {C : ℝ≥0∞}
+    (hC : ∀ p, ∏ v : NumberField.InfinitePlace E,
+      ENNReal.ofReal ((volumeRatio (S.ratToInf (g p) v) (y v))⁻¹ ^ (𝔰.k + i)) ≤ C) :
+    ∑' p, S.schurWeight c' (g p) i y ≤ .ofReal S.tailScale * C := by
+  have h_term (p : α) (_ : S.schurWeight c' (g p) i y ≠ 0) :
+      S.schurWeight c' (g p) i y ≤ S.classCutoff c' ((S.ratToInf (g p))⁻¹ * y) * C := by
+    grw [schurWeight, boxCutoff, Set.indicator_le_self .., hC p]
+  have h_box (p : α) (hp : S.schurWeight c' (g p) i y ≠ 0) :
+      (S.ratToInf (g p))⁻¹ * y ∈ S.boxedPoints :=
     Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hp)
   -- `V` is the space of `n`-tuples of vectors of the isotropic space, seen from `y`.
   let V : Submodule ℝ (NumberField.InfinitePlace E → Fin 𝔰.n → EuclideanSpace ℂ 𝔰.BesselIndex) :=
@@ -502,27 +503,18 @@ lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
     grw [finrank_range_le]
     simp [Module.finrank_pi_fintype]
     lia
-  have h_differ (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) (p₁ : {p ∈ B | l p = q})
-      (_ : S.schurWeight c' p₁ i y ≠ 0) :
-      (fun v ↦ frameVector ((S.ratToInf p v)⁻¹ * y v)) -
-        (fun v ↦ frameVector ((S.ratToInf p₁ v)⁻¹ * y v)) ∈ V := by
-    obtain ⟨p, hp_mem, hp_point⟩ := p
-    obtain ⟨p₁, hp₁_mem, hp₁_point⟩ := p₁
-    obtain ⟨-, hp_eq⟩ := hl p hp_mem
-    obtain ⟨-, hp₁_eq⟩ := hl p₁ hp₁_mem
-    have h_rows : (frameImage p.val.val).toRows₂ = (frameImage p₁.val.val).toRows₂ := by
-      rw [hp_eq, hp₁_eq, hp_point, hp₁_point]
+  have h_differ (p : α) (_ : S.schurWeight c' (g p) i y ≠ 0) (p₁ : α)
+      (_ : S.schurWeight c' (g p₁) i y ≠ 0) :
+      (fun v ↦ frameVector ((S.ratToInf (g p) v)⁻¹ * y v)) -
+        (fun v ↦ frameVector ((S.ratToInf (g p₁) v)⁻¹ * y v)) ∈ V := by
     exact ⟨_, funext₂ fun v b ↦
-      (frameVector_sub_eq_sum (fun j ↦ congr_fun₂ h_rows j b) ..).symm⟩
-  have h_lie (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
-      p.val ∈ S.termsOver c s c' :=
-    termsOver.of_mem_doubleCoset (hB p.property.1) h_over
-  have h_size (p : {p ∈ B | l p = q}) (hp : S.schurWeight c' p i y ≠ 0)
+      (frameVector_sub_eq_sum (fun j ↦ congr_fun₂ (h_rows p p₁) j b) ..).symm⟩
+  have h_size (p : α) (hp : S.schurWeight c' (g p) i y ≠ 0)
       (v : NumberField.InfinitePlace E) :
-      besselLength (((S.ratToInf p)⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * 1 :=
+      besselLength (((S.ratToInf (g p))⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * 1 :=
     (inCut_of_mem_boxedPoints (h_box p hp) v).trans_eq (mul_one _).symm
-  refine (tsum_le_of_le_classCutoff_mul le_rfl (fun _ ↦ Subtype.ext) h_lie h_size h_term
-    h_differ).trans ?_
+  refine (tsum_le_of_le_classCutoff_mul le_rfl (fun _ ↦ @h_inj _ _) (fun p _ ↦ h_over p)
+    h_size h_term h_differ).trans ?_
   grw [one_pow, mul_one, ← pow_mul, pow_le_tailScale h_dim]
 
 /-- **The kernel at one place.** Let `γ` have cell rank `j`, let `i = min ϱ j`, let `y` be boxed,
@@ -577,7 +569,7 @@ boxed. There is a measurable `φ` whose integral is at most the product of the e
 over `B` of the weights `schurWeight` at `u * eichlerShift j x * y` is at most `S.tailScale` times
 the sum of `φ` over the translate by `x` of the lattice `(Λ ∩ X₀) ^ i` (`columnLattice`). -/
 lemma exists_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] {B : Set (S.G E)}
-    (hB : B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) {p₀ : S.G E}
+    (hB : B ⊆ S.termOrbit c c' γ) {p₀ : S.G E}
     (hp₀ : p₀ ∈ B) {l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E}
     (hl : ∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p)) {u y : NumberField.InfinitePlace E → 𝔰.G₁}
     (hu : ∀ v : NumberField.InfinitePlace E, u v ∈ besselU0)
@@ -591,10 +583,10 @@ lemma exists_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
   -- `φ` is the product of the kernels at the places for the base point `u⁻¹ p₀`. The terms with one
   -- lattice point are then summed by packing.
   have hZ {p : S.G E} (hp : p ∈ B) : S.frameProducts p = S.frameProducts γ :=
-    frameProducts_eq_of_mem_doubleCoset (hB hp)
+    frameProducts_eq_of_mem_termOrbit (hB hp)
   have h_pair {p : S.G E} (hp : p ∈ B) (v : InfinitePlace E) {g : 𝔰.G₁} (hg : g ∈ besselU0) :
       NormOnePairOccursFrom j (g⁻¹ * S.ratToInf p v) :=
-    ((h_rank.of_mem_doubleCoset (hB hp)).normOnePairOccursFrom.ratToInf v).besselU_mul
+    ((h_rank.of_mem_termOrbit (hB hp)).normOnePairOccursFrom.ratToInf v).besselU_mul
       (inv_mem hg.1)
   choose φ₀ hφ₀_meas hφ₀_int hφ₀_le using fun v : InfinitePlace E ↦
     h_rank.exists_majorant_lintegral_le_kernelBound hy v
@@ -616,15 +608,19 @@ lemma exists_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     ⟨conjColumnsAtInfinity E 𝔰 _ (l p), mem_columnLattice.2 ⟨l p, (hl p p.property).1, rfl⟩⟩
   rw [← tsum_fiberwise _ point, ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun ⟨_, q, hq_int, rfl⟩ ↦ ?_
-  let f (p : point ⁻¹' {⟨conjColumnsAtInfinity E 𝔰 _ q, ⟨q, hq_int, rfl⟩⟩}) : {p ∈ B | l p = q} :=
-    ⟨p.val, p.val.property, conjColumnsAtInfinity_injective (congrArg Subtype.val p.property)⟩
-  have hf : Function.Injective f := fun _ _ h_eq ↦
-    Subtype.ext (Subtype.ext (congrArg Subtype.val h_eq :))
-  refine (tsum_comp_le_tsum_of_injective (f := f) hf
-    fun r ↦ S.schurWeight c' r (min 𝔰.ϱ j) (u * S.eichlerShift j x * y)).trans ?_
-  refine tsum_schurWeight_fiber_le hB hl h_over q fun p hp hq ↦ ?_
-  subst hq
-  exact Finset.prod_le_prod fun v _ ↦ h_ratio hp v
+  let fiber := point ⁻¹' {⟨_, ⟨q, hq_int, rfl⟩⟩}
+  have h_point (p : fiber) : l p.val = q :=
+    conjColumnsAtInfinity_injective (congrArg Subtype.val p.property)
+  have h_lie (p : fiber) : p.val.val ∈ S.termsOver c s c' :=
+    termsOver.of_mem_termOrbit (hB p.val.property) h_over
+  refine tsum_schurWeight_fiber_le (g := fun p : fiber ↦ p.val.val)
+    (Subtype.val_injective.comp Subtype.val_injective) h_lie ?_ ?_
+  · intro p p₁
+    rw [(hl _ p.val.property).2, (hl _ p₁.val.property).2, h_point, h_point]
+  · intro p
+    have h := Finset.prod_le_prod (s := Finset.univ) fun v _ ↦ h_ratio p.val.property v
+    rw [h_point p] at h
+    exact h
 
 /-- The matrix `shiftScaling j v` is diagonal with entries `M / basisScale v (e_l)` for `l < i`. The
 absolute value of its determinant is `(M √N) ^ i / |realM v| ^ ∑_{a < j} (ϱ - a)`, where
@@ -648,6 +644,31 @@ lemma norm_det_shiftScaling (v : NumberField.InfinitePlace E) :
   simp only [h_entry]
   simp [prod_pow_eq_pow_sum, -Nat.cast_mul]
 
+/-- For a filling datum `S` and `j ≠ 0` with `i = min 𝔰.ϱ j`, the last-column factor
+`2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))` (with `θ = S.b ^ (6 * 𝔰.n + 2)`) is at most `(S.b ^ 13) ^ i`:
+`i ≥ 1`, and if `j > 𝔰.ϱ` then `i = 𝔰.ϱ` is large so `2 ^ (i + 1) ≤ b ^ (i - 17)` since
+`2 ^ 2 ≤ b`. -/
+private lemma two_pow_mul_pow_le_b_pow_thirteen (hj : j ≠ 0) :
+    (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) ≤
+      (S.b ^ 13) ^ min 𝔰.ϱ j := by
+  have h_four : (2 : ℝ) ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
+  have h_exp : min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤
+      13 * min 𝔰.ϱ j := by
+    obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
+    · grind
+    · grind [S.ten_pow_five_le_varrho]
+  have h_two : min 𝔰.ϱ j + 1 ≤ 2 * (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) := by
+    grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
+  calc (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ))
+      ≤ ((2 : ℝ) ^ 2) ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) *
+          (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
+    _ ≤ S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        gcongr
+    _ = S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
+        rw [← pow_mul, ← pow_add]
+    _ ≤ (S.b ^ 13) ^ min 𝔰.ϱ j := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
+
 /-- Let `γ` have cell rank `j ≥ 1`, let `i = min ϱ j`, and let `δ` be the image of the leading minor
 of order `j` of `S.frameProducts γ` under the chosen embedding `Φ v` at the place `v`. The number
 `kernelBound j γ v`, which bounds the integral over `X₀ ^ i` of the kernel of Schur's test at `v`,
@@ -668,28 +689,11 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
     simpa using h_rank.leadingMinor_ne_zero
   rw [kernelBound, h_rank.norm_det_subframeBlock, norm_det_shiftScaling]
   set δ : ℝ := ‖Φ v (leadingMinor (S.frameProducts γ) j)‖
-  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2) with hθ
+  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2)
   set w : ℝ := |S.realM v| ^ ∑ a : Fin j, (𝔰.ϱ - a)
   set i : ℕ := min 𝔰.ϱ j
   have hw : 1 ≤ w := one_le_pow₀ (one_le_abs_realM v)
   have h_extra : j - i = j - 𝔰.ϱ := by lia
-  -- The last column: `2 ^ (i + 1) θ ^ (2 (j - i)) ≤ b ^ (13 i)`, as `i ≥ 1`, and `i = ϱ` is
-  -- large if `j > i`: then `2 ^ (i + 1) ≤ b ^ (i - 17)`, as `2 ^ 2 ≤ b`.
-  have h_last : 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ)) ≤ (S.b ^ 13) ^ i := by
-    have h_four : 2 ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
-    have h_exp : i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤ 13 * i := by
-      obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
-      · grind
-      · grind [S.ten_pow_five_le_varrho]
-    have h_two : i + 1 ≤ 2 * (i - 17 * (j - 𝔰.ϱ)) := by
-      grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
-    calc 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))
-        ≤ (2 ^ 2) ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by
-          grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
-      _ ≤ S.b ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by gcongr
-      _ = S.b ^ (i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
-          rw [hθ, ← pow_mul, ← pow_add]
-      _ ≤ (S.b ^ 13) ^ i := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
   -- The power `w` of `|realM v|` from the scales of the unit frame cancels in the `k`-th power and
   -- is dropped in the `i`-th power.
   have h_power : (S.N : ℝ) ^ j.val = S.N ^ (j - 𝔰.ϱ) * S.N ^ i := by
@@ -705,7 +709,9 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
       simp only [div_pow, mul_pow]
       field_simp
     _ ≤ ((2 * S.frameBoxRadius ^ 2) ^ (i + 1) * S.N ^ j.val / (1 ^ 2 * δ)) ^ i *
-        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by gcongr
+        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by
+      gcongr
+      exact two_pow_mul_pow_le_b_pow_thirteen hj
     _ = _ := by ring
 
 lemma kernelBound_nonneg (hb : 0 ≤ S.b) (v : NumberField.InfinitePlace E) :
@@ -781,13 +787,10 @@ lemma prod_kernelBound_le [S.IsAdmissible] (h_over : γ ∈ S.termsOver c s c')
 subgroup `classUnipotent₀ c`, which permutes the orbit and fixes the frame. -/
 lemma tsum_schurWeight_ratToInf_mul {i : ℕ} {u : S.G E} (hu : u ∈ S.classUnipotent₀ c)
     (y : NumberField.InfinitePlace E → 𝔰.G₁) :
-    ∑' p : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-        S.schurWeight c' p i (S.ratToInf u * y) =
-      ∑' p : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-        S.schurWeight c' p i y := by
-  set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c') with h_orbit
-  have h_image : (fun p : S.G E ↦ u • p) '' orbit = orbit := by
-    rw [Set.image_smul, h_orbit, doubleCoset, ← smul_mul_assoc, ← smul_mul_assoc, smul_coe_set hu]
+    ∑' p : S.termOrbit c c' γ, S.schurWeight c' p i (S.ratToInf u * y) =
+      ∑' p : S.termOrbit c c' γ, S.schurWeight c' p i y := by
+  have h_image : (fun p : S.G E ↦ u • p) '' S.termOrbit c c' γ = S.termOrbit c c' γ := by
+    rw [Set.image_smul, termOrbit, doubleCoset, ← smul_mul_assoc, ← smul_mul_assoc, smul_coe_set hu]
   conv_lhs => rw [← h_image, tsum_image (S.schurWeight c' · _ _) (by simp)]
   simp [schurWeight, volumeRatio, frameVolume_mul_left, ratToInf_mem_besselU0 hu.2]
 
@@ -809,8 +812,7 @@ private lemma lintegral_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUn
     {u : NumberField.InfinitePlace E → 𝔰.G₁} (hu : ∀ v, u v ∈ besselU0)
     {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : y ∈ S.boxedPoints) :
     ∫⁻ x in D,
-        ∑' p : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-          S.schurWeight c' p (min 𝔰.ϱ j) (u * S.eichlerShift j x * y) ≤
+        ∑' p : S.termOrbit c c' γ, S.schurWeight c' p (min 𝔰.ϱ j) (u * S.eichlerShift j x * y) ≤
       volume D * schurOrbitBound c c' j γ := by
   -- Instance search finds this only when it is asked directly.
   have : Measure.IsAddHaarMeasure
@@ -840,8 +842,7 @@ of `translateByClassReps c c' γ = h_c⁻¹ γ h_c'`, of the part that comes fro
 `a < j`. -/
 lemma tsum_schurIntegral_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (hj : j ≠ 0) :
-    ∑' δ : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-        S.schurIntegral c c' δ (min 𝔰.ϱ j) ≤
+    ∑' δ : S.termOrbit c c' γ, S.schurIntegral c c' δ (min 𝔰.ϱ j) ≤
       .ofReal (S.unipotentCovolume * (card S.BesselCoord * S.tailScale ^ 2 *
         (S.b ^ 13 / S.M ^ 2) ^ (min 𝔰.ϱ j * 𝔰.k * numInfPlaces E) *
         (S.isotropicRowsIndex j (S.translateByClassReps c c' γ) / √(S.minorNorm j γ)) ^ 𝔰.k)) := by
@@ -855,10 +856,9 @@ lemma tsum_schurIntegral_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
   obtain ⟨D, -, hD, hD_vol, hD_finite⟩ :=
     S.exists_isAddFundamentalDomain_columnLattice (Fin (min 𝔰.ϱ j)) c
   set d : ℕ := min 𝔰.ϱ j * 𝔰.k * numInfPlaces E with hd
-  set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')
   set index : ℕ := S.isotropicRowsIndex j (S.translateByClassReps c c' γ) with h_index
   let F (y : NumberField.InfinitePlace E → 𝔰.G₁) : ℝ≥0∞ :=
-    ∑' p : orbit, S.schurWeight c' p (min 𝔰.ϱ j) y
+    ∑' p : S.termOrbit c c' γ, S.schurWeight c' p (min 𝔰.ϱ j) y
   let C : ℝ≥0∞ := schurOrbitBound c c' j γ
   have h_mean (u : NumberField.InfinitePlace E → 𝔰.G₁) (hu : ∀ v, u v ∈ besselU0)
       (y : NumberField.InfinitePlace E → 𝔰.G₁) (hy : y ∈ S.boxedPoints) :
@@ -896,10 +896,9 @@ Here `i = min ϱ j`, `V` is `unipotentCovolume`, the common covolume of the
 unipotent groups of the classes, `d` is the number of Bessel coordinates, `τ = tailScale`, `f` is
 the number of infinite places, and the gauge `minorGauge` is `N ^ f * minorNorm` divided by the two
 indices `isotropicRowsIndex` of the term. -/
-theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
+theorem sq_tsum_amplitudeMajorant_termOrbit_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (hj : j ≠ 0) :
-    (∑' δ : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-      S.amplitudeMajorant .cut c c' δ) ^ 2 ≤
+    (∑' δ : S.termOrbit c c' γ, S.amplitudeMajorant .cut c c' δ) ^ 2 ≤
       .ofReal ((S.unipotentCovolume * card S.BesselCoord * S.tailScale ^ 2 *
           (S.b ^ 13 / S.M ^ 2) ^ (min 𝔰.ϱ j * 𝔰.k * numInfPlaces E)) ^ 2 *
         (S.N ^ numInfPlaces E / S.minorGauge j c c' γ) ^ 𝔰.k) := by
@@ -908,20 +907,18 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRoot
   have hN : 0 < S.N := S.N_prime.pos
   have hV : 0 < S.unipotentCovolume := S.unipotentCovolume_pos
   have hb : 0 < S.b := b_pos
-  set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')
-  have h_schur : (∑' δ : orbit, S.amplitudeMajorant .cut c c' δ) ^ 2 ≤
-      (∑' δ : orbit, S.schurIntegral c c' δ (min 𝔰.ϱ j)) *
-        ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) := by
+  have h_schur : (∑' δ : S.termOrbit c c' γ, S.amplitudeMajorant .cut c c' δ) ^ 2 ≤
+      (∑' δ : S.termOrbit c c' γ, S.schurIntegral c c' δ (min 𝔰.ϱ j)) *
+        ∑' δ : S.termOrbit c c' γ, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) := by
     -- With every set measurable, a sum over the orbit is an integral for the counting measure.
     let : MeasurableSpace (S.G E) := ⊤
     simp only [← lintegral_count]
     exact sq_lintegral_le .of_discrete .of_discrete fun δ ↦ amplitudeMajorant_sq_le _
   -- Inversion maps the orbit of `γ` onto that of `γ⁻¹`, which has the same cell rank and minor.
-  have h_inverse : ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) =
-      ∑' δ : doubleCoset γ⁻¹ (S.classUnipotent₀ c') (S.classUnipotent₀ c),
-        S.schurIntegral c' c δ (min 𝔰.ϱ j) := by
+  have h_inverse : ∑' δ : S.termOrbit c c' γ, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) =
+      ∑' δ : S.termOrbit c' c γ⁻¹, S.schurIntegral c' c δ (min 𝔰.ϱ j) := by
     rw [← tsum_image (S.schurIntegral c' c · (min 𝔰.ϱ j)) inv_injective.injOn,
-      Set.image_inv_eq_inv, doubleCoset_inv]
+      Set.image_inv_eq_inv, inv_termOrbit]
   have h_translate_inv : S.translateByClassReps c' c γ⁻¹ = (S.translateByClassReps c c' γ)⁻¹ := by
     simp [translateByClassReps, mul_assoc]
   have h_ratio : S.N ^ numInfPlaces E / S.minorGauge j c c' γ =
@@ -944,7 +941,7 @@ lemma div_tailScale_pow_mul_identitySecondMoment_le_cellRankSecondMoment [S.IsAd
     (hj : j ≠ 0) :
     S.tailScale ^ 8 / (S.tailScale ^ 32) ^ min 𝔰.ϱ j * S.identitySecondMoment ≤
       S.cellRankSecondMoment j := by
-  have hτ : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
+  have hτ : 1 ≤ S.tailScale := one_le_tailScale
   have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   unfold cellRankSecondMoment
   split_ifs with h_top
@@ -978,8 +975,7 @@ add up to at most `unipotentCovolume` times `orbitBound`, which is
 lemma tsum_amplitudeMajorant_orbit_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (hj : j ≠ 0)
     (h_disc_le : S.termDiscNorm γ ≤ S.N ^ numInfPlaces E * S.minorNorm j γ) :
-    ∑' δ : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-      S.amplitudeMajorant .cut c c' δ ≤
+    ∑' δ : S.termOrbit c c' γ, S.amplitudeMajorant .cut c c' δ ≤
       .ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' γ)) := by
   classical
   have hτ : 2 ≤ S.tailScale := two_le_tailScale
@@ -991,7 +987,7 @@ lemma tsum_amplitudeMajorant_orbit_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 
     rw [h_rank.maxGauge_eq, max_eq_right h_disc_le, h_rank.minorGauge_eq]
   have h_pos : 0 < S.minorGauge j c c' γ := (maxGauge_pos h_over h_rank).trans_eq h_gauge
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, orbitBound, ← ofReal_pow (by positivity)]
-  refine (sq_tsum_amplitudeMajorant_doubleCoset_le h_over h_rank hj).trans (ofReal_le_ofReal ?_)
+  refine (sq_tsum_amplitudeMajorant_termOrbit_le h_over h_rank hj).trans (ofReal_le_ofReal ?_)
   -- One factor `card S.BesselCoord` is at most `b ^ (2 k f) = tailScale ^ 8`; the other is part
   -- of `identitySecondMoment`.
   have h_dim : (card S.BesselCoord : ℝ) ≤ S.tailScale ^ 8 := by

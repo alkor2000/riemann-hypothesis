@@ -132,6 +132,10 @@ lemma hasAmplitudeBlocks_smul_of_inner_eq {c : ℝ} (hc : 0 < c)
 
 open scoped Classical in
 omit ok in
+/-- Suppose that `⟪L e_y, e_x⟫ = A c s c' (i, j) / ν` for all basis vectors `e_x`, `e_y` with
+`x = (c, i)` and `y = (c', j)`, where `ν = S.unipotentCovolume`. Then the squared
+Hilbert–Schmidt norm of `L`, the sum of the squared entries, regroups by pairs of classes
+`(c, c')` into `∑ ‖A c s c'‖² / ν²`, the second moment of `A` at `{s}`. -/
 private lemma hilbertSchmidtNorm_sq_of_entries
     {L : Module.End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord))}
     {A : S.Classes → S.ResidueGL → S.Classes → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)}
@@ -872,7 +876,9 @@ lemma integral_extendedBesselChar_conj_eq [ok : S.IsAdmissible] {T : Finset (Fin
         simp only [h_translate, sum_const, card_univ, nsmul_eq_mul]
     _ = ∫ y in K, ∑ g : S.ResidueGL, φ (S.toPlaces T (σ g) * y) ∂F.groupMeasure :=
         (integral_finsetSum _ fun g _ ↦
-          ContinuousOn.integrableOn_compact unitaryLevel_open_compact.2 (by fun_prop)).symm
+          ContinuousOn.integrableOn_compact unitaryLevel_open_compact.2
+            (continuous_extendedBesselChar.comp (((continuous_const.mul continuous_id).mul
+              continuous_const).mul (continuous_const.mul continuous_id).inv)).continuousOn).symm
     _ = Fintype.card S.ResidueGL * F.groupMeasure.real K • S.reducedCharMean (S.reduction l) := by
         rw [setIntegral_congr_fun measurableSet_unitaryLevel h_const, setIntegral_const,
           mul_smul_comm]

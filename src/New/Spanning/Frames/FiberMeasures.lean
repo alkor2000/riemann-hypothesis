@@ -40,8 +40,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 
 noncomputable section
 namespace New.Floors
-open Matrix MeasureTheory Measure ENNReal NNReal Sum Fintype FloorGroups Place SemilocalField
-  Function Filter Topology
+open Matrix MeasureTheory Measure ENNReal Sum Fintype FloorGroups Place Function Topology
 
 section Place
 variable {A ι κ : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
@@ -113,11 +112,9 @@ lemma measurePreserving_append_last {Z : Type} [MeasurableSpace Z] (ζ : Measure
       ((P.modulus u • volume).prod (volume.prod ζ)) (volume.prod ζ) := by
   let ν : Measure A := P.modulus u • volume
   have h_scale : MeasurePreserving (fun t : A ↦ u * t) ν volume := by
-    refine ⟨by fun_prop, ?_⟩
-    calc
-      ν.map (fun t : A ↦ u * t) = P.modulus u • (P.modulus u)⁻¹ • volume := by
-        simp [ν, (measurable_const_mul (u : A)).aemeasurable, P.map_mul_volume]
-      _ = volume := by simp [smul_smul, ENNReal.mul_inv_cancel]
+    simpa [smul_smul, ENNReal.mul_inv_cancel] using
+      (show MeasurePreserving (u.val * ·) volume ((P.modulus u)⁻¹ • volume) from
+        ⟨by fun_prop, P.map_mul_volume u⟩).smul_measure (P.modulus u)
   have h_last : MeasurePreserving (fun (t : A) (_ : Unit) ↦ u * t) ν volume :=
     (volume_preserving_funUnique Unit A).symm.comp h_scale
   have h_join : MeasurePreserving (fun p : (κ → A) × A ↦ p.1 ⊕ᵥ fun _ : Unit ↦ u * p.2)
@@ -300,7 +297,7 @@ lemma ae_normFiberMeasure_dotProduct_eq (b : skewAdjoint A) :
   -- The chart takes values on the quadric where the parameter `p.1.1` is a unit, so almost surely.
   filter_upwards [quasiMeasurePreserving_fst.ae (quasiMeasurePreserving_fst.ae P.ae_isUnit)]
     with p hp
-  rw [star_mulVec_dotProduct, mulVec_mulVec, hB]
+  rw [Matrix.star_mulVec_dotProduct, mulVec_mulVec, hB]
   exact form_flatChart conjTranspose_one hp
 
 end NormFiberMeasure
@@ -367,10 +364,8 @@ lemma HyperbolicBasis.measurePreserving_inclMatrix_flatChart {T : 𝔰.Form A}
     F.isDisintegration_floorVolume 𝔰.top map_inclMatrix_middle_eq_floorVolume
   rw [h_floor.unique h_chart]
   -- The chart is followed by the basis map `E` and the inclusion `ι₀`.
-  refine ⟨by fun_prop, ?_⟩
-  rw [quadricMeasure, Measure.map_map (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  exact .comp (g := (ι₀ *ᵥ ·)) ⟨by fun_prop, rfl⟩
+    (.comp (g := (E *ᵥ ·)) ⟨by fun_prop, rfl⟩ ⟨by fun_prop, rfl⟩)
 
 /-- Let `π π̄ = N` and `b = -δ N`, where `δ = P.skewUnit`. The form `fromBlocks 1 0 0 (-1)` is an
 orthonormal part on `κ` plus a vector of norm `-1`, and its `flatChart` parametrises the quadric of
@@ -525,9 +520,7 @@ theorem integral_floorQuadricMeasure_top {f : (𝔰.BesselIndex → A) → ℂ} 
     exact integral_map h_chart_meas (by fun_prop)
   have G_int : Integrable G := by
     have h_smul : Integrable G ((P.modulus π)⁻¹ • volume) := h_int.integral_prod_left
-    have h_ne_zero : (P.modulus π)⁻¹ ≠ 0 := by simp
-    have h_ne_top : (P.modulus π)⁻¹ ≠ ∞ := by simp
-    exact (integrable_smul_measure h_ne_zero h_ne_top).1 h_smul
+    exact (integrable_inv_smul_measure (P.modulus_ne_zero π) (P.modulus_ne_top π)).1 h_smul
   simp only [h_sphere]
   refine ⟨G_int.const_mul _, ?_⟩
   rw [integral_const_mul, ← Complex.real_smul, ← integral_smul_measure]

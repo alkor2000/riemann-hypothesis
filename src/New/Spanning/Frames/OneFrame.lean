@@ -109,6 +109,13 @@ lemma measurable_weightedSquareSum (hk : F.IsPairingKernel j k d) :
     simp only [weightedSquareSum.eq_1 _ _ _ l, hl, ite_false]
     fun_prop
 
+/-- Independent left translations by `unipotentBelow l` preserve the modulus of the correlation
+above floor `l` because they multiply it by a character value of modulus one. -/
+lemma enorm_equivariance (hk : F.IsPairingKernel j k d) {u v : T.G}
+    (hu : u ∈ unipotentBelow l) (hv : v ∈ unipotentBelow l) (g y : T.G) :
+    ‖F.partialCorrelation (l + 1) k (u * g) (v * y)‖ₑ = ‖F.partialCorrelation (l + 1) k g y‖ₑ := by
+  simp [hk.equivariance hu hv, ← ofReal_norm]
+
 /-- Let `k` be a pairing kernel at floor `j`: it obeys the rules of a correlation ⟪W g, W (d y)⟫,
 with `d` commuting with `floorGroup j`. Consider the weighted square `F.weightedSquare j k x`. It is
 left invariant under R^(j+1) = `partialUnitriangularGroup (j + 1)`. It vanishes at the points g that
@@ -125,7 +132,7 @@ lemma fixesLeft_weightedSquare_and_eq_zero (hk : F.IsPairingKernel j k d) :
     simp only [weightedSquare]
     rw [show F.depthWeight j (γ * ν * g) x = F.depthWeight j g x by simp [hs_low]]
     simp [mul_assoc, hk.partialCorrelation_mul_left j.le_succ ⟨hγ_up, hγ⟩,
-      hk.equivariance hν hν, ← ofReal_norm]
+      hk.enorm_equivariance hν hν]
   · simp [not_imp_comm.1 hk.isNear_of_partialCorrelation_ne_zero hg]
 
 /-- Let `k` be a pairing kernel at floor `j`: it obeys the rules of a correlation ⟪W g, W (d y)⟫,
@@ -349,13 +356,7 @@ lemma PlaceData.IsPairingKernel.enorm_partialCorrelation_mul_of_mem_unipotentBel
     {k : T.G → T.G → ℂ} {d n : T.G} {l : ℕ}
     (hK : F.IsPairingKernel j k d) (hn : n ∈ unipotentBelow l) (g y : T.G) :
     ‖F.partialCorrelation (l + 1) k g (n * y)‖ₑ = ‖F.partialCorrelation (l + 1) k g y‖ₑ := by
-  -- The two correlations differ by a value of `ψ`, which has modulus `1`.
-  have h_law : F.partialCorrelation (l + 1) k (1 * g) (n * y) =
-      ψ (F.levelUnit⁻¹.val * (simpleRootSum (d * n * d⁻¹) - simpleRootSum 1)) *
-        F.partialCorrelation (l + 1) k g y :=
-    hK.equivariance (one_mem _) hn g y
-  rw [one_mul] at h_law
-  simp [h_law, ← ofReal_norm]
+  simpa using hK.enorm_equivariance (one_mem _) hn g y
 
 /-- The measure of the `ν` in the unipotent group of the first `l` floors for which `g⁻¹ ν y` lies
 in the position ball. -/
@@ -400,17 +401,15 @@ lemma Gauge.measurable_cutSquare {k : T.G → T.G → ℂ} {d : T.G} (hK : F.IsP
 `unipotentBelow a`, and let `g⁻¹ ν₀ n₀ y` lie in the position ball `Γ.positionsOfSize`. Then there
 are `t` in `partialUnitriangularGroup (a + 1) ⊓ floorGroup a` and `ν` in `unipotentBelow (a + 1)`
 with two properties. First, the matrix `t ν g` has size 1 for the gauge `Γ`. Second, for each `n` in
-the Heisenberg group with `n y` in `Γ.closeBelow a g`, some vector `v` differs from (t n₀ (t n)⁻¹ -
-1) e*_a by a combination of the e_b, b < a (`CongrBelow`), and has size 17 after division by the
-level unit `F.levelUnit`. -/
+the Heisenberg group with `n y` in `Γ.closeBelow a g`, the dual column (t n₀ (t n)⁻¹ - 1) e*_a,
+divided by the level unit `F.levelUnit`, has size 17 (`Size.HasDualColumnSize`). -/
 lemma Gauge.exists_center_of_isNear (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
     (h_near : F.IsNear (a + 1) g) (hn₀ : n₀ ∈ floorUnipotent a) (hν₀ : ν₀ ∈ unipotentBelow a)
     (hy₀ : g⁻¹ * (ν₀ * (n₀ * y)) ∈ Γ.positionsOfSize) :
     ∃ t ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a, ∃ ν ∈ unipotentBelow (a + 1),
       Γ.HasMatrixSize 1 (t * ν * g).val.val ∧
-      ∀ n ∈ floorUnipotent a, n * y ∈ Γ.closeBelow a g → ∃ v : 𝔰.BesselIndex → A,
-        CongrBelow a (((t * n₀ * (t * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar a) 1) v ∧
-        F.levelUnit⁻¹.val • v ∈ Γ.vecsOfSize 17 := by
+      ∀ n ∈ floorUnipotent a, n * y ∈ Γ.closeBelow a g →
+        Γ.HasDualColumnSize a F.levelUnit 17 (t * n₀ * (t * n)⁻¹) := by
   -- Write the element `ξ` that moves `g` into the box as `t * ν`. The point `t ν ν₀ n₀ y` is close
   -- to `ξ g`, and its translate by `t n (t n₀)⁻¹` lies in `Γ.closeBelow a (ξ g)`.
   obtain ⟨ξ, hξ, h_box⟩ := h_near
@@ -443,7 +442,7 @@ lemma Gauge.exists_center_of_isNear (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
     convert hy₀ using 1; group
   have h_inv : (t * n * (t * n₀)⁻¹)⁻¹ = t * n₀ * (t * n)⁻¹ := by group
   rw [← h_inv]
-  exact Γ.exists_lift_of_mem_closeBelow a h_box h_start h_move h_close
+  exact Γ.hasDualColumnSize_of_mem_closeBelow a h_box h_start h_move h_close
 
 /-- One floor up. Let `Γ` be a gauge (size bounds for the place data `F`), `k` a pairing kernel for
 `F` whose twist `d` commutes with G^(j) = `floorGroup j`, and `j ≤ l ≤ ϱ`. The cut square
@@ -505,9 +504,7 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
         hK.isNear_of_partialCorrelation_ne_zero h_up⟩
     have h_centre : ∀ n₀ ∈ S, ∃ t ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a,
         ∃ ν ∈ unipotentBelow (a + 1), Γ.HasMatrixSize 1 (t * ν * g).val.val ∧
-          ∀ n ∈ S, ∃ v : 𝔰.BesselIndex → A,
-            CongrBelow a (((t * n₀ * (t * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar a) 1) v ∧
-            F.levelUnit⁻¹.val • v ∈ Γ.vecsOfSize 17 := by
+          ∀ n ∈ S, Γ.HasDualColumnSize a F.levelUnit 17 (t * n₀ * (t * n)⁻¹) := by
       rintro n₀ ⟨hn₀, ⟨ν₀, hν₀, hy₀⟩, h_near⟩
       obtain ⟨t, ht, ν, hν, h_size, h_lift⟩ := Γ.exists_center_of_isNear a h_near hn₀ hν₀ hy₀
       exact ⟨t, ht, ν, hν, h_size, fun n ⟨hn, h_close, _⟩ ↦ h_lift n hn h_close⟩

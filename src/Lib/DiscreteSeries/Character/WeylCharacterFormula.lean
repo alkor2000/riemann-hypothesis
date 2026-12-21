@@ -9,6 +9,7 @@ import Mathlib.LinearAlgebra.Matrix.Permutation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.Analysis.Fourier.Torus.FiniteCharacter
 public import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 public import Lib.GLn.SchurModule.SchurMatrix
 public import Lib.General.Groups.BesselGroups
@@ -226,7 +227,7 @@ lemma torusEval_rootProd_ne_zero {x : n → Circle} (hx : Injective x) :
 `w` that preserve `ε` and satisfy `ν ∘ w = γ`. -/
 lemma alternant_apply (γ : n → ℤ) :
     (alternant ε ν).coeff γ = ∑ w : Perm n, if ε ∘ w = ε ∧ ν ∘ w = γ then (w.sign : ℂ) else 0 := by
-  simp [alternant, ite_and, Finsupp.single_apply, sum_ite]
+  simp [alternant, ite_and, Finsupp.single_apply, sum_ite, eq_comm]
 
 /-- At a point `x` of the torus, the alternant of `ν` is the determinant of the matrix with
 `(a, b)` entry `x a ^ ν b` if `ε a = ε b` and `0` otherwise. -/
@@ -255,14 +256,12 @@ lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P :
 
 /-- A Laurent polynomial is determined by its values on the torus. -/
 lemma eq_of_torusEval_eq (h_eval : ∀ x : n → Circle, torusEval x P = torusEval x Q) : P = Q := by
-  -- On the unit torus the monomials are the characters `mFourier`, which are orthonormal in `L²`,
-  -- hence linearly independent.
-  have h_indep : LinearIndependent ℂ (mFourier (d := n)) :=
-    orthonormal_mFourier.linearIndependent.of_comp _
+  -- On the unit torus the monomials are the characters `mFourier`.
   have h_value (R : ℂ[n → ℤ]) (t : UnitAddTorus n) :
-      Finsupp.linearCombination ℂ mFourier R.coeff t = torusEval (fun a ↦ (t a).toCircle) R := by
-    simp [torusEval_eq_sum, Finsupp.sum, Finsupp.linearCombination, mFourier, toCircle_zsmul]
-  exact ext (h_indep (ContinuousMap.ext fun t ↦ by rw [h_value, h_value, h_eval]))
+      (Pi.basisFun ℤ n).torusEval R t = torusEval (fun a ↦ (t a).toCircle) R := by
+    simp [Module.Basis.torusEval_apply, torusEval_eq_sum, mFourier, toCircle_zsmul]
+  exact (Pi.basisFun ℤ n).torusEval_injective Function.injective_id
+    (ContinuousMap.ext fun t ↦ by rw [h_value, h_value, h_eval])
 
 /-- Weierstrass approximation on a torus: Laurent polynomials are uniformly dense in the
 continuous complex functions on (S¹)ⁿ. -/
@@ -307,16 +306,18 @@ lemma torusEval_comp_eq_mul_iff {c : ℂ} :
 
 end
 
-/-- Alternants are antisymmetric under the Weyl group of `K`: the coefficient of `x ^ γ` in
-`alternant ε ν` is antisymmetric as a function of `γ`. -/
-lemma isWeylAntisymm_alternant : IsWeylAntisymm ε (alternant ε ν).coeff := by
-  -- By `torusEval_comp_eq_mul_iff` it is enough to permute `x`. This permutes the rows of the
-  -- determinant in `torusEval_alternant`, which multiplies it by `w.sign`.
-  intro w hw
-  refine (torusEval_comp_eq_mul_iff w).1 fun x ↦ ?_
+/-- On the torus, permuting the coordinates by an element `w` of the Weyl group of `K` multiplies
+the alternant by the sign of `w`, since it permutes the rows of the determinant. -/
+lemma torusEval_alternant_comp (hw : ε ∘ w = ε) (x : n → Circle) :
+    torusEval (x ∘ w) (alternant ε ν) = w.sign * torusEval x (alternant ε ν) := by
   rw [torusEval_alternant, torusEval_alternant, ← det_permute]
   congr with a b
   simp [show ε (w a) = ε a from congrFun hw a]
+
+/-- Alternants are antisymmetric under the Weyl group of `K`: the coefficient of `x ^ γ` in
+`alternant ε ν` is antisymmetric as a function of `γ`. -/
+lemma isWeylAntisymm_alternant : IsWeylAntisymm ε (alternant ε ν).coeff :=
+  fun w hw ↦ (torusEval_comp_eq_mul_iff w).1 (torusEval_alternant_comp w hw)
 
 /-- Let `K = maxCompactU ε`, and let `diagTorusK x` be the diagonal matrix with entries `x`. If `f`
 on the torus and `d` on `K` satisfy `d (y * diagTorusK x * y⁻¹) = f x` for all `y` and `x`, then `f`
@@ -398,14 +399,15 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
   · simp [comm]
   rintro ⟨hw, h_eq⟩
   -- Let `i` be the moved index of largest `l`, and `w j = i`; `w i` and `j` are moved too.
-  obtain ⟨i, hi, h_max⟩ := w.support.exists_max_image l
-    (nonempty_of_ne_empty (mt Perm.support_eq_empty_iff.1 h_ne))
+  obtain ⟨i, hi, h_max⟩ := w.supportFinset.exists_max_image l
+    (nonempty_of_ne_empty (mt Perm.supportFinset_eq_empty_iff.1 h_ne))
   obtain ⟨j, hj⟩ := w.surjective i
-  have hwi_ne : w i ≠ i := Perm.mem_support.1 hi
+  have hwi_ne : w i ≠ i := Perm.mem_supportFinset_iff.1 hi
   have hwi : l (w i) < l i :=
-    (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
+    (h_max (w i) (Perm.apply_mem_supportFinset.2 hi)).lt_of_ne (hl.ne hwi_ne)
   have hj_ne_i : j ≠ i := fun h ↦ hwi_ne (h ▸ hj)
-  have hj_supp : j ∈ w.support := Perm.mem_support.2 fun h ↦ hj_ne_i (h.symm.trans hj)
+  have hj_supp : j ∈ w.supportFinset :=
+    Perm.mem_supportFinset_iff.2 fun h ↦ hj_ne_i (h.symm.trans hj)
   have hji : l j < l i := (h_max j hj_supp).lt_of_ne (hl.ne hj_ne_i)
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm

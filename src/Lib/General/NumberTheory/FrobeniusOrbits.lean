@@ -1,8 +1,8 @@
 module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
-import Mathlib.Dynamics.PeriodicPts.Defs
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
@@ -86,15 +86,10 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star :
   -- Conjugation moves `i` modulo `w`: `conj i - i = -(2 * i)`, where `2 ∉ w` and `i` is a unit.
   have hi_unit : IsUnit i := .of_mul_eq_one (-i) (by simp [hi_sq])
   have hne : ∃ x, IsCMField.ringOfIntegersComplexConj E x - x ∉ w.asIdeal := by
-    refine ⟨i, fun h ↦ ?_⟩
-    have h_mul : 2 * i ∈ w.asIdeal := by
-      have h_eq : IsCMField.ringOfIntegersComplexConj E i - i = -(2 * i) := by
-        change star i - i = -(2 * i)
-        rw [hi_star]
-        ring
-      rwa [h_eq, neg_mem_iff] at h
-    have hi_notMem : i ∉ w.asIdeal := w.asIdeal.notMem_of_isUnit hi_unit
-    exact h_two ((w.isPrime.mem_or_mem h_mul).resolve_right hi_notMem)
+    refine ⟨i, ?_⟩
+    change star i - i ∉ w.asIdeal
+    rw [hi_star, show -i - i = -(2 * i) by ring, neg_mem_iff]
+    exact fun h ↦ (w.isPrime.mem_or_mem h).elim h_two (w.asIdeal.notMem_of_isUnit hi_unit)
   rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
   exact ⟨_, (IsCMField.natCard_quotient_eq_sq w.asIdeal hw_map hne).symm,
     IsCMField.natCard_quotient_under_mod_four_eq_three w.asIdeal hw_map hi2 h_two⟩
@@ -185,15 +180,6 @@ include hP hx
 lemma root_pow_card_pow_eq_self_iff {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n := by
   simpa only [Nat.card_eq_fintype_card] using TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx
 
-/-- The Frobenius orbit of a root of an irreducible polynomial has minimal period equal to
-the degree of the polynomial. -/
-private lemma minimalPeriod_frobenius_of_root :
-    Function.minimalPeriod (fun y : K ↦ y ^ Nat.card k) x = P.natDegree := by
-  rw [← Nat.dvd_right_iff_eq]
-  intro n
-  simpa only [← Function.isPeriodicPt_iff_minimalPeriod_dvd, Function.IsPeriodicPt,
-    Function.IsFixedPt, pow_iterate] using root_pow_card_pow_eq_self_iff hP hx (n := n)
-
 end RootPeriod
 
 omit [Finite k] in
@@ -204,13 +190,7 @@ lemma natDegree_eq_div_gcd_of_common_root (k' : Type*) [Field k'] [Finite k'] [A
     {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) :
     Q.natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') := by
   let : Finite k := Finite.of_injective _ (algebraMap k k').injective
-  have h_iterate :
-      (fun y : K ↦ y ^ Nat.card k)^[Module.finrank k k'] = fun y ↦ y ^ Nat.card k' := by
-    funext y
-    rw [pow_iterate, ← Module.natCard_eq_pow_finrank (K := k) (V := k')]
-  rw [← minimalPeriod_frobenius_of_root hQ hxQ, ← h_iterate,
-    Function.minimalPeriod_iterate_eq_div_gcd Module.finrank_pos.ne',
-    minimalPeriod_frobenius_of_root hP hxP]
+  exact hP.natDegree_eq_div_gcd_of_aeval_eq_zero hQ hxP hxQ
 
 section IrreducibleRoot
 

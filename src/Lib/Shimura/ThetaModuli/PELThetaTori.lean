@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Algebra.Module.ZLattice.TorsionPoints
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.RingTheory.Valuation.Basic
 public import Lib.Shimura.ThetaModuli.FlatClosure
@@ -318,7 +319,7 @@ lemma fourierChar_polarisationForm {a : 𝔸f E}
   -- Both sides are values of `ψf E`; compare their arguments in the finite adeles.
   rw [polarisationForm_toRealVectors, ← ψf_coe]
   congr 1
-  rw [xiForm, frameCoords_eq_mulVec, frameCoords_eq_mulVec, star_mulVec_dotProduct, mulVec_mulVec]
+  rw [xiForm, frameCoords_eq_mulVec, frameCoords_eq_mulVec, Matrix.star_mulVec_dotProduct, mulVec_mulVec]
   simp [dotProduct, RingHom.map_mulVec, ← gram_inv_of_gram_eq h_gram, smul_mulVec,
     Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -618,6 +619,12 @@ lemma dualLattice_periodLattice : x.automorphyForm.dualLattice = x.latticeOver D
   rw [← inf_of_le_left x.dualLattice_le_latticeOver_top,
     x.dualLattice_inf_latticeOver_top D.mem_dualTorsion]
 
+/-- The Lagrangian subgroup is its own annihilator, so the lattice above it is self-dual. -/
+private lemma dualLattice_latticeOver_lagrangian :
+    x.automorphyForm.dualLattice (L := x.latticeOver D.lagrangian) = x.latticeOver D.lagrangian :=
+  (inf_of_le_left x.dualLattice_le_latticeOver_top).symm.trans
+    (x.dualLattice_inf_latticeOver_top D.mem_lagrangian)
+
 /-- The lattice over `D.lagrangian` is discrete. -/
 instance discreteTopology_latticeOver_lagrangian : DiscreteTopology (x.latticeOver D.lagrangian) :=
   -- `x.latticeOver D.lagrangian` lies in `x.latticeOver D.dualTorsion`, the dual lattice of
@@ -703,11 +710,7 @@ lemma mem_lagrangian_of_bicharacter_sq
   -- Since `D.lagrangian` is its own annihilator, it suffices that `riemannForm (x.torsionLift s) l`
   -- is integral on `x.latticeOver D.lagrangian`.
   suffices h_dual : x.torsionLift s ∈ x.automorphyForm.dualLattice (L := x.latticeOver D.lagrangian)
-    by
-    have h_top : x.torsionLift s ∈ x.latticeOver ⊤ := by simp [torsionLift]
-    have h_mem : x.torsionLift s ∈ x.latticeOver D.lagrangian :=
-      (x.dualLattice_inf_latticeOver_top D.mem_lagrangian).le ⟨h_dual, h_top⟩
-    simpa [torsionLift] using h_mem
+    by simpa [torsionLift] using x.dualLattice_latticeOver_lagrangian.le h_dual
   intro l ⟨y, hyL, hyl⟩
   have hyT : frameTorsionClass g y ∈ D.dualTorsion := D.lagrangian_le_dualTorsion hyL
   -- The character value has consecutive powers equal to one, of degrees `2 τ` and `2 τ + 1`.
@@ -739,14 +742,11 @@ lemma exists_generator_thetaSpace :
       θ ≠ 0 ∧ ∀ f : x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian) x.multiplier,
         ∃ c : ℂ, c • θ = f := by
   -- The lattice is its own dual, and the square of the dimension is its index in the dual.
-  have h_self_dual :
-      x.automorphyForm.dualLattice (L := x.latticeOver D.lagrangian) = x.latticeOver D.lagrangian :=
-    (inf_of_le_left x.dualLattice_le_latticeOver_top).symm.trans
-      (x.dualLattice_inf_latticeOver_top D.mem_lagrangian)
   have h_finrank :
       Module.finrank ℂ (x.automorphyForm.thetaSpace (L := x.latticeOver D.lagrangian) x.multiplier)
         = 1 := by
-    simpa [h_self_dual] using x.isAppellHumbert_latticeOver_lagrangian.finrank_thetaSpace_sq
+    simpa [x.dualLattice_latticeOver_lagrangian] using
+      x.isAppellHumbert_latticeOver_lagrangian.finrank_thetaSpace_sq
   exact finrank_eq_one_iff'.1 h_finrank
 
 /-- A chosen generator of the line of theta functions for the lattice over the Lagrangian
@@ -944,7 +944,7 @@ private lemma thetaNorm_one_eq_one (B : LatticeForm x.periodLattice) {f : V → 
     (hf : Differentiable ℂ f) (hf_ne : f ≠ 0) : B.thetaNorm 1 f = 1 := by
   obtain ⟨w, hw⟩ : ∃ w : x.periodLattice.torsionPoints, f w ≠ 0 := by
     by_contra! h_zero
-    exact hf_ne (eq_zero_of_torsionPoints hf.continuous h_zero)
+    exact hf_ne (hf.continuous.eq_zero_of_vanishes_on_torsionPoints h_zero)
   apply IsGreatest.csSup_eq
   refine ⟨⟨w, ?_⟩, ?_⟩
   · rw [LatticeForm.sizeAt, Valuation.one_apply_eq_one_iff]

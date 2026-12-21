@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TotalExternalProduct
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.ExternalProduct
 public import Lib.Cohomology.Etale.BijectiveComparisons -- shake: keep (instance attribute)
 
 /-!

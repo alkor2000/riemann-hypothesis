@@ -29,8 +29,8 @@ in `X₀ = ℂ ^ κ` runs over a sphere.
 One can find the measure on the frames over `Z` by letting both frames vary and dividing two
 equalities of fibre measures, the one on pairs of frames, which are tuples of `2 (ϱ + 1)` vectors
 with an invertible Gram matrix, by the one on frames. Here a fibre measure enters only through the
-relation of being at most it (`New.LeFibreMeasure`); the measure over `Z` is computed directly in
-coordinates as a lower bound, and the fibre measure on frames is used as an upper bound.
+relation of being at most it (`TauCeti.IsLeFiberMeasure`); the measure over `Z` is computed directly
+in coordinates as a lower bound, and the fibre measure on frames is used as an upper bound.
 
 * `New.RealPlace.lintegral_eq_lintegral_sphereMass_mul_dualFrameOfGram`: Lebesgue measure on the
   tuples dual to the frame, in terms of their Gram matrix and of `R°`.
@@ -244,25 +244,16 @@ theorem lintegral_neg_single_add_freeCols_mulVec_eq {K : (𝔰.BesselIndex → �
           (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ a + 𝔰.definiteCols *ᵥ x) =
         -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ h.val.val *ᵥ x) +
           𝔰.definiteCols *ᵥ h.val.val *ᵥ x := by
-    have hz : Pi.single 𝔰.z (1 : ℂ) = 𝔰.zCol *ᵥ fun _ ↦ 1 := by
-      ext i; simp [inclMatrix, mulVec, dotProduct, Pi.single_apply, Matrix.one_apply]
-    have h_dz : 𝔰.definiteColsᴴ * 𝔰.zCol = 0 := inclMatrix_gram_eq_zero (by simp)
-    have h_di : 𝔰.definiteColsᴴ * 𝔰.isotropicCols = 0 := inclMatrix_gram_eq_zero (by simp)
-    have h_uz : 𝔰.dualColsᴴ * 𝔰.zCol = 0 := inclMatrix_gram_eq_zero (by simp)
-    have h_ui : 𝔰.dualColsᴴ * 𝔰.isotropicCols = 0 := inclMatrix_gram_eq_zero (by simp)
+    -- The product fixes the frame, hence both z and all the isotropic columns.
+    have h_fix := mul_embedH_mem_besselFixer (unipotentOf_mem_besselU0 q) h
+    have h_z : (unipotentOf q * embedH h).val.val *ᵥ Pi.single 𝔰.z 1 = Pi.single 𝔰.z 1 := by
+      rw [mulVec_single_one]
+      ext i
+      simpa [Matrix.one_apply, Pi.single_apply] using h_fix i 𝔰.z ⟨𝔰.top, besselFrame_top⟩
+    have h_iso : (unipotentOf q * embedH h).val.val * 𝔰.isotropicCols = 𝔰.isotropicCols := by
+      rw [isotropicCols, mul_inclMatrix]
+      exact Matrix.ext fun i a ↦ h_fix i _ ⟨a.castSucc, besselFrame_castSucc a⟩
     have h_ud : 𝔰.dualColsᴴ * 𝔰.definiteCols = 0 := inclMatrix_gram_eq_zero (by simp)
-    have h_emb_z : (embedH h).val.val * 𝔰.zCol = 𝔰.zCol := by
-      simp only [coe_embedH, actOnCols, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
-        Matrix.mul_assoc, h_dz, Matrix.mul_zero, sub_zero, add_zero]
-    have h_emb_iso : (embedH h).val.val * 𝔰.isotropicCols = 𝔰.isotropicCols := by
-      simp only [coe_embedH, actOnCols, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
-        Matrix.mul_assoc, h_di, Matrix.mul_zero, sub_zero, add_zero]
-    have h_uni_z : (unipotentOf q).val.val * 𝔰.zCol = 𝔰.zCol := by
-      simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
-        Matrix.mul_assoc, h_dz, h_uz, Matrix.mul_zero, sub_zero, add_zero]
-    have h_uni_iso : (unipotentOf q).val.val * 𝔰.isotropicCols = 𝔰.isotropicCols := by
-      simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
-        Matrix.mul_assoc, h_di, h_ui, Matrix.mul_zero, sub_zero, add_zero]
     have h_uni_def : (unipotentOf q).val.val * 𝔰.definiteCols =
         𝔰.definiteCols + 𝔰.isotropicCols * q.1 := by
       simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
@@ -270,10 +261,8 @@ theorem lintegral_neg_single_add_freeCols_mulVec_eq {K : (𝔰.BesselIndex → �
         Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero]
     have h_mul_val : (unipotentOf q * embedH h).val.val =
         (unipotentOf q).val.val * (embedH h).val.val := rfl
-    rw [hz, mulVec_add, mulVec_add, mulVec_neg, mulVec_mulVec, mulVec_mulVec, mulVec_mulVec,
-      h_mul_val, Matrix.mul_assoc _ _ 𝔰.zCol, h_emb_z, h_uni_z,
-      Matrix.mul_assoc _ _ 𝔰.isotropicCols, h_emb_iso, h_uni_iso,
-      Matrix.mul_assoc _ _ 𝔰.definiteCols, embedH_mul_definiteCols,
+    rw [mulVec_add, mulVec_add, mulVec_neg, h_z, mulVec_mulVec, h_iso, mulVec_mulVec,
+      h_mul_val, Matrix.mul_assoc _ _ 𝔰.definiteCols, embedH_mul_definiteCols,
       ← Matrix.mul_assoc _ 𝔰.definiteCols, h_uni_def, Matrix.add_mul, add_mulVec,
       Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_add]
     abel
@@ -639,8 +628,8 @@ theorem leGramFiber_gramSectionMeasure :
       ← withDensity_congr_ae h_density]
     exact Measure.map_congr (withDensity_absolutelyContinuous μ (density t₀) h_point)
   rw [LeGramFiber, h_law]
-  exact .of_coordinates (ψ := tuple) (w := density) (by fun_prop) (by fun_prop) (by fun_prop)
-    Filter.univ_mem (fun t _ ↦ h_fibre t) h_cont h_le
+  exact isLeFiberMeasure_of_coordinates (ψ := tuple) (w := density) (by fun_prop) (by fun_prop)
+    (by fun_prop) Filter.univ_mem (fun t _ ↦ h_fibre t) h_cont h_le
 
 /-- The mean value inequality. For measurable `f ≥ 0` on `G₁`, the integral of `f (s' γ_Z s)` over
 `s, s'` in the fixer `R°` of the frame and `Z` in the open cell, with density `c 𝗀(Z) ^ (k - 1)`, is

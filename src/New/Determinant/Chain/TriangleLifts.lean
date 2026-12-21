@@ -478,7 +478,8 @@ lemma mem_triangleBase_of_inner_eq_inner_triangleFirstLift
   calc ⟪π u v, π u x⟫ = ⟪a y, a x⟫ := by rw [inner_formRep, hv]
     _ = ⟪c • a (π u y), c • a (π u x)⟫ := by rw [← h_move, ← h_move, inner_formRep]
     _ = ⟪a y, a (π u x)⟫ := by
-      simp [h_fixed, mul_comm _ (conj c), ← mul_assoc, conj_mul', hc]
+      simp [h_fixed, inner_smul_left, inner_smul_right, mul_comm _ (conj c), ← mul_assoc,
+        conj_mul', hc]
     _ = ⟪v, π u x⟫ := (hv _).symm
 
 /-- The inner product formula for `a = triangleFirstLift z ϑ i`, which copies a form from the corner
@@ -625,8 +626,8 @@ lemma triangleTransposedLift_eq_sum (Φ : D.EdgePoly z n (n + 1)) (Ψ : D.EdgeDa
     (y : D.TriangleForm z i (n + 1)) :
     D.triangleTransposedLift z ϑ i n Φ Ψ y =
       ∑ η : Matrix (D.GridIndex z 0 (n + 1)) (D.GridIndex z 0 n) (triangleModulus z ϑ).ResidueRing,
-        Ψ η • D.triangleTransposedLift z ϑ i n Φ (Pi.single η 1) y := by
-  apply modTransposedLift_eq_sum
+        Ψ η • D.triangleTransposedLift z ϑ i n Φ (Pi.single η 1) y :=
+  modTransposedLift_eq_sum ..
 
 /-- The reversed lift `triangleReversedLift` with finite datum `Ψ` equals the sum, over matrices `η`
 modulo `triangleModulus z ϑ`, of `Ψ η` times the lift with the datum `Pi.single η 1`. -/
@@ -634,8 +635,8 @@ lemma triangleReversedLift_eq_sum (Φ : D.EdgePoly z (n + 1) n) (Ψ : D.EdgeDatu
     (y : D.TriangleForm z (i + 1) n) :
     D.triangleReversedLift z ϑ i n Φ Ψ y =
       ∑ η : Matrix (D.GridIndex z 0 n) (D.GridIndex z 0 (n + 1)) (triangleModulus z ϑ).ResidueRing,
-        Ψ η • D.triangleReversedLift z ϑ i n Φ (Pi.single η 1) y := by
-  apply modTransposedLift_eq_sum
+        Ψ η • D.triangleReversedLift z ϑ i n Φ (Pi.single η 1) y :=
+  modTransposedLift_eq_sum ..
 
 /-- The Fourier transform of the complex conjugate of a finite datum, a datum for the edge read
 backwards. -/

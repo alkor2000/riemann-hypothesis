@@ -661,14 +661,11 @@ lemma lastPathToAlgForm_lastPathConjDelta :
 /-- `lastPathLevel ϑ false 0` is the principal level of `gridModulus ϑ`, which lies in `levelY`. -/
 private lemma lastPathLevel_false_zero_le_levelY :
     lastPathLevel ϑ false 0 ≤ D.levelY ϑ D.m := by
-  refine Subgroup.map_mono fun k hk ↦ funext fun i ↦ Units.ext ?_
-  -- Reduction modulo the place of index `i` factors through reduction modulo `gridModulus ϑ`.
+  refine Subgroup.map_mono fun k hk ↦ (LevelPlaces.ker_reductionGL_eq _).le ?_
+  -- Reduction to the triangle modulus `π_M Q` factors through the grid modulus.
   have h_red : (gridModulus ϑ).reductionGL k = 1 := hk
-  have h_place : (D.levelPlaces ϑ.toTameChar).placeAt i ∈ (gridModulus ϑ).places :=
-    places_levelModulus.ge ⟨i, rfl⟩
-  exact (Rows.reductionGL_map_modulusResidue _ h_place k).symm.trans <| by
-    rw [h_red, Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
-    rfl
+  have h_map := congrArg (GeneralLinearGroup.map (reduceToTriangle ϑ false)) h_red
+  exact (Units.ext Modulus.factor_reductionGL).symm.trans (h_map.trans (map_one _))
 
 /-- Let `ϑ` be an `m`-fold twist, `x` a finite point of `Y_m`, `v` a vector of the dual weight,
 `δ = lastPathConjDelta ϑ x v` the delta form on `Y_m` with value `v` on the class of `x`, and `φ` a
@@ -759,7 +756,7 @@ lemma integral_lastPathConjDelta_mul (y : D.principalForms (D.spaceY 0)) :
           ((D.lowerChain ϑ y).val x) :=
       (congrFun (congrArg Subtype.val (h_fix k.val k.property)) _).trans
         ((D.lowerChain ϑ y).property.2 γ x)
-    simp only [MonoidHom.one_apply, one_smul, L, AddMonoidHom.mk'_apply, h_value]
+    simp only [one_apply, one_smul, L, AddMonoidHom.mk'_apply, h_value]
     exact D.isDualPairing_dualPairing.invariant ℂ _ v ((D.lowerChain ϑ y).val x)
   rw [h_integral, classIntegral_eq_classSum, h_sum]
   · simp [L, field, -Fintype.card_pi]
@@ -969,7 +966,7 @@ lemma span_isShort_eq_top_gridLevelForms : span ℂ {φ : D.gridLevelForms D.m |
     (D.classAut_eq_bot_of_le_chosenLevel (D.principalLevel_le_chosenLevel piM_dvd_gridLevelGen)
       h_card) P.conductor_mem_differentIdeal
     (by grw [boxes_lastPathColumns_le_natB_mul true zero_le, h_card]) _,
-    map_span, LinearEquiv.coe_coe, e.image_eq_preimage_symm]
+    map_span, LinearEquiv.coe_toLinearMap, e.image_eq_preimage_symm]
   · rfl
   · grw [shortBasisConst, h_card]
     exact le_exp_of_log_le (D.le_of_hasLogBound (by scale_split D))

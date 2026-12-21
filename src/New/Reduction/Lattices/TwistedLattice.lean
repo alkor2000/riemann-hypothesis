@@ -79,8 +79,6 @@ abbrev place : PadicPlace ι.prime := ⟨complexToCp ι.iso⟩
 abbrev valuationSubring : ValuationSubring ℂ :=
   (NormedField.valuation.comap ι.place.ιₚ).valuationSubring
 
-lemma bar_snd_apply (z : ℂ) : ι.bar.iso z = ι.iso (starRingEnd ℂ z) := rfl
-
 /-- The embedding `ℂ → ℂ_l` given by `ι ∣ l` induces the same absolute value on `ℂ` as `ι`. -/
 lemma norm_place (x : ℂ) : ‖ι.place.ιₚ x‖ = ‖ι.iso x‖ := norm_algebraMap' ℂ_[ι.prime] (ι.iso x)
 
@@ -211,19 +209,20 @@ lemma IndexLe.of_comp_equiv {y : S → V} {δ : ℝ} (f : S' ≃ S) (hy : L.Inde
 /-- Let `L` be a twisted lattice on `V`, and let `e l ≥ 0` with `∑ e l log l ≤ δ` over every finite
 set of primes. Suppose that for every prime `l` and every `ι ∣ l` (so `l = ι.prime`) the family `y`
 lies in an `𝒪_ι`-module `M` all of whose finite families are taken into the vectors integral at `ι`
-by matrices with determinant dividing `l ^ j` (`New.ColengthDvd`), where `j ≤ e l`. Then `y` has
-index at most `δ` (`IndexLe`): for some `δ_l ≥ 0` with `∑ δ_l log l ≤ δ` and each `ι ∣ l`, a matrix
-`u` over `𝒪_ι` with `‖ι (det u)‖ ≥ l ^ (-δ_l)` takes `y` into the vectors integral at `ι`. -/
+by matrices with determinant dividing `l ^ j` (`Submodule.ColengthDvd`), where `j ≤ e l`.
+Then `y` has index at most `δ` (`IndexLe`): for some `δ_l ≥ 0` with `∑ δ_l log l ≤ δ` and
+each `ι ∣ l`, a matrix `u` over `𝒪_ι` with `‖ι (det u)‖ ≥ l ^ (-δ_l)` takes `y` into the vectors
+integral at `ι`. -/
 lemma indexLe_of_colengthDvd {n : ℕ} {y : Fin n → V} {δ : ℝ} {e : ℕ → ℝ}
     (he_nonneg : ∀ l : ℕ, 0 ≤ e l)
     (he_sum : ∀ U : Finset ℕ, (∀ l ∈ U, l.Prime) → ∑ l ∈ U, e l * log l ≤ δ)
     (h_local : ∀ ι : PrimePadicIso, ∃ (j : ℕ) (M : Submodule ι.valuationSubring V),
-      j ≤ e ι.prime ∧ (∀ i : Fin n, y i ∈ M) ∧ ColengthDvd M (L.integralVectors ι)
+      j ≤ e ι.prime ∧ (∀ i : Fin n, y i ∈ M) ∧ Submodule.ColengthDvd M (L.integralVectors ι)
         ((ι.prime : ℕ) ^ j)) :
     L.IndexLe y δ := by
   refine ⟨e, he_nonneg, he_sum, fun ι ↦ ?_⟩
   obtain ⟨j, M, hj, hy, h_colength⟩ := h_local ι
-  obtain ⟨u, hu_dvd, hu_mem⟩ := h_colength n y hy
+  obtain ⟨u, hu_dvd, hu_mem⟩ := h_colength.exists_matrix y hy
   set l : ℕ := (ι.prime : ℕ)
   refine ⟨u, ?_, hu_mem⟩
   calc (l : ℝ) ^ (-e l) ≤ (l : ℝ) ^ (-(j : ℝ)) :=
@@ -391,14 +390,17 @@ lemma norm_pow_mul_det_gram_le {n n' : ℕ} {y : Fin n → V}
   have hW : (ι.prime : ℝ) ^ (-a) ≤ ‖ι.iso W.det‖ := by
     have hdet : W.det = (u.det : ℂ) := (ι.valuationSubring.subtype.map_det u).symm
     simpa [hdet] using hu.le_norm_det
-  have hleft : ∀ i, ∑ k, U i k • L.lift ξ (y k) ∈ L.lattice ξ ι.bar := by
-    intro i
-    simpa [U, ← ValuationSubring.algebraMap_apply] using
-      mem_integralVectors.1 (hu'.sum_smul_mem i) ξ hξ
-  have hright : ∀ i, ∑ k, W i k • L.lift ξ (y k) ∈ L.lattice ξ ι := by
-    intro i
-    simpa [W, ← ValuationSubring.algebraMap_apply] using
-      mem_integralVectors.1 (hu.sum_smul_mem i) ξ hξ
+  -- A row carrying the family into the integral vectors stays integral under the allowed lift.
+  have h_integralRow (κ : PrimePadicIso) (hκ : L.IsAllowed κ.prime ξ)
+      {C : Matrix (Fin n) (Fin n) κ.valuationSubring}
+      (hC : κ.Carries C y (L.integralVectors κ) a) (i : Fin n) :
+      ∑ k, (C i k : ℂ) • L.lift ξ (y k) ∈ L.lattice ξ κ := by
+    simpa [← ValuationSubring.algebraMap_apply] using
+      mem_integralVectors.1 (hC.sum_smul_mem i) ξ hκ
+  have hleft : ∀ i, ∑ k, U i k • L.lift ξ (y k) ∈ L.lattice ξ ι.bar :=
+    h_integralRow ι.bar hξ hu'
+  have hright : ∀ i, ∑ k, W i k • L.lift ξ (y k) ∈ L.lattice ξ ι :=
+    h_integralRow ι hξ hu
   -- Pairings of the corrected vectors and the scaled new vectors are integral in all four cases.
   have h_bound := ι.norm_map_scaled_det_gram_le (L.lift ξ ∘ y) (L.lift ξ ∘ z) γ U W hU hW (by
     rintro (i | i) (j | j)

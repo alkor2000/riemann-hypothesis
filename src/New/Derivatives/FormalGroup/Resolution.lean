@@ -156,9 +156,8 @@ variable {R X : Type} [CommRing R]
 /-- Scaling every variable by `a` in the power series `g.subst (linearSeries c)`, i.e. `g` evaluated
 at the linear form `∑ c_i z_i`, gives `g.subst (linearSeries (a • c))`. -/
 lemma rescale_subst_linearSeries_eq_subst_smul [Fintype X] (a : R) (c : X → R) (g : PowerSeries R) :
-    rescale (fun _ : X ↦ a) (g.subst (linearSeries c)) = g.subst (linearSeries (a • c)) := by
-  rw [rescale_subst_linearSeries_eq_mul]
-  rfl
+    rescale (fun _ : X ↦ a) (g.subst (linearSeries c)) = g.subst (linearSeries (a • c)) :=
+  rescale_subst_linearSeries_eq_mul (fun _ ↦ a) c g
 
 /-- Applying a ring homomorphism `φ` to the coefficients turns a scaling of the variables by `a`
 into a scaling by `φ a`. -/
@@ -180,6 +179,15 @@ lemma Space.jetSeries_mul_eq_rescale {E n : Type} [Field E] [CMType E] [WeilData
   rw [coeff_rescale, Finsupp.prod, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply]
   simp only [coeff_apply, jetSeries_apply]
   ring
+
+/-- Mapping the coefficients of `V.jetSeries (a * b) f` along a ring homomorphism `φ : ℂ →+* S`
+scales the variables of `(V.jetSeries b f).map φ` by `φ a`. -/
+lemma Space.map_jetSeries_mul {E n S : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
+    [DecidableEq n] [CommSemiring S] {ε : n → ℤˣ} (V : Space E n ε) (φ : ℂ →+* S) (a b : ℂ)
+    (f : 𝒮 V) :
+    (V.jetSeries (a * b) f).map φ =
+      rescale (fun _ : NumberField.InfinitePlace E × n ↦ φ a) ((V.jetSeries b f).map φ) := by
+  rw [jetSeries_mul_eq_rescale, map_rescale]
 
 namespace CMLattice
 
@@ -206,8 +214,8 @@ lemma rescale_mem_multiSeriesRing {μ : I → X → ℂ_[p]} {H : MvPowerSeries 
   refine C.mem_multiSeriesRing_iff.2 ⟨G, ?_⟩
   have h_rescale (i : I) : rescale (fun _ : X ↦ a)
       ((taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) =
-        (taylorVia ιₚ C.translatedY).subst (linearSeries ((a • μ) i)) := by
-    rw [rescale_subst_linearSeries_eq_subst_smul, Pi.smul_apply]
+        (taylorVia ιₚ C.translatedY).subst (linearSeries ((a • μ) i)) :=
+    rescale_subst_linearSeries_eq_subst_smul a (μ i) _
   rw [rescale_eq_subst, subst_comp_subst_apply (C.hasSubst_translatedY_subst μ) (.smul_X _)]
   simp only [← rescale_eq_subst, h_rescale]
 
@@ -224,7 +232,7 @@ lemma pderiv_mem_multiSeriesRing [PrimeSevenModEight d]
   obtain ⟨G, rfl⟩ := C.mem_multiSeriesRing_iff.1 hH
   rw [pderiv_subst (C.hasSubst_translatedY_subst μ)]
   refine sum_mem fun i _ ↦ mul_mem ?_ ?_
-  · exact C.mem_multiSeriesRing_iff.2 ⟨pderiv i G, by rw [map_pderiv]⟩
+  · exact C.mem_multiSeriesRing_iff.2 ⟨pderiv i G, by rw [pderiv_map]⟩
   · -- The derivative of `y` lies in the ring `C.integralSeriesRing` of integral series in `y`.
     rw [pderiv_subst_linearSeries]
     exact C.smul_mem_multiSeriesRing (hμ i x) (subst_mem_multiSeriesRing μ

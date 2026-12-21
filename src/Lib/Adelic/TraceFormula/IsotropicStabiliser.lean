@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.RingTheory.PiTensorProduct
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
@@ -34,11 +34,19 @@ section
 
 variable {E : Type*} [CommRing E]
 
-/-- If `γ * A = A * r` and `s * A = 0`, then `γ + A * s` has the characteristic polynomial of
-`γ`. In words: `γ` keeps the span of the columns of `A`, and the added matrix has values in this
-span and maps it to `0`. -/
-lemma charpoly_add_mul_of_mul_eq_zero {γ A r s : Matrix n n E} (h_keeps : γ * A = A * r)
-    (h_zero : s * A = 0) : (γ + A * s).charpoly = γ.charpoly := by
+/-- If `A + B * D = 1`, then `A` acts as the identity on the kernel of `D`. -/
+private lemma mul_eq_self_of_add_mul_eq_one {A B D v : Matrix n n E}
+    (h_one : A + B * D = 1) (hv : D * v = 0) : A * v = v := by
+  calc A * v = (A + B * D) * v := by rw [add_mul, mul_assoc B D, hv, mul_zero, add_zero]
+    _ = v := by rw [h_one, one_mul]
+
+/-- If `γ * A = A * r` and `s * A = 0` for an `n × m` matrix `A`, then `γ + A * s` has the
+characteristic polynomial of `γ`. In words: `γ` keeps the span of the columns of `A`, and the added
+matrix has values in this span and maps it to `0`. -/
+lemma charpoly_add_mul_of_mul_eq_zero {m : Type*} [Fintype m] [DecidableEq m]
+    {γ : Matrix n n E} {A : Matrix n m E} {r : Matrix m m E} {s : Matrix m n E}
+    (h_keeps : γ * A = A * r) (h_zero : s * A = 0) :
+    (γ + A * s).charpoly = γ.charpoly := by
   -- The two products of the same two block matrices are block triangular, with the diagonal
   -- blocks `r`, `γ + A * s` and `r`, `γ`.
   have h_left : fromBlocks 1 0 A 1 * fromBlocks r s (-(A * r)) γ
@@ -127,8 +135,8 @@ lemma exists_mul_mul_eq_of_orthogonal_left :
     ∃ e : Matrix n n E, ∀ v : Matrix n n E, Xᴴ * (J * v) = 0 → Y * (e * v) = v := by
   obtain ⟨e, b, h_one⟩ := h.spans
   refine ⟨e, fun v hv ↦ ?_⟩
-  calc Y * (e * v) = (Y * e + b * (Xᴴ * J)) * v := by simp [add_mul, mul_assoc, hv]
-    _ = v := by rw [h_one, one_mul]
+  have hv' : (Xᴴ * J) * v = 0 := by rw [mul_assoc, hv]
+  simpa only [mul_assoc] using mul_eq_self_of_add_mul_eq_one h_one hv'
 
 /-- In an isotropic frame `(J, X, Y)`, every vector orthogonal to the columns of `Y` is a
 combination of those of `X`, with coefficients given by one matrix `c`: `Yᴴ J v = 0` implies
@@ -139,9 +147,8 @@ lemma exists_mul_mul_eq_of_orthogonal_right :
   have h_adjoint : eᴴ * Yᴴ + J * X * bᴴ = 1 := by
     simpa [h.isHermitian.eq] using congrArg conjTranspose h_one
   refine ⟨bᴴ * J, fun v hv ↦ h.isUnit.mul_left_cancel ?_⟩
-  calc J * (X * (bᴴ * J * v)) = (eᴴ * Yᴴ + J * X * bᴴ) * (J * v) := by
-        simp [add_mul, mul_assoc, hv]
-    _ = J * v := by rw [h_adjoint, one_mul]
+  have h_one' : J * X * bᴴ + eᴴ * Yᴴ = 1 := by rw [add_comm, h_adjoint]
+  simpa only [mul_assoc] using mul_eq_self_of_add_mul_eq_one h_one' hv
 
 /-- In an isotropic frame `(J, X, Y)`, where `X` spans `A` and `Y` spans `A^⊥`, an isometry `γ`
 keeps `A` exactly if it maps `A` into the orthogonal of `A^⊥`, because `A = (A^⊥)^⊥`. -/

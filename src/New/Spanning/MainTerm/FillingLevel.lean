@@ -115,7 +115,7 @@ class IsFillingData [P : IntegralPlace (LocProd T)]
   levelUnit_eq : F.levelUnit = S.ideleM.map (evalPlaces T)
 
 /-- A finite adele is integral off T for all sufficiently large finite sets T of finite places. -/
-lemma eventually_mem_integralOff (a : 𝔸f E) :
+lemma eventually_mem_integralOff {E : Type} [Field E] [NumberField E] (a : 𝔸f E) :
     ∀ᶠ T : Finset (FinPlace E) in Filter.atTop, a ∈ integralOff T := by
   -- It suffices that `T` contain the finitely many places where `a` is not integral.
   obtain ⟨S, hS⟩ := IsDedekindDomain.FiniteAdeleRing.exists_finset_mem_sIntegralAdeles a
@@ -129,7 +129,7 @@ number `S.N`. Here `ratIntegralOff T` is the ring of `T`-integers of `E`. -/
 theorem exists_places_integralOff (T₀ : Finset Eˣ) :
     ∃ T : Finset (FinPlace E),
       T.StarStable ∧
-      (∀ t ∈ T₀, t.val ∈ ratIntegralOff T ∧ t⁻¹.val ∈ ratIntegralOff T) ∧
+      (∀ t ∈ T₀, t ∈ (T : Set (FinPlace E)).unit E) ∧
       Fact (S.ideleM⁻¹.val ∈ integralOff T) ∧
       S.latticeBasis ∈ intGL 𝔰.BesselIndex (integralOff T) ∧
       (S.N : E)⁻¹ ∈ ratIntegralOff T := by
@@ -145,7 +145,8 @@ theorem exists_places_integralOff (T₀ : Finset Eˣ) :
       exact Finset.mem_union_left _ hv
   -- The other conditions ask finitely many adeles to be integral off `T`.
   refine (h_star.and_eventually ?_).exists
-  simp [mem_intGL, eventually_mem_integralOff, fact_iff, -eventually_atTop, -Sum.forall]
+  simp [mem_unit_iff_ratIntegralOff, mem_intGL, eventually_mem_integralOff, fact_iff,
+    -eventually_atTop, -Sum.forall]
 
 end
 
@@ -397,7 +398,8 @@ lemma forall_charOnPlaces_mul_eq_one_iff (a : LocProd T) :
 open Valued in
 /-- The product over the places `w` of `T` of the functions `1 + √(‖x w‖⁻¹ - 1)` is locally
 integrable. -/
-lemma locallyIntegrable_prod_one_add_sqrt :
+lemma locallyIntegrable_prod_one_add_sqrt {F : Type} [Field F] [NumberField F]
+    {T : Finset (FinPlace F)} :
     LocallyIntegrable fun x : LocProd T ↦ ∏ w : T, (1 + √(‖x w‖⁻¹ - 1)) := fun x ↦ by
   have h_loc (w : T) :
       ∃ C ∈ nhds (x w), IntegrableOn (fun y : LocField w.val ↦ 1 + √(‖y‖⁻¹ - 1)) C :=
@@ -407,10 +409,11 @@ lemma locallyIntegrable_prod_one_add_sqrt :
     (Integrable.fintype_prod_dep hC_int).mono_measure (restrict_pi_pi _ C).le⟩
 
 open Valued in
-/-- Let `x` lie in the product `LocProd T` of the completions of `E` at the places `w` of `T`. The
+/-- Let `x` lie in the product `LocProd T` of the completions of `F` at the places `w` of `T`. The
 generalized index of `x`, the inverse of `∏ w, ‖x w‖`, is at most the square of the product over
 `w ∈ T` of the numbers `1 + √(‖x w‖⁻¹ - 1)`. -/
-lemma ofReal_genIndex_le_enorm_prod_sq (x : LocProd T) :
+lemma ofReal_genIndex_le_enorm_prod_sq {F : Type} [Field F] [NumberField F]
+    {T : Finset (FinPlace F)} (x : LocProd T) :
     ENNReal.ofReal (genIndex x) ≤ ‖∏ w : T, (1 + √(‖x w‖⁻¹ - 1))‖ₑ ^ 2 := by
   have h_real (r : ℝ) : r ≤ (1 + √(r - 1)) ^ 2 := by grind [Real.sqrt_nonneg]
   calc
@@ -468,9 +471,8 @@ theorem exists_integralPlace [WeilData E] :
         fun_prop
       star_skewUnit := by simp [h_skew]
       measurePreserving_split := h_split
-      modulus_star_and_neg := by
-        simp [modulus]
-        simp [genIndex_eq_inv_prod_norm]
+      modulus_star_and_neg := fun _ ↦
+        ⟨by simp [modulus], by simp [modulus, genIndex_eq_inv_prod_norm]⟩
       map_mulVec_volume := h_det
       ae_isUnit := by simpa [Pi.isUnit_iff, -Subtype.forall] using! fun w ↦ ae_eval_ne _ w 0
       exists_locallyIntegrable_bound := ⟨_, locallyIntegrable_prod_one_add_sqrt, h_le⟩

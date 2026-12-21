@@ -527,6 +527,74 @@ private lemma tendsto_lintegral_mul_continuousMap_zero
   simpa [Φ, hf_zero] using tendsto_lintegral_filter_of_dominated_convergence _
     (.of_forall h_meas) (.of_forall fun a ↦ .of_forall (h_bound a)) h_integrable h_pointwise
 
+/-- The Heisenberg translation of `f` along the isotropic line `D₁` twisted by `h : G E t`. -/
+private noncomputable abbrev lineHeisenbergTranslate {n₁ : Type} [Fintype n₁] [DecidableEq n₁]
+    {s₁ : n₁ → ℤˣ} {S₁ : Space E n₁ s₁} (D₁ : S.Splitting S₁ Unit) (h : G E t)
+    (y : m × Unit → 𝔸 E) (f : 𝒮 (S.hom T)) : 𝒮 (S.hom T) :=
+  ϱ _ ((h⁻¹.adeleMatrix * T.dualFrame⁻¹.val).kronecker D₁.lCoordᵀ *ᵥ y) f
+
+/-- The largest distance of `lineHeisenbergTranslate T D₁ a.2 (a.1 • y) f` from `f` for `y ∈ Ω`
+and `f ∈ C`. -/
+private noncomputable abbrev lineHeisenbergModulus {n₁ : Type} [Fintype n₁] [DecidableEq n₁]
+    {s₁ : n₁ → ℤˣ} {S₁ : Space E n₁ s₁} (D₁ : S.Splitting S₁ Unit) (Ω : Set (m × Unit → 𝔸 E))
+    (C : Set (𝒮 (S.hom T))) (a : 𝔸 E × G E t) : ENNReal :=
+  sSup ((fun y : (m × Unit → 𝔸 E) × 𝒮 (S.hom T) ↦
+    ‖lineHeisenbergTranslate T D₁ a.2 (a.1 • y.1) y.2 - y.2‖ₑ) '' Ω ×ˢ C)
+
+/-- Pointwise bound on the difference between the theta function of the zero term along `D₁` and
+that of `normalisedTorus T P x f`: the zero term is a mean over the line, periodicity moves each
+point of the mean into the compact set `Ω`, and the theta bound turns the distance between the
+translate and `f` into `lineHeisenbergModulus`. -/
+private lemma New.SiegelWeil.eNorm_theta_zeroTerm_sub_le {n₁ : Type} [Fintype n₁] [DecidableEq n₁]
+    {s₁ : n₁ → ℤˣ} {S₁ : Space E n₁ s₁} {ι : p} (D₁ : S.Splitting S₁ Unit)
+    (hk : D₁.k = replicateCol Unit fun i : n ↦ P.k i ι) {C : Set (𝒮 (S.hom T))}
+    {Ω : Set (m × Unit → 𝔸 E)}
+    (h_cover : ∀ y : m × Unit → 𝔸 E, ∃ γ ∈ ratVectors E (m × Unit), γ + y ∈ Ω)
+    {B : G E t → ENNReal}
+    (h_theta : ∀ (h : G E t) (x : p → ℕ) (f : 𝒮 (S.hom T)),
+      ‖θ (S.hom T) (splitWeil S T (1, h) (normalisedTorus T P x f))‖ₑ ≤ B h * ‖f‖ₑ)
+    {M : ℕ} (hM : M ≠ 0) (x : p → ℕ) {f : 𝒮 (S.hom T)} (hf : f ∈ C) (h : G E t) :
+    ‖θ (S₁.hom T) (splitWeil S₁ T (1, h) ((D₁.homSource T).zeroTerm (normalisedTorus T P x f))) -
+        θ (S.hom T) (splitWeil S T (1, h) (normalisedTorus T P x f))‖ₑ ≤
+      B h * lineHeisenbergModulus T D₁ Ω C
+        (Prod.swap (M * 1, (1 / 2 : ℝ) ^ x ι • (M : NumberField.InfinitePlace E → ℂ)), h) := by
+  -- The torus element scales the row `D₁.lCoord`, and `h` commutes with the zero term.
+  have h_torus := lCoord_mul_levi_dyadicDiag P D₁ hk x
+  have h_comm (g : 𝒮 (S.hom T)) : splitWeil S₁ T (1, h) ((D₁.homSource T).zeroTerm g) =
+      (D₁.homSource T).zeroTerm (splitWeil S T (1, h) g) := by
+    simpa [splitWeil, D₁.card_eq, pow_succ, Prod.mk_one_one] using
+      (D₁.homSlice_levi T _ 1 1 1 h 0 g).symm
+  let F : 𝒮 (S.hom T) := splitWeil S T (1, h) (normalisedTorus T P x f)
+  rw [h_comm, theta_apply, Splitting.zeroTerm_apply, ← eDist_eq_eNorm_sub]
+  -- A mean lies in a closed ball if all values do.
+  refine (convex_closedEBall ..).integral_mem isClosed_closedEBall (.of_forall fun q ↦ ?_)
+    (isContPeriodic_along_k ..).integrable_out
+  -- Write `q = M b` and move `b` into `Ω` by a rational `c`; the integrand is periodic.
+  obtain ⟨b, hb⟩ := ((Nat.cast_ne_zero (R := E).mpr hM).isUnit.map toAdele).smul_bijective.2 q.out
+  obtain ⟨c, hc, hcb⟩ : ∃ γ ∈ ratVectors E (m × Unit), γ + b ∈ Ω := h_cover b
+  let y : m × Unit → 𝔸 E := star (twoAtInfinity E ^ x ι)⁻¹.val • (M • c + q.out)
+  have hy : (Prod.swap (M * 1, (1 / 2 : ℝ) ^ x ι • (M : NumberField.InfinitePlace E → ℂ)) : 𝔸 E) •
+      (c + b) = y := by
+    ext <;> simp [y, ← hb, twoAtInfinity, mul_add]
+  let along (v : m × Unit → 𝔸 E) : _ :=
+    F ((D₁.homSource T).iAdelic *ᵥ 0 + (D₁.homSource T).kAdelic *ᵥ v)
+  have h_periodic : along (M • c + q.out) = along q.out :=
+    (isContPeriodic_along_k F 0).2 _ (nsmul_mem hc M) q.out
+  have h_mem : ‖lineHeisenbergTranslate T D₁ h y f - f‖ₑ ≤ lineHeisenbergModulus T D₁ Ω C
+      (Prod.swap (M * 1, (1 / 2 : ℝ) ^ x ι • (M : NumberField.InfinitePlace E → ℂ)), h) :=
+    le_sSup ⟨(c + b, f), ⟨hcb, hf⟩, by simp only [hy]⟩
+  calc edist (along q.out) (θ _ F)
+    _ = edist (along (M • c + q.out)) (θ _ F) := by rw [h_periodic]
+    _ = ‖θ _ (splitWeil S T (1, h)
+          (normalisedTorus T P x (lineHeisenbergTranslate T D₁ h y f - f)))‖ₑ := by
+      -- Commute the translation past `h` and the torus element, using `h_torus`.
+      simp only [along, F, lineHeisenbergTranslate, y]
+      simp [normalisedTorus, rho_pairWeil, -theta_apply, h_torus, ← mul_sub, ← theta_rho,
+        splitWeil, ↓mulVec_smul, kronecker_mulVec_eq_matrixToVec, homSource_kAdelic,
+        eDist_eq_eNorm_sub, Matrix.mul_assoc]
+    _ ≤ B h * ‖lineHeisenbergTranslate T D₁ h y f - f‖ₑ := h_theta h x _
+    _ ≤ _ := mul_right_mono h_mem
+
 /-- Let `P` be a complete splitting of `S` into `p` planes, let the rank of `T` exceed `2 p`, and
 let `D₁` split off the isotropic line spanned by the column `ι` of `P.k`, with complement `S₁`. As
 `x ι → ∞`, uniformly for `f` in a compact set `C`, the integral over `[U(T)]` of the difference
@@ -551,17 +619,16 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   obtain ⟨B, hB_meas, hB_fin, h_theta⟩ := theta_normalisedTorus_le T P hm
   obtain ⟨R, hR⟩ : ∃ R : ℝ, ∀ f ∈ C, ‖f‖ ≤ R := hC.isBounded.exists_norm_le
   obtain ⟨Ω, hΩ, h_cover⟩ := IsCovolOneLattice.exists_compact_cover (ratVectors E (m × Unit))
-  let translate (h : G E t) (y : m × Unit → 𝔸 E) (f : 𝒮 (S.hom T)) : 𝒮 (S.hom T) :=
-    ϱ _ ((h⁻¹.adeleMatrix * T.dualFrame⁻¹.val).kronecker D₁.lCoordᵀ *ᵥ y) f
-  -- `modulus (a, h)` is the largest distance of `translate h (a • y) f` from `f` for
-  -- `y ∈ Ω` and `f ∈ C`.
+  -- `modulus (a, h)` is the largest distance of `lineHeisenbergTranslate T D₁ h (a • y) f` from `f`
+  -- for `y ∈ Ω` and `f ∈ C`.
   let modulus : C(𝔸 E × G E t, ENNReal) :=
-    ⟨fun a ↦ sSup ((fun y ↦ ‖translate a.2 (a.1 • y.1) y.2 - y.2‖ₑ) '' Ω ×ˢ C),
-      (hΩ.prod hC).continuous_sSup (by fun_prop [kronecker, kroneckerMap])⟩
+    ⟨lineHeisenbergModulus T D₁ Ω C,
+      (hΩ.prod hC).continuous_sSup (by fun_prop [lineHeisenbergTranslate, kronecker, kroneckerMap])⟩
   have modulus_le (a : 𝔸 E × G E t) : modulus a ≤ ENNReal.ofReal (R + R) :=
     sSup_le <| forall_mem_image.mpr fun ⟨_, f⟩ ⟨_, hf⟩ ↦ by
       grw [← ofReal_norm, norm_sub_le, (heisenbergRep _).norm_map, hR _ hf]
-  have modulus_zero (h : G E t) : modulus (0, h) = 0 := by simp [modulus, translate, sSup_image]
+  have modulus_zero (h : G E t) : modulus (0, h) = 0 := by
+    simp [modulus, lineHeisenbergTranslate, sSup_image]
   -- By dominated convergence the integral of `B * modulus` tends to `0` with the scalar `a`.
   have h_lim : Tendsto (fun a : 𝔸f E × (NumberField.InfinitePlace E → ℂ) ↦
       ∫⁻ h : G E t, B h * modulus (a.swap, h) ∂T.quotMeasure) (nhds 0) (nhds 0) :=
@@ -576,40 +643,9 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   have hz : Tendsto z atTop (nhds 0) := (summable_geometric_two.smul_const _).tendsto_atTop_zero
   filter_upwards [(hz.comp tendsto_comap).eventually (h_small 1 (one_mem _))] with ⟨x, f⟩ hx
   grw [eNorm_integral_le_lintegral_eNorm]
-  refine le_trans (lintegral_mono fun h ↦ ?_) hx
-  -- The torus element scales the row `D₁.lCoord`, and `h` commutes with the zero term.
-  have h_torus := lCoord_mul_levi_dyadicDiag P D₁ hk x
-  have h_comm (g : 𝒮 (S.hom T)) : splitWeil S₁ T (1, h) ((D₁.homSource T).zeroTerm g) =
-      (D₁.homSource T).zeroTerm (splitWeil S T (1, h) g) := by
-    simpa [splitWeil, D₁.card_eq, pow_succ, Prod.mk_one_one] using
-      (D₁.homSlice_levi T _ 1 1 1 h 0 g).symm
-  let F : 𝒮 (S.hom T) := splitWeil S T (1, h) (normalisedTorus T P x f)
-  rw [h_comm, theta_apply, Splitting.zeroTerm_apply, ← eDist_eq_eNorm_sub]
-  -- A mean lies in a closed ball if all values do.
-  refine (convex_closedEBall ..).integral_mem isClosed_closedEBall (.of_forall fun q ↦ ?_)
-    (isContPeriodic_along_k ..).integrable_out
-  -- Write `q = M b` and move `b` into `Ω` by a rational `c`; the integrand is periodic.
-  obtain ⟨b, hb⟩ := ((Nat.cast_ne_zero (R := E).mpr hM).isUnit.map toAdele).smul_bijective.2 q.out
-  obtain ⟨c, hc, hcb⟩ : ∃ γ ∈ ratVectors E (m × Unit), γ + b ∈ Ω := h_cover b
-  let y : m × Unit → 𝔸 E := star (twoAtInfinity E ^ x ι)⁻¹.val • (M • c + q.out)
-  have hy : (Prod.swap (M * 1, z (x ι)) : 𝔸 E) • (c + b) = y := by
-    ext <;> simp [y, z, ← hb, twoAtInfinity, mul_add]
-  let along (v : m × Unit → 𝔸 E) : _ :=
-    F ((D₁.homSource T).iAdelic *ᵥ 0 + (D₁.homSource T).kAdelic *ᵥ v)
-  have h_periodic : along (M • c + q.out) = along q.out :=
-    (isContPeriodic_along_k F 0).2 _ (nsmul_mem hc M) q.out
-  have h_mem : ‖translate h y f - f‖ₑ ≤ modulus (Prod.swap (M * 1, z (x ι)), h) :=
-    le_sSup ⟨(c + b, f), ⟨hcb, f.prop⟩, by simp only [hy]⟩
-  calc edist (along q.out) (θ _ F)
-    _ = edist (along (M • c + q.out)) (θ _ F) := by rw [h_periodic]
-    _ = ‖θ _ (splitWeil S T (1, h) (normalisedTorus T P x (translate h y f - f)))‖ₑ := by
-      -- Commute the translation past `h` and the torus element, using `h_torus`.
-      simp only [along, F, translate, y]
-      simp [normalisedTorus, rho_pairWeil, -theta_apply, h_torus, ← mul_sub, ← theta_rho,
-        splitWeil, ↓mulVec_smul, kronecker_mulVec_eq_matrixToVec, homSource_kAdelic,
-        eDist_eq_eNorm_sub, Matrix.mul_assoc]
-    _ ≤ B h * ‖translate h y f - f‖ₑ := h_theta h x _
-    _ ≤ B h * modulus (Prod.swap (M * 1, z (x ι)), h) := mul_right_mono h_mem
+  exact le_trans
+    (lintegral_mono fun h ↦
+      New.SiegelWeil.eNorm_theta_zeroTerm_sub_le T P D₁ hk h_cover h_theta hM x f.prop h) hx
 
 omit [WeilData E] in
 /-- Extend the coordinate map of the Lagrangian to a left inverse of its frame `P.k` that
@@ -810,6 +846,49 @@ lemma New.SiegelWeil.integrable_theta_splitWeil (P : SiegelWeil.CompleteSplittin
       lintegral_mono fun h ↦ by simpa [normalisedTorus_zero, -theta_apply] using h_theta h 0 f
     _ < ⊤ := (lintegral_mul_const _ mN).trans_lt (by finiteness)
 
+include T in
+/-- Splitting off the isotropic line spanned by column `ι` of `P.k` produces a strictly smaller
+complement `S₁` carrying a complete splitting `P₁` whose number of hyperbolic planes is strictly
+less than `card p`. -/
+private lemma New.SiegelWeil.exists_col_splitting_and_completeSplitting (ι : p) :
+    ∃ (n₁ : Type) (_ : Fintype n₁) (_ : DecidableEq n₁) (s₁ : n₁ → ℤˣ) (S₁ : Space E n₁ s₁)
+      (D₁ : S.Splitting S₁ Unit) (r₁ : ℕ) (_ : SiegelWeil.CompleteSplitting S₁ (Fin r₁)),
+      D₁.k = replicateCol Unit (fun i : n ↦ P.k i ι) ∧
+      card n₁ < card n ∧ r₁ < card p := by
+  let k : Matrix n Unit E := replicateCol Unit fun i : n ↦ P.k i ι
+  have hk_ne : (fun i : n ↦ P.k i ι) ≠ 0 := fun h_zero ↦ by
+    simpa [funext_iff.mp h_zero] using exists_mul_k_apply_ne_zero P 1 ι
+  have hk_isotropic : kᴴ * S.J * k = 0 :=
+    congrArg (fun M : Matrix p p E ↦ M.submatrix (fun _ : Unit ↦ ι) fun _ : Unit ↦ ι) P.gram_kk
+  obtain ⟨n₁, s₁, S₁, D₁, hk⟩ := S.exists_splitting (HasLeftInv.of_ne_zero hk_ne) hk_isotropic
+  obtain ⟨σ, -⟩ := exists_lagrangian_equiv_col_mem T P D₁ hk
+  let L₁ := σ.symm ⟨P.lagrangian, Pi.single ι 1, mulVec_single_one P.k ι⟩
+  let P₁ : SiegelWeil.CompleteSplitting S₁ (Fin L₁.numPlanes) := L₁.chosenSplitting
+  exact ⟨Fin n₁, inferInstance, inferInstance, s₁, S₁, D₁, L₁.numPlanes, P₁, hk,
+    by simp [D₁.card_eq], by
+      have hP : card n = 2 * card p := by simpa using P.card_eq
+      have hP₁ : card (Fin n₁) = 2 * L₁.numPlanes := by simpa using P₁.card_eq
+      have hD₁ : card n = card (Fin n₁) + 2 := by simpa using D₁.card_eq
+      omega⟩
+
+/-- The Siegel–Weil defect functional `f ↦ vol([U(T)]) * ∑' L, zeroTerm T L f - ∫ θ (ω(1, h) f)`
+is invariant under the adelic group `U(T)(𝔸)` and under the rational unitary group `U(S)(E)`. -/
+private lemma New.SiegelWeil.siegelWeilDefect_invariant {ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ}
+    (hℓ : ∀ f : 𝒮 (S.hom T),
+      ℓ f = T.quotMeasure.real univ * ∑' L : Lagrangian S, Lagrangian.zeroTerm T L f -
+        ∫ h : G E t, θ (S.hom T) (splitWeil S T (1, h) f) ∂T.quotMeasure) :
+    (∀ (h : G E t) (g : 𝒮 (S.hom T)), ℓ (splitWeil S T (1, h) g) = ℓ g) ∧
+    (∀ (γ : U S.J) (g : 𝒮 (S.hom T)), ℓ (splitWeil S T (S.ratEmbed γ, 1) g) = ℓ g) := by
+  refine ⟨fun h g ↦ ?_, fun γ g ↦ ?_⟩
+  · simpa [hℓ, Lagrangian.zeroTerm, mixedValue_splitWeil] using!
+      Exchange.thetaIntegral_pairWeil (S := S) (T := T) (1, h) 1
+  · obtain ⟨σ, hσ⟩ := exists_lagrangian_equiv_containing T (isometrySplitting γ)
+    have h_aut (h : G E t) :
+        θ _ (splitWeil S T (S.ratEmbed γ, h) g) = θ _ (splitWeil S T (1, h) g) := by
+      simpa only [mul_one] using (pairThetaKer ..).theta_rat_mul _ ⟨γ, rfl⟩ 1
+    rw [hℓ, ← (σ.trans (.subtypeUnivEquiv (by simp [isometrySplitting, colSpan]))).tsum_eq]
+    simp [hℓ, hσ, zeroTerm_isometrySplitting, rep_apply_apply, h_aut, -theta_apply, Prod.mk_one_one]
+
 /-- The Siegel–Weil formula in Weil's range. Let `S` be split into `p` hyperbolic planes and let `T`
 have rank greater than `2 p`. Then the operator norms of the zero terms along the Lagrangians `L` of
 `S` are summable. Moreover, for every `f` the function `h ↦ θ (ω(1, h) f)` is integrable for the
@@ -863,33 +942,15 @@ theorem New.SiegelWeil.siegel_weil (P : SiegelWeil.CompleteSplitting S p)
   have h_lim (C : Set (𝒮 (S.hom T))) (hC : IsCompact C) (ι : p) :
       Tendsto (fun z : (p → ℕ) × C ↦ ℓ (normalisedTorus T P z.1 z.2))
         (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
-    -- Split off the line spanned by the column `ι`. Its complement `S₁` has a Lagrangian, hence a
-    -- complete splitting, and the formula holds for it by induction.
-    let k : Matrix n Unit E := replicateCol Unit fun i : n ↦ P.k i ι
-    have hk_ne : (fun i : n ↦ P.k i ι) ≠ 0 := fun h_zero ↦ by
-      simpa [funext_iff.mp h_zero] using exists_mul_k_apply_ne_zero P 1 ι
-    have hk_isotropic : kᴴ * S.J * k = 0 :=
-      congrArg (fun M : Matrix p p E ↦ M.submatrix (fun _ : Unit ↦ ι) fun _ : Unit ↦ ι) P.gram_kk
-    obtain ⟨n₁, s₁, S₁, D₁, hk⟩ := S.exists_splitting (HasLeftInv.of_ne_zero hk_ne) hk_isotropic
-    obtain ⟨σ, -⟩ := exists_lagrangian_equiv_col_mem T P D₁ hk
-    let L₁ := σ.symm ⟨P.lagrangian, Pi.single ι 1, mulVec_single_one P.k ι⟩
-    let P₁ : CompleteSplitting S₁ (Fin L₁.numPlanes) := L₁.chosenSplitting
-    obtain ⟨-, ih⟩ := IH _ (by simp [← h_card, D₁.card_eq]) P₁
-      (by linarith [P.card_eq, P₁.card_eq, D₁.card_eq]) rfl
+    -- Split off the line spanned by the column `ι`. Its complement `S₁` has a complete splitting
+    -- with strictly smaller rank, so the formula holds for it by induction.
+    obtain ⟨n₁, _, _, s₁, S₁, D₁, r₁, P₁, hk, h_lt_n, h_lt_p⟩ :=
+      exists_col_splitting_and_completeSplitting T P ι
+    obtain ⟨-, ih⟩ := IH _ (h_card ▸ h_lt_n) P₁ (by simp; omega) rfl
     simpa only [hℓ] using tendsto_tsum_zeroTerm_sub_integral_theta T P hm
       (fun g ↦ (h_sum g).summable) h_int D₁ hk ih hC
   -- `ℓ` is invariant under `U(T)(𝔸)` and under the rational points of `S`.
-  have h_invT (h : G E t) (g : 𝒮 (S.hom T)) : ℓ (splitWeil S T (1, h) g) = ℓ g := by
-    simpa [hℓ, Lagrangian.zeroTerm, mixedValue_splitWeil] using!
-      Exchange.thetaIntegral_pairWeil (S := S) (T := T) (1, h) 1
-  have h_invS (γ : U S.J) (g : 𝒮 (S.hom T)) :
-      ℓ (splitWeil S T (S.ratEmbed γ, 1) g) = ℓ g := by
-    obtain ⟨σ, hσ⟩ := exists_lagrangian_equiv_containing T (isometrySplitting γ)
-    have h_aut (h : G E t) :
-        θ _ (splitWeil S T (S.ratEmbed γ, h) g) = θ _ (splitWeil S T (1, h) g) := by
-      simpa only [mul_one] using (pairThetaKer ..).theta_rat_mul _ ⟨γ, rfl⟩ 1
-    rw [hℓ, ← (σ.trans (.subtypeUnivEquiv (by simp [isometrySplitting, colSpan]))).tsum_eq]
-    simp [hℓ, hσ, zeroTerm_isometrySplitting, rep_apply_apply, h_aut, -theta_apply, Prod.mk_one_one]
+  obtain ⟨h_invT, h_invS⟩ := siegelWeilDefect_invariant T hℓ
   rw [eq_comm, ← sub_eq_zero, ← hℓ]
   exact eq_zero_of_le_tsum_zeroTerm (by simp [P.card_eq]) hm h_invT
     (fun g ↦ (h_sum _).summable.norm)

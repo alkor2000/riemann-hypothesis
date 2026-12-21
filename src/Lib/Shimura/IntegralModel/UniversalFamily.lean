@@ -492,19 +492,18 @@ private lemma apply_mem_of_forall_apply_sectionLift_mem (hx : x.IsPullbackAlong 
   obtain ⟨t, _, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
   rwa [← hΘ.injective h_eq]
 
-/-- If `c ≠ 0`, `M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left`, `Λ` is the pull-back of
-sections along `[c]`, `z : ι → (𝟙_ _ ⟶ x.groupScheme)` is a finite family of `c`-torsion sections,
-and `Λ w` equals the sum of the translates of `Λ σ` by `z i`, then
+/-- Let `c ≠ 0`, let `Λ` pull sections back along multiplication by `c`, and let `z` be a finite
+family of `c`-torsion sections. If `Λ w` is the sum of the translates of `Λ σ` by `z i`, then
 `w = (Fintype.card ι : B) • σ`. -/
 private lemma eq_card_smul_of_pullSections_eq_sum_translation [IsLocalRing B] {ι : Type*}
-    [Fintype ι] {c : ℕ} (hc0 : c ≠ 0) {M : LineBundle x.groupScheme.left D.dualTorsion}
-    (hM : M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left)
-    {Λ : x.lineBundle.H0 B →ₗ[B] M.H0 B} (hΛ : Λ = pullSections (.id B) (by simp) hM)
+    [Fintype ι] {c : ℕ} (hc0 : c ≠ 0)
     {z : ι → (𝟙_ (Over (Spec (CommRingCat.of B))) ⟶ x.groupScheme)} (hz : ∀ i, c • z i = 0)
-    (h_transl : ∀ i, M = M.pull (translation (z i)).left) {w σ : x.lineBundle.H0 B}
-    (hws : Λ w = (∑ i, pullSections (.id B) (by simp) (h_transl i)) (Λ σ)) :
+    {w σ : x.lineBundle.H0 B}
+    (hws : let M := x.lineBundle.pull (c • 𝟙 x.groupScheme).left
+           let Λ : x.lineBundle.H0 B →ₗ[B] M.H0 B := pullSections (.id B) (by simp) (refl M)
+           Λ w = (∑ i, pullSections (.id B) (by simp)
+             (x.pull_nsmul_eq_pull_translation (z i) (hz i))) (Λ σ)) :
     w = (Fintype.card ι : B) • σ := by
-  subst hM hΛ
   -- The pull-back along `[c]` is invariant under `c`-torsion translations, and injective because
   -- `[c]` is an isogeny (finite, flat, surjective).
   have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
@@ -582,8 +581,8 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
   -- `Λ x σ` is invariant under `c`-torsion translations, and `Λ x` is injective because `[c]` is
   -- an isogeny, so `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
   have hwσ : w = (c : B) ^ (Module.finrank ℂ W * 2) • σ := by
-    have h := eq_card_smul_of_pullSections_eq_sum_translation hc0 rfl rfl
-      (fun i ↦ by rw [← map_nsmul, (F i).prop, map_zero]) (h_transl _) hws
+    have h := eq_card_smul_of_pullSections_eq_sum_translation hc0
+      (fun i ↦ by rw [← map_nsmul, (F i).prop, map_zero]) hws
     simpa [h_card] using h
   rwa [hwσ, SetLike.mem_coe, smul_mem_iff_of_isUnit _ (hc_unit.pow _)] at hw
 
@@ -889,8 +888,9 @@ lemma ThetaObject.TorusModel.eq_and_comp_toFamily_eq_of_mem_levelGU
   -- An isomorphism z of level K(𝔑) gives a map ψ of multiplier 1 that acts on torsion classes by
   -- the matrix `b.frame⁻¹ z a.frame`.
   have ⟨_, hk_intGL, _⟩ := h𝔑
-  obtain ⟨h_base, ψ, hψ_isog, hψ_lin, h_cls, h_ev, hπ⟩ :=
-    exists_isogeny z hz m m' rfl hk_intGL.isIntMatrix (levelGU.isScalarFrame_inv_one h𝔑)
+  obtain ⟨ψ, hψ⟩ :=
+    exists_isIsogenyOfMatrix z hz m m' rfl hk_intGL.isIntMatrix (levelGU.isScalarFrame_inv_one h𝔑)
+  have : IsLinear ψ := hψ.isLinear
   -- A matrix congruent to 1 modulo 𝔞 acts trivially on the 𝔞-torsion.
   have h_tors {𝔞 : 𝓞 E} (hk : b.frame⁻¹ * toFinGL z * a.frame ∈ levelGU D.Index 𝔞) :
       ∀ s ∈ torsionBy (𝓞 E) (AdelicTorsion E D.Index) 𝔞,
@@ -898,21 +898,21 @@ lemma ThetaObject.TorusModel.eq_and_comp_toFamily_eq_of_mem_levelGU
     rintro ⟨y⟩ (hy : 𝔞 • torsionClass y = 0)
     change m.fullStructure.torsionPoint (torsionClass y) ≫ ψ =
       m'.fullStructure.torsionPoint (torsionClass y)
-    rw [h_ev, torsionClass_mulVec_eq_of_mem_levelGU hk hy]
+    rw [hψ.torsionPoint_comp, torsionClass_mulVec_eq_of_mem_levelGU hk hy]
   -- ψ respects the pairing (its multiplier is 1) and the level points, so by rigidity it lies
   -- over the family.
   have h_pair : ∀ ⦃S : Over (Spec (CommRingCat.of ℂ))⦄ (y w : S ⟶ x.groupScheme),
       x.lineBundle.picClass.pairing y w = x'.lineBundle.picClass.pairing (y ≫ ψ) (w ≫ ψ) := by
-    simp [← pairing_comp, h_cls]
+    simp [← pairing_comp, hψ.pull_picClass]
   have h_level_pts : ∀ l : D.levelTorsion, x.levelPoints l ≫ ψ = x'.levelPoints l := fun l ↦ by
     rw [m.fullStructure.levelPoints_eq, m'.fullStructure.levelPoints_eq, h_tors h𝔑 _ l.prop]
   obtain ⟨hx, hp⟩ : x = x' ∧ ψ.left ≫ x'.toFamily.left = x.toFamily.left :=
     (m.hasSpanningCoords_of_specMap_comp_eq (RingHom.id ℂ)
       (by simp [specMap])).eq_and_comp_toFamily_eq_of_hom (Category.id_comp _)
-      h_base.symm ψ h_pair h_level_pts
+      (baseHom_eq_baseHom m m').symm ψ h_pair h_level_pts
   -- The torsion points and the marked points of the two models now agree in the family.
   exact ⟨hx, fun s hs ↦ by rw [← hp, ← comp_left_assoc, h_tors h𝔪 s hs],
-    fun i ↦ by rw [← hp, ← comp_left_assoc, hπ, hP]⟩
+    fun i ↦ by rw [← hp, ← comp_left_assoc, hψ.π_comp, hP]⟩
 
 /-- A section of `x.groupScheme` over `Spec ℂ` is determined by its composition with
 `x.toFamily`. -/

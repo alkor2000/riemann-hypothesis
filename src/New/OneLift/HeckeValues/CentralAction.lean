@@ -66,9 +66,13 @@ lemma coe_centralRep_apply (y : Y.descentPair.FormV) :
 lemma inner_centralRep_centralRep (x y : Y.descentPair.FormV) :
     inner ℂ (Y.centralRep z x) (Y.centralRep z y) = inner ℂ x y := by
   change (Y.centralRep z x).innerAt 1 (Y.centralRep z y) = x.innerAt 1 y
-  -- The product is a multiple of the translation-invariant pairing `smoothPairing`.
-  unfold LevelPlaces.LevelForm.innerAt
-  exact congrArg (_ * ·) (smoothPairing_formTranslation _ _ x.toSmoothForm y.toSmoothForm)
+  have h_act (u : Y.descentPair.FormV) : (Y.centralRep z u).toSmoothForm =
+      (1 : ℂ) • (stdSpace D.E n).formTranslation
+        (Y.descentPair.columnCount, Y.descentPair.detExp)
+        (scalarFin n (U.det (by simp) z)) u.toSmoothForm := by
+    rw [one_smul]; rfl
+  simpa using Y.descentPair.innerAt_of_toSmoothForm_eq_smul_formTranslation 1 1 _
+    (h_act x) (h_act y)
 
 /-- For data `Y` of a lift from `U(1)` to `U(n)` and `z` in `U(1)(𝔸_f)`, the adjoint of the
 normalized translation `T z = Y.normalizedCentralOp z` is `T z⁻¹`: `⟪x, T z y⟫ = ⟪T z⁻¹ x, y⟫`. -/
@@ -157,7 +161,7 @@ scalar `z ∈ U(1)(𝔸_f)` commutes with the operator
 place `w` of norm `q` such that `w` and its conjugate are off the level. -/
 lemma centralRep_heckePolyOnForms {w : FinPlace D.E}
     (hw : star w ≠ w) (hS : w ∉ Y.descentPair.places.conjClosure) (X : ℂ)
-      (y : Y.descentPair.FormV) :
+    (y : Y.descentPair.FormV) :
     Y.centralRep z (Y.descentPair.heckePolyOnForms hw hS X y) =
       Y.descentPair.heckePolyOnForms hw hS X (Y.centralRep z y) := by
   -- `Y.centralRep z` is translation by a scalar matrix, which commutes with every translation.
@@ -165,8 +169,8 @@ lemma centralRep_heckePolyOnForms {w : FinPlace D.E}
       heckePolyOp (algFormRep Y.descentPair.columnCount Y.descentPair.detExp) hw X x.val := rfl
   refine Subtype.ext ?_
   rw [coe_centralRep_apply, h_coe, h_coe, coe_centralRep_apply]
-  refine map_heckePolyOp (σ := RingHom.id ℂ) _ X fun g _ ↦ ?_
-  exact Y.algFormRep_scalarFin_apply_comm _ g y.val
+  exact map_heckePolyOp (σ := RingHom.id ℂ) _ X fun g _ ↦
+    Y.algFormRep_scalarFin_apply_comm _ g y.val
 
 variable {z} in
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
@@ -279,14 +283,14 @@ end LValueData
 namespace Selmer.DenominatorLe
 
 /-- On a line `ℂ ∙ φ`, a denominator bound `DenominatorLe` at `ι` bounds `‖ι ⟪Ξ, P Ξ''⟫‖ ≤ exp β`
-for any forms `Ξ`, `Ξ''` that are integral above `ℓ` when `Ξ''` is orthogonal to the false lifts in
-`(ℂ ∙ φ)ᗮ`. -/
+for any form `Ξ` that is integral above `ℓ` and any form `Ξ''` that is integral at `ι` and
+orthogonal to the false lifts in `(ℂ ∙ φ)ᗮ`. -/
 private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact ℓ.Prime]
     {ι : ℂ ≃+* PadicAlgCl ℓ} {e : MonoidAlgebra ℂ (Y.descentPair.ChosenGL Unit)}
     {φ : Y.descentPair.FormV} {β : ℝ} (h_denom : DenominatorLe ι Y.descentPair e (ℂ ∙ φ) β)
     {Ξ Ξ'' : Y.descentPair.FormV}
     (hΞ_int : ∀ j : PadicPlace ℓ, Ξ ∈ LevelPlaces.LevelForm.integralForms j)
-    (hΞ''_int : ∀ j : PadicPlace ℓ, Ξ'' ∈ LevelPlaces.LevelForm.integralForms j)
+    (hΞ''_int : Ξ'' ∈ LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι))
     (hΞ''_test : Y.descentPair.IsOrthogonalToFalseLifts e (ℂ ∙ φ)ᗮ Ξ'') :
     ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ exp β := by
   by_cases h_zero : φ = 0
@@ -297,7 +301,7 @@ private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact �
   obtain ⟨μ, rfl⟩ : ∃ μ : ℂ, Λ = μ • LinearMap.id :=
     (Λ.existsUnique_eq_smul_id_of_finrank_eq_one h_rank).exists
   have hμ : exp (-β) ≤ ‖ι μ‖ := by simpa [h_rank] using h_det
-  obtain ⟨-, h_inner⟩ := h_clear Ξ'' (hΞ''_int _) hΞ''_test
+  obtain ⟨-, h_inner⟩ := h_clear Ξ'' hΞ''_int hΞ''_test
   have h_one : ‖ι μ‖ * ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ 1 := by
     simpa [inner_smul_right] using h_inner Ξ hΞ_int
   grw [← hμ] at h_one
@@ -334,8 +338,8 @@ lemma norm_card_mul_inner_starProjection_le :
   obtain ⟨hΞ_int, -⟩ := hΞ
   obtain ⟨hΞ'_int, hΞ'_test⟩ := hΞ'
   let Ξ'' : Y.descentPair.FormV := ∑ c, Y.normalizedCentralOp (s c)⁻¹ Ξ'
-  have h_int (j : PadicPlace ℓ) : Ξ'' ∈ LevelPlaces.LevelForm.integralForms j :=
-    sum_mem fun c _ ↦ Y.normalizedCentralOp_inv_mem_integralForms j (hs_int c) (hΞ'_int j)
+  have h_int : Ξ'' ∈ LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι) :=
+    sum_mem fun c _ ↦ Y.normalizedCentralOp_inv_mem_integralForms _ (hs_int c) (hΞ'_int _)
   have h_test : Y.descentPair.IsOrthogonalToFalseLifts (tupleIdem Unit fun _ ↦ Polynomial.X - 1)
       (ℂ ∙ Y.trivialLift)ᗮ Ξ'' :=
     Y.isOrthogonalToFalseLifts_sum_normalizedCentralOp_inv h_aut hs_mk hΞ'_test

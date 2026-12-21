@@ -6,7 +6,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Sheaves.Presheaf
-import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeColength
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Edge.Colength
 public import New.UpperBound.ElementaryDivisors.NearInverse
 import Lib.General.LinearAlgebra.HermiteForm
 import New.UpperBound.ElementaryDivisors.AveragingMap
@@ -17,7 +17,7 @@ import New.UpperBound.ElementaryDivisors.DefectCount
 
 The main result `New.FrobeniusCycle.elementary_divisors` bounds the mean exponent of the elementary
 divisors of an edge Hecke operator `A`, outside a small proportion of them, under the size
-conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `New.ColengthDvd` take
+conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `Submodule.ColengthDvd` take
 the place of lengths, because the ring of coefficients need not be discrete.
 
 This module publicly imports `New.UpperBound.ElementaryDivisors.NearInverse`, which contains the
@@ -335,12 +335,6 @@ end Operator
 
 /-! ### The proof of the theorem -/
 
-omit [IsDomain O] [ValuationRing O] [CharZero O] [NeZero N] in
-/-- The constant `T.divisorConstant k n r = N n (1 / P ^ (2 r) + r ^ 2 / (k P))` is nonnegative. -/
-lemma divisorConstant_nonneg (k n r : ℕ) : 0 ≤ T.divisorConstant k n r := by
-  rw [divisorConstant]
-  positivity
-
 variable {T} in
 /-- Let `T` be a Frobenius cycle with `N` letters (ring maps `W → O`) whose prime `p = w ^ 2`,
 `w = T.sqrtPrime`, is not a unit of `O`. Forms have `k` variables and degree `n` in each letter, and
@@ -548,7 +542,7 @@ subgroup of `GL_k(W)` with blocks `r` and `k - r` occurs, and there are no more 
 weights `b` pair forms, with `b * b' = p ^ (N c₀)` for `c₀ = T.multinomialExponent k` (`hb`), and
 `u` assigns to each edge an invertible matrix on `O ^ H`. Let `A` be the restriction to edges,
 followed by the pairing with the functions restricted to the dual edges. Then the image of `A` plus
-`p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`New.ColengthDvd`) with `l` at most
+`p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`Submodule.ColengthDvd`) with `l` at most
 `3 c_div + θ m` times `|V × exponents|`, where `c_div = T.divisorConstant k n r`. -/
 lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     (T : FrobeniusCycle N W O) (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
@@ -561,18 +555,22 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     ∃ l : ℕ,
       l ≤ (3 * T.divisorConstant k n r + θ * m) *
         (Fintype.card V * Fintype.card (Exponents N k n)) ∧
-      ColengthDvd ⊤
+      Submodule.ColengthDvd ⊤
         ((pairingMap u b (T.edgeRestriction n r src' g') *
           T.edgeRestriction n r src g).mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l) := by
   let c₂ : ℕ := 2 * (N * T.multinomialExponent k)
   obtain ⟨C, S, Av, hC : T.IsEdgeCondition r (T.congruencePrecision k) θ b C S Av⟩ :=
     T.exists_isEdgeCondition hp h_large hb
+  have h_const : T.toTauCeti.divisorConstant k n r = T.divisorConstant k n r := by
+    rw [TauCeti.FrobeniusCycle.divisorConstant_def, TauCeti.FrobeniusCycle.P_def]
+    rfl
   -- The two ends have small colength: the columns of `Q` and `Q'` are bases of the functions that
   -- depend only on the origin, for the edges and for the dual edges. Between them lie few further
   -- generators, and the colengths add along `d'ᵀ * (pairingMap u b Q' * Q) * d`.
   let D : ℕ := ⌊T.divisorConstant k n r * Fintype.card (Exponents N k n)⌋₊
   have h_end_budget : (D : ℝ) ≤ T.divisorConstant k n r * Fintype.card (Exponents N k n) :=
-    Nat.floor_le (mul_nonneg (T.divisorConstant_nonneg k n r) (Nat.cast_nonneg _))
+    Nat.floor_le (mul_nonneg (h_const ▸ T.toTauCeti.divisorConstant_nonneg k n r)
+      (Nat.cast_nonneg _))
   obtain ⟨Q, R, d, hQ : Q.mulVecLin.range = T.originFunctions n r src g, hR : R * Q = 1,
       hQd : Q * d = T.edgeRestriction n r src g,
       hd : d.det ∣ T.sqrtPrime ^ (Fintype.card V * D)⟩ := h_large.exists_basis_det_dvd hp h_origin
@@ -590,9 +588,6 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
       (fun ψ hψ ↦ mem_valuedIn.2 (T.apply_mem_allEdgesForms h_dual (hQ'.le hψ))) h_card
   have h_middle_budget : (c₂ : ℝ) ≤ 2 * T.divisorConstant k n r := by
     simpa [c₂] using h_large.mul_multinomialExponent_le_divisorConstant
-  have h_const : T.toTauCeti.divisorConstant k n r = T.divisorConstant k n r := by
-    rw [TauCeti.FrobeniusCycle.divisorConstant_def, TauCeti.FrobeniusCycle.P_def]
-    rfl
   obtain ⟨l, hl, hcol⟩ := T.toTauCeti.exists_colengthDvd_edge_mul_of_le_sup_span
     (k := k) (n := n) (r := r) (pairingMap u b Q' * Q) d d' (c := c₂)
     (d := Fintype.card V * D) (θ := θ) m h_end_det_dvd h_extra_generators_span
@@ -602,8 +597,8 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     (by simpa only [h_const] using h_middle_budget)
     (by simpa only [Fintype.card_prod, Nat.cast_mul] using hs)
   refine ⟨l, by simpa only [h_const, Fintype.card_prod, Nat.cast_mul] using hl, ?_⟩
-  simpa only [ColengthDvd, toTauCeti, pairingMap, ← hQd, ← hQd', transpose_mul, Matrix.mul_assoc]
-    using Submodule.colengthDvd_iff.1 hcol
+  simpa only [toTauCeti, pairingMap, ← hQd, ← hQd', transpose_mul, Matrix.mul_assoc]
+    using hcol
 
 end PairingColength
 
@@ -660,7 +655,8 @@ theorem elementary_divisors {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [
       T.edgeRestriction n r (Prod.map id 𝓔.origin)
         fun e : H × X × ParahoricCosets W k r ↦ transposeGL (𝓔.originBasisChange e.2)
   obtain ⟨l, hl,
-      h_colength : ColengthDvd ⊤ (A.mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l)⟩ :=
+      h_colength : Submodule.ColengthDvd ⊤
+        (A.mulVecLin.range ⊔ (T.p : O) ^ m • ⊤) ((T.p : O) ^ l)⟩ :=
     T.exists_colengthDvd_range_pairingMap_mul_edgeRestriction hp h_large hb 𝓔.transition h_origin
       h_dual
       (by simp only [Fintype.card_prod, Subgroup.index, Nat.card_eq_fintype_card, mul_assoc]) m

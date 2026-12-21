@@ -1,12 +1,6 @@
 module
 
-import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Data.ENat.BigOperators
-import Mathlib.Data.Finset.Functor
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.PicardGroup
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.RingTheory.DiscreteValuationRing.Tilting
 public import New.Congruences.Selmer.Mirror
 import Lib.ClassField.GreenbergWiles.SelmerRelations
@@ -284,7 +278,7 @@ lemma finite_tiedSelmer (ha : a ∣ ℓ ^ M) (R J : Finset (FinPlace E))
     (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) (i : ι) :
     Finite (T.tiedSelmer R J x i a) :=
   have : NeZero a := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne _) ha⟩
-  finite_selmerModule ha (T.isLocallyConstant M) (Finset.finite_toSet _) _
+  finite_selmerModule (T.isLocallyConstant_smul ha) (Finset.finite_toSet _) _
 
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
@@ -411,7 +405,7 @@ lemma exists_length_tiedSelmer_insert_le [DecidableEq ι] {P : FinPlace E}
   calc
     _ ≤ length O ↥(C ⊓ ker ((u : O) • evalConjPair l.tameGenerator - evalConjPair l.frob)) := by
       refine length_mono ((T.tiedSelmer_update_le hl.notMem _).trans (inf_le_inf_left C ?_))
-      simp +contextual [smul_smul, IsConcreteLE.le_iff, sub_eq_zero]
+      simp +contextual [smul_smul, le_iff_mem_imp_mem, sub_eq_zero]
     _ ≤ length O ↥(C ⊓ ker (evalConjPair l.tameGenerator) ⊓ T.frobInTameImage J x i a P l) :=
       h_bad u (mt List.mem_toFinset.2 hu)
     _ ≤ length O ↥(T.tiedSelmer J J x i a ⊓ T.frobInTameImage J x i a P l) :=
@@ -623,8 +617,8 @@ lemma exists_totalTiedLength_le [Fintype ι] (V : ι → Gal(Ω/E) → Prop) (W 
   have h_fin (i : ι) (k : ℕ) (hk : k ∈ Icc 1 e) :
       length O (selmerModule (T i).ρ (T i).places (T i).classRelations (QuotSpan (ϖ ^ k))) ≠ ⊤ :=
     have : NeZero (ϖ ^ k) := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne _) (h_dvd k hk)⟩
-    have := finite_selmerModule (h_dvd k hk) ((T i).isLocallyConstant M) (T i).places.finite_toSet
-      (T i).classRelations
+    have := finite_selmerModule ((T i).isLocallyConstant_smul (h_dvd k hk))
+      (T i).places.finite_toSet (T i).classRelations
     length_ne_top
   obtain ⟨b, hb⟩ : ∃ b : ℕ, b = ∑ p ∈ (univ : Finset ι) ×ˢ Icc 1 e,
       length O (selmerModule (T p.1).ρ (T p.1).places (T p.1).classRelations

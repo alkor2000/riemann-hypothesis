@@ -101,6 +101,15 @@ def staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r
   Matrix.of fun i j : Fin p ↦ ∑ a : n, ∑ c : r,
     if decreasingPosition (η.val • l') a = i ∧ s c = η ∧ o c = j.val then .X (a, c) else 0
 
+/-- When the exponents are supported on one sign, only its staircase minors contribute. -/
+lemma prod_staircaseBlock_single {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r → ℕ)
+    (l' : n → ℤ) (c : ℤˣ) (k : ℕ → ℕ) :
+    ∏ η : ℤˣ, ∏ p : Fin (card n), (staircaseBlock s o l' η p).det ^
+      (Pi.single c k : ℤˣ → ℕ → ℕ) η p =
+    ∏ p : Fin (card n), (staircaseBlock s o l' c p).det ^ k p := by
+  rw [Fintype.prod_eq_single c fun η hη ↦ prod_eq_one fun p _ ↦ by
+    rw [Pi.single_eq_of_ne hη, Pi.zero_apply, pow_zero], Pi.single_eq_same]
+
 /-- Counting layers. For each sign `η` and size `p < N` take `k η p` layers, with places
 `0, …, p - 1`. The layers of sign `η` that have the place `m η` are those of size `p > m η`. So the
 sum of a weight `w η` over all such layers is the sum of `w η` times their number. -/
@@ -562,7 +571,18 @@ private lemma integral_typeKernel_mul_lift_omega_eq {V : Space E ι η} {S : Spa
     _ = S.lift Θ φ y g := by rw [hy.realConv_eq cusp.integrable]
 
 variable {T : InfinitePlace E → FockDualPair s t ι}
-  (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
+
+/-- For a form `y` of type `-l` when joint harmonics `Φ w` exist at every infinite place, `y` has
+rapid decay, so at each point `g` the theta lift `S.lift Θ · y g` is a continuous linear functional
+of the datum. -/
+private lemma exists_clm_lift_of_isJointHarmonic {V : Space E ι η} {S : Space E n s}
+    {S' : Space E n' t} {y : G E s → ℂ} (Θ : ThetaKernel (𝒮 V) S S')
+    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
+    (hy : S.IsForm (typeKernel (-l) s) y) :
+    ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (φ : 𝒮 V) (g : G E t), S.lift Θ φ y g = L g φ :=
+  Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
+
+variable (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
   (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
   (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
     Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
@@ -586,8 +606,7 @@ theorem lift_piTensor_integratedRep {V : Space E ι η} {S : Space E n s} {S' : 
   have h_real (x : GInf E s) : V.integrated (Ω (x, 1) (piTensor v)) f = Θ.ω ((x, 1), 1) φ :=
     (hΘ x 1 (piTensor v) f).symm
   -- At each point the lift is a continuous functional `L g` of the datum.
-  obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (ψ : 𝒮 V) (g : G E t), S.lift Θ ψ y g = L g ψ :=
-    Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
+  obtain ⟨L, hL⟩ := exists_clm_lift_of_isJointHarmonic Θ hΦ hy
   obtain ⟨h_orbit, h_projection⟩ :=
     integral_typeKernel_smul_piTensor hp hΦ hΩ_left v (V.integrated.flip f)
   simp only [ContinuousLinearMap.flip_apply, h_real] at h_orbit h_projection
@@ -626,8 +645,7 @@ theorem integral_mul_lift_eq_lift_piTensor
   intro F
   let p (w : InfinitePlace E) : fockSpace η →L[ℂ] fockSpace η :=
     integratedRep (π w) (dsKernel (l w))
-  obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (φ : 𝒮 V) (g : G E t), S.lift Θ φ y g = L g φ :=
-    Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
+  obtain ⟨L, hL⟩ := exists_clm_lift_of_isJointHarmonic Θ hΦ hy
   let pΦ : fockSpace (realSigns E η) := piTensor fun w ↦ p w (polyVector η (Φ w))
   let M (x : GInf E t) : ℂ := (∏ w, k w (x w)) * L g (V.integrated (Ω (1, x) pΦ) f)
   have h_mean : Integrable M ∧ ∫ x, M x = L g (V.integrated (piTensor fun w ↦ p w (v w)) f) := by
@@ -697,8 +715,7 @@ private lemma exists_lift_eq_realConv_of_oscillatorPair
   choose α hα using local_bump
   refine ⟨∑ a ∈ P.support, P.coeff a • bumpProduct (α a),
     fun {V S S' y f} Θ hΘ hy ↦ funext fun g ↦ ?_⟩
-  obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (φ : 𝒮 V) (g : G E t), S.lift Θ φ y g = L g φ :=
-    Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
+  obtain ⟨L, hL⟩ := exists_clm_lift_of_isJointHarmonic Θ hΦ hy
   let F : G E t → ℂ := S.lift Θ (V.integrated (piTensor fun w ↦ polyVector η (Φ w)) f) y
   have h_bump (a : InfinitePlace E × ι →₀ ℕ) :
       Integrable (fun x : GInf E t ↦ bumpProduct (α a) x * F (g * (x, 1))) ∧
@@ -854,7 +871,7 @@ lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
 lemma formRep_conjForm {e' : GInf E s → ℂ} (h : e' = star e) (k : Gf E n) (y : S.Form e) :
     S.formRep e' k (conjForm h y) = conjForm h (S.formRep e k y) := rfl
 
-/-- Complex conjugation preserves membership in the forms of a given level `K`. -/
+/-- The complex conjugate of a form has level `K` if and only if the form itself has level `K`. -/
 lemma conjForm_mem_levelSpace_iff {e' : GInf E s → ℂ} (h : e' = star e) {K : Subgroup (Gf E n)}
     {y : S.Form e} :
     conjForm h y ∈ levelSpace (S.formRep e') K ↔ y ∈ levelSpace (S.formRep e) K := by

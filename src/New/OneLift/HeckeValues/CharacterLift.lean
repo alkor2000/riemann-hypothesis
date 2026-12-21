@@ -237,20 +237,29 @@ lemma rightRegular_kernelValue_blockDatum (g : Gf E Unit)
   simpa [kernelValue, rep_apply_apply, smul_mulVec] using
     congr_fun (congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h') i
 
+/-- Left-translating `(g, h)` by rational points `(γ, δ)` of `U(1) × U(n)` multiplies
+`X.kernelValue 1 X.descentPair.blockDatum` by the weight representation of `δ`; the rational point
+`γ` of `U(1)` acts trivially on the one-row weight of exponent `0`. -/
+private lemma kernelValue_blockDatum_rat_mul (γ : U (stdSpace E Unit).J) (δ : U (stdSpace E n).J)
+    (g : Gf E Unit) (h : Gf E n) :
+    X.kernelValue 1 X.descentPair.blockDatum (stdEmbFin γ * g) (stdEmbFin δ * h) =
+      (stdSpace E n).weightRep X.descentPair.columnCount X.descentPair.detExp δ
+        (X.kernelValue 1 X.descentPair.blockDatum g h) := by
+  have h_eq := X.liftKernel.equivariant γ δ (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
+  have h_triv : (stdSpace E Unit).weightRep X.descentPair.columnCount 0 γ 1 = 1 := by
+    simp [weightRep]
+  simp only [Kernel.omega_omega, Prod.mk_mul_mk, h_triv] at h_eq
+  exact h_eq
+
 /-- For a finite point `g` of `U(1)`, the function `h ↦ X.kernelValue 1 f g h` as an algebraic
 form on the standard space `V` of rank `card n`. Here `f = X.descentPair.blockDatum` is the block
 datum at the places of `X` times the vacuum. -/
 def kernelForm (g : Gf E Unit) : X.descentPair.FormV :=
-  -- Equivariance under the rational points of `V` is that of the theta kernel; smoothness and
-  -- the level character come from `rightRegular_kernelValue_blockDatum`.
+  -- Equivariance under the rational points of `V` is `kernelValue_blockDatum_rat_mul` at `(1, γ)`;
+  -- smoothness and the level character come from `rightRegular_kernelValue_blockDatum`.
   ⟨⟨X.kernelValue 1 X.descentPair.blockDatum g,
     mem_smoothFunctions_of_eigen _ isOpen_levelOf (X.rightRegular_kernelValue_blockDatum g),
-      fun γ h ↦ by
-        have h_eq :=
-          X.liftKernel.equivariant 1 γ (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
-        simp only [Kernel.omega_omega, Prod.mk_mul_mk, map_one, one_mul, one_apply_eq_self]
-          at h_eq
-        exact h_eq⟩,
+      fun γ h ↦ by simpa using X.kernelValue_blockDatum_rat_mul 1 γ g h⟩,
     fun k ↦ Subtype.ext (X.rightRegular_kernelValue_blockDatum g k)⟩
 
 /-- The principal level of the finite adelic U(1) at the places `chosenPlace`: integral elements
@@ -270,12 +279,11 @@ in `X`. -/
 lemma kernelForm_invariant :
     stdRatPoints.FixesLeft X.kernelForm ∧ X.chosenLevel ≤ rightStabilizer X.kernelForm := by
   constructor
-  · -- Left invariance is the equivariance of the theta kernel; `U(1)` acts trivially on the weight.
+  · -- Left invariance is `kernelValue_blockDatum_rat_mul` at `(γ, 1)`.
     rintro _ ⟨γ, rfl⟩ g
     refine Subtype.ext (Subtype.ext (funext fun h ↦ ?_))
-    have h_eq := X.liftKernel.equivariant γ 1 (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
-    simp only [Kernel.omega_omega, Prod.mk_mul_mk, map_one, one_mul, weightRep,
-      MonoidHom.comp_apply, conjWeylRep_eq_one, one_apply_eq_self] at h_eq
+    have h_eq := X.kernelValue_blockDatum_rat_mul γ 1 g h
+    simp only [map_one, one_mul, one_apply_eq_self] at h_eq
     exact h_eq
   · -- By `omega_blockDatum_eq_smul` at `(k, 1)`, `k` multiplies `blockDatum` by a character of its
     -- reduction at the places `chosenPlace`, and that is `1`.
@@ -357,7 +365,7 @@ lemma fockPoly_eq_schurCoeffPoly
     ext
     simp +contextual [weylEval, nablaBasis_eq_one, columnCount, mixedWeight]
   -- The left side is the pairing of the translated evaluation vector with `G η`.
-  rw [h_eval_fock, eval_toPoly, eval_schurCoeffPoly X.isLiftWeight]
+  rw [h_eval_fock, eval_toPoly, eval_schurCoeffPoly X.isLiftWeight.1]
   dsimp only [y]
   rw [← schur_mulVec_weylEval X.isLiftWeight.1 (fun τ ↦ of fun a b ↦ z (τ, a, b)) 1]
   have h_gram : η ᵥ* weylGramOver = weylGramOver *ᵥ η :=
@@ -491,7 +499,7 @@ lemma schurJet_jetSeries_eq_kernelForm (c : ℂ) (g : Gf E Unit) (h : Gf E n)
   have h_boxes : boxes X.descentPair.columnCount (card n) = ∑ τ : InfinitePlace E,
     X.rowLength τ := by
     simp [boxes, DescentPair.columnCount, mixedWeight, Pi.single_apply, X.one_lt_card]
-  rw [schurJet_jetSeries_eq_smul X.isLiftWeight c, h_boxes, smul_mulVec]
+  rw [schurJet_jetSeries_eq_smul X.isLiftWeight.1 c, h_boxes, smul_mulVec]
   rfl
 
 end LValueData
@@ -508,9 +516,8 @@ variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintyp
 parameter `0`. -/
 lemma LValueData.isHCParam_zero (X : LValueData E n) :
     IsHCParam X.descentPair.columnCount 0 (0 : NumberField.InfinitePlace E → Unit → ℤ) := by
-  have h_empty : Finset.Ioo 0 1 = (∅ : Finset ℕ) := rfl
   exact fun w ↦ ⟨Function.injective_of_subsingleton _, fun _ ↦
-    ⟨0, by simp, by simp [hcParameter, diagramWeight_apply, h_empty]⟩⟩
+    ⟨0, by simp, by simp [hcParameter, diagramWeight_eq_zero_of_le_succ]⟩⟩
 
 /-- Let `X` be data for a lift from `U(1)`. Its descent datum `X.descentPair` goes from the standard
 positive definite space `W` of rank `1` to the standard space `V` of rank `card n`, with a weight
@@ -826,7 +833,7 @@ private lemma LValueData.map_kernelForm_eq_schurJet {P : Parameters} {s : ℕ} {
       rfl
     _ = (schurJet X.descentPair.columnCount
           ((jetSeries V (P.jetScale s) f).map (σ : ℂ →+* ℂ)) *ᵥ 1) i := by
-      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight]
+      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight.1]
     _ = (schurJet (X.descentPair.columnCount ∘ e.symm) (jetSeries V t (L f)) *ᵥ 1)
           fun τ ↦ i (e.symm τ) := by
       rw [hL_jet f f.prop, schurJet_rename_perm X.isLiftWeight.1 e, submatrix_mulVec_equiv]

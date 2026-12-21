@@ -399,10 +399,11 @@ lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) :
 /-- The space k_w^n over the finite residue field has finitely many subspaces. -/
 instance : Fintype (Submodule (ResField w) (n → ResField w)) := .ofFinite _
 
+/-- Transposing permutes the matrix entries of `g` and `g⁻¹` while preserving the determinant, so
+membership in `basicDoubleCoset n w j` is invariant under `transposeGL`. -/
 lemma transposeGL_mem_basicDoubleCoset :
     transposeGL g ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n w j := by
   simp only [basicDoubleCoset, Set.mem_ofPred_eq]
-  -- Transposing permutes the entries of `g` and of `g⁻¹` and keeps the determinant.
   refine and_congr forall_comm (and_congr forall_comm ?_)
   simp
 
@@ -544,7 +545,7 @@ lemma heckeGL_dual {x : W} (hx : x ∈ levelSpace (A := A) π (localIntGL n w))
       heckeFun π (localIntGL n w) (fun g ↦ (basicDoubleCoset n w i).indicator 1 g⁻¹) x =
         π (.scalar n ϖ)⁻¹ (heckeGL π j x) := by
     rw [← h_indicator, heckeGL]
-    exact heckeFun_comp_inv_mul (isHeckeFunction_basicDoubleCoset j).left h_right_inv hx
+    exact heckeFun_comp_inv_mul h_right_inv hx
       (.scalar n ϖ)⁻¹
   rw [eq_comm, ← π.inv_apply_eq_iff]
   exact h_shift.symm

@@ -318,9 +318,10 @@ open scoped Classical in
 columns (`IsFreeEntry`) of the row e_a has the determinant of `b`. -/
 lemma det_toSquareBlockProp_isFreeEntry (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1))
     (a : Fin 𝔰.ϱ) :
-    (b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)).det = b.det := by
-  have h_rest : (b.toSquareBlockProp fun j ↦ ¬IsFreeEntry (a, j)) = 1 := by
-    simp [Matrix.one_apply, toSquareBlockProp, ← ext_iff, hb]
+    (b.toBlock (fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)) fun j ↦ IsFreeEntry (a, j)).det =
+      b.det := by
+  have h_rest : (b.toBlock (fun j ↦ ¬IsFreeEntry (a, j)) fun j ↦ ¬IsFreeEntry (a, j)) = 1 := by
+    simp [Matrix.one_apply, toBlock, ← ext_iff, hb]
   simp [b.twoBlockTriangular_det (fun j ↦ IsFreeEntry (a, j)) (freeEntry_cross_eq_zero hb a),
     h_rest]
 
@@ -329,7 +330,8 @@ open scoped Classical in
 free columns (`IsFreeEntry`) of the row e_a depend only on the entries of `l` in these columns. -/
 lemma transpose_toSquareBlockProp_mulVec (hb : b = fromBlocks 1 0 0 (fromBlocks M 0 0 1))
     (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex → R) (j : {j : 𝔰.BesselIndex // IsFreeEntry (a, j)}) :
-    ((b.toSquareBlockProp fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j))ᵀ *ᵥ l ∘ Subtype.val) j =
+    ((b.toBlock (fun j : 𝔰.BesselIndex ↦ IsFreeEntry (a, j)) fun j ↦ IsFreeEntry (a, j))ᵀ *ᵥ
+        l ∘ Subtype.val) j =
       (l ᵥ* b) j := by
   refine sum_of_injective _ Subtype.val_injective _ _ (fun k hk ↦ ?_) fun k ↦ mul_comm _ (l k)
   have hk_free : ¬IsFreeEntry (a, k) := fun h ↦ hk ⟨⟨k, h⟩, rfl⟩
@@ -384,7 +386,7 @@ open scoped Classical in
 rows e_a and the imaginary parts (real numbers) of its entries at (e_a, e*_a), at all infinite
 places of `E`. It carries the product over the infinite places of the Haar measure `besselHaar` to
 Lebesgue measure on these coordinates. -/
-lemma measurePreserving_rowCoords :
+lemma measurePreserving_rowCoords {E : Type} [Field E] [NumberField E] {𝔰 : Shape} :
     MeasurePreserving (rowCoords (E := E) (𝔰 := 𝔰)) (.pi fun _ ↦ 𝔰.besselHaar)
       (volume.prod volume) := by
   -- Use `measurePreserving_freeEntries_besselHaar` at each place, then regroup the coordinates by
@@ -568,9 +570,10 @@ variable [HasEnoughRootsOfUnity E 5040]
 (`IsFreeEntry`) of the row e_a, as an invertible matrix. -/
 noncomputable def freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     GL {j : 𝔰.BesselIndex // IsFreeEntry (a, j)} (𝔸f E) :=
-  .mk'' ((classBasis c).val.toSquareBlockProp fun j ↦ IsFreeEntry (a, j))ᵀ <| by
+  .mk'' ((classBasis c).val.toBlock (fun j ↦ IsFreeEntry (a, j)) fun j ↦ IsFreeEntry (a, j))ᵀ <| by
     obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
-    simp [det_toSquareBlockProp_isFreeEntry h_basis]
+    rw [det_transpose, det_toSquareBlockProp_isFreeEntry h_basis]
+    simp
 
 /-- Multiplying `(freeBlock c a).val` with `l ∘ Subtype.val` at a free
 entry agrees with `l ᵥ* (classBasis c).val`. -/
@@ -580,6 +583,10 @@ lemma freeBlock_mulVec (c : S.Classes) (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex �
   obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
   exact transpose_toSquareBlockProp_mulVec h_basis a l j
 
+/-- The index `genIndex` of the determinant of `freeBlock c a` is `1 / S.N ^ numInfPlaces E`.
+The basis matrix `classBasis c` differs from the identity only in its middle block `M`, so its
+square block on the free columns of the row e_a has determinant `det M`, and
+`exists_classBasis_eq_fromBlocks` gives the index of `det M`. -/
 lemma genIndex_det_freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     genIndex (freeBlock c a).val.det = 1 / S.N ^ numInfPlaces E := by
   obtain ⟨M, h_basis, h_index⟩ := exists_classBasis_eq_fromBlocks c

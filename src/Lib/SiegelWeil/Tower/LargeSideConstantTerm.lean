@@ -118,7 +118,7 @@ theorem pairWeil_stdRowDatum_eq_self [Fintype b]
   have h_char : ((rankTwist 𝔠.character⁻¹ n).val (detFin t k) * (c.val (detFin s 1))⁻¹).val =
       𝔠.semilocalChar (atPlaces 𝔠.ramifiedPlaces k⁻¹).val.det := by
     rw [← 𝔠.character_detFin_eq_of_mem_stdLevel (s := t) (inv_mem hk)]
-    simp [detFin, ← map_inv, rankTwist, circleChar_inv_apply,
+    simp [detFin, ← map_inv, rankTwist,
       upsilonU1_detFin_eq_one_of_mem_stdLevel hk, Prod.mk_one_one]
   refine (𝔠.readsAt.pairWeil_localDatum_of_mem_stdLevel (stdRowDatum_mem σ 𝔠.semilocalChar)
     (one_mem _)
@@ -276,7 +276,7 @@ theorem theta_lineTerm_levi (hn : 2 ∣ card n) {u : (𝔸 E)ˣ} (hu : u = 1 ∨
   have h_factor : (ideleAbs a ^ (card r + 1) : ℝ) * c =
       ν.baseChange.val (a * u) * (ideleAbs (a * u) ^ e : ℝ) := by
     rw [← mul_div_assoc, ← ofReal_pow, ← ofReal_mul, h_module]
-    simp [circleChar_inv_apply, field]
+    simp [field]
   rw [h_move, ← mul_assoc, h_factor, mul_right_comm]
 
 /-- Poisson's formula on the line over all `ξ ∈ E`. Let `E` be a CM field with Weil data, let `A`
@@ -560,9 +560,8 @@ theorem baseChange_mul_lineValue_eq_coneKernel_mul (h_factor : LineValueFactors 
         (κ β * 𝔠.character.baseChange.val K * (ideleAbs K ^ x : ℝ) *
           finTateIntegrand 𝔠 x (ideleParts E α).2) := by
   intro K
-  obtain ⟨⟨α₁, α₂⟩, rfl⟩ := (ideleParts E).symm.surjective α
-  have h_parts : (ideleParts E).symm (α₁, α₂) = realIdele α₁ * finIdeleIncl α₂ := by
-    simpa using (realIdele_mul_finIdeleIncl_ideleParts ((ideleParts E).symm (α₁, α₂))).symm
+  let α₁ := (ideleParts E α).1
+  let α₂ := (ideleParts E α).2
   have h_value :
       lineValue 𝔠.character A X f g β (realIdele α₁ * finIdeleIncl α₂ * K : (𝔸 E)ˣ) h k =
         κ β * lineFinFactor 𝔠 1 α₂ * stdKernelForm 𝔠 W V σ y g h (lineTermReal A X β α₁
@@ -577,8 +576,8 @@ theorem baseChange_mul_lineValue_eq_coneKernel_mul (h_factor : LineValueFactors 
     rw [map_mul, mul_rpow ideleAbs_pos.le ideleAbs_pos.le, map_mul,
       mul_rpow ideleAbs_pos.le ideleAbs_pos.le]
     rfl
-  rw [ContinuousMulEquiv.apply_symm_apply, h_parts, h_value, h_char, h_abs, coneKernel_eq,
-    finTateIntegrand]
+  conv_lhs => rw [← realIdele_mul_finIdeleIncl_ideleParts α]
+  rw [h_value, h_char, h_abs, coneKernel_eq, finTateIntegrand]
   push_cast
   ring
 

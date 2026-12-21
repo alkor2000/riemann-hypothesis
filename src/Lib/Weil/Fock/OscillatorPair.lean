@@ -18,6 +18,7 @@ import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.LinearAlgebra.MatricesNearIdentity
 import Lib.General.Measure.HaarModulus
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
 
 /-!
 # Harmonic matrix coefficients of the Weil representation and oscillator pairs on matrices
@@ -96,6 +97,8 @@ on the positive and negative coordinates and ū the entrywise conjugate of u (wr
 noncomputable def complexLinearPart : Matrix ι ι ℂ :=
   posProj ε * u * posProj ε + posProj (-ε) * (u : Matrix ι ι ℂ)ᴴᵀ * posProj (-ε)
 
+/-- Because `posProj (-ε)` is the diagonal projection onto indices where `ε i = -1`,
+`complexLinearPart u` coincides with `TauCeti.Fock.complexLinearPart ε u`. -/
 private lemma complexLinearPart_eq_library :
     complexLinearPart u = TauCeti.Fock.complexLinearPart ε (u : Matrix ι ι ℂ) := by
   have neg : posProj (-ε) = diagonal (fun i ↦ if ε i = -1 then (1 : ℂ) else 0) := by
@@ -115,12 +118,8 @@ lemma complexLinearPart_apply (i j : ι) :
 
 /-- The matrix `complexLinearPart u` is invertible, since both diagonal blocks of u are. -/
 lemma isUnit_complexLinearPart : IsUnit (complexLinearPart u) := by
-  let g : TauCeti.Fock.unitaryGroup ε := ⟨u.val, by
-    change u.val ∈ Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε)
-    rw [TauCeti.Fock.signMatrix_eq_diagonal]
-    exact u.property⟩
   rw [complexLinearPart_eq_library]
-  exact TauCeti.Fock.isUnit_complexLinearPart ε g
+  exact TauCeti.Fock.isUnit_complexLinearPart ε (toTauCetiUnitary u)
 
 noncomputable instance : Invertible (complexLinearPart u) := (isUnit_complexLinearPart u).invertible
 

@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Star.Pi
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
@@ -8,7 +9,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.TransvectionFactorization.Basic
-import TauCeti.Analysis.Normed.Group.Basic
+public import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.Weil.DualPair.HolomorphicData
 import Lib.Adelic.Unitary.RationalPoints
@@ -29,10 +30,11 @@ is small deep in a cusp.
   p = -p̄ with im (Φ w p) in (0, A'] where A' ≥ 1. At every peak g of F the first minimum is at
   least (A A')^(-1/2).
 
-A short lattice vector v is isotropic, and the transvection 1 - p v v^* J fixes F(g ·). Completing
-squares writes the points n(z) = 1 - p z v v^* J of its one-parameter group, for im z > -1, as h b
-with h real and b triangular (`New.Rows.exists_unitary_mul_triangular_of_pos`). The factor b^u is
-bounded and tends to 0 as im z → ∞ (`New.Rows.exists_unitary_mul_triangular`). So z ↦ F(g n(z))
+A short lattice vector v is isotropic, and the transvection 1 - p v v^* J fixes F(g ·).
+For im z > -1, the transvection n(z) = 1 - p z v v^* J factors as h b, with h preserving J and
+b triangular.
+The factorization also bounds b^u and shows that it tends to 0 as im z → ∞
+(`New.Rows.exists_unitary_mul_triangular_upperHalfPlane`). So z ↦ F(g n(z))
 extends to a bounded holomorphic function of period 1 on im z > -1 that vanishes at i∞, and the
 Schwarz lemma makes F(g) too small for a peak (`New.Rows.norm_le_of_transvection_invariant`). The
 parameter is shifted by i, so that the half plane im z > -1 becomes the upper half plane and z = 0
@@ -76,40 +78,7 @@ namespace New.Rows
 private lemma unitaryTransvection_neg_eq_sub_rankOne {n : Type} [Fintype n] [DecidableEq n]
     (Q : Matrix n n ℂ) (v : n → ℂ) (t : ℂ) :
     Q.unitaryTransvection (starRingEnd ℂ) v (-t) = 1 - t • vecMulVec v (star v) * Q := by
-  have h_star : starRingEnd ℂ ∘ v = star v :=
-    funext fun i ↦ (congrFun Complex.star_def (v i)).symm
-  simp [unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg]
-
-/-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
-`x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
-Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
-triangular for `o` (`IsBorelMatrix`), with diagonal entries `√(p (o k + 1) / p (o k))`. -/
-lemma exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {t : ℂ} {x : n → ℝ} {p : ℤ → ℝ} (o_inj : Injective o)
-    (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0)
-    (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
-    (hp : ∀ a : ℤ, p a = 1 - 2 * t.re * ∑ l : n with o l < a, x l) (p_pos : ∀ a : ℤ, 0 < p a) :
-    ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧
-      1 - t • vecMulVec v (star v) * signMatrix s = h * b ∧
-      ∀ k : n, b k k = Real.exp (((p (o k + 1)).log - (p (o k)).log) / 2) := by
-  let d : n → ℝ := fun i ↦ s i
-  have hd (i : n) : d i ≠ 0 := Int.cast_ne_zero.mpr (Units.ne_zero (s i))
-  have hd_coe : (fun i ↦ (d i : ℂ)) = fun i ↦ (s i : ℂ) := by ext; simp [d]
-  have hx' (i : n) : x i = d i * ‖v i‖ ^ 2 := by
-    apply Complex.ofReal_injective
-    rw [hx, Complex.ofReal_mul, ← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-    simp [d, mul_left_comm]
-  -- The weak cut at `o k` is the strict cut at the next integer.
-  have hp_le (k : n) :
-      0 < 1 - 2 * t.re * ∑ i : n with o i ≤ o k, d i * ‖v i‖ ^ 2 := by
-    simpa only [hp, Int.lt_add_one_iff, hx'] using p_pos (o k + 1)
-  obtain ⟨h, b, hb, hdet, heq, hdiag⟩ :=
-    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd o_inj
-      (by rwa [hd_coe]) hp_le
-  refine ⟨⟨h.val, by simpa only [hd_coe, USign, U, signMatrix] using h.property⟩,
-    b, ⟨hb, hdet⟩, ?_, ?_⟩
-  · simpa only [unitaryTransvection_neg_eq_sub_rankOne, hd_coe, signMatrix] using heq
-  · simpa only [hp, Int.lt_add_one_iff, hx'] using hdiag
+  simp [unitaryTransvection_def, TauCeti.starRingEnd_comp_eq_star, vecMulVec_mul, sub_eq_add_neg]
 
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
@@ -140,8 +109,8 @@ lemma transvection_mul {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} 
     (a c : ℂ) (iso : star y ⬝ᵥ signMatrix s *ᵥ y = 0) :
     (1 - a • vecMulVec y (star y) * signMatrix s) * (1 - c • vecMulVec y (star y) * signMatrix s) =
       1 - (a + c) • vecMulVec y (star y) * signMatrix s := by
-  simp [iso, mul_sub, vecMulVec_mul, sub_mul, mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec]
-  module
+  simpa only [← neg_add, unitaryTransvection_neg_eq_sub_rankOne] using
+    unitaryTransvection_mul_unitaryTransvection (σ := starRingEnd ℂ) iso (-a) (-c)
 
 /-- The factorisation `exists_unitary_mul_triangular` along the upper half plane. Let the signs `1`
 of `J = diag s` come first in `o`, let the weight `u` have gap `1` and size at most `B ≥ 2` and let
@@ -171,37 +140,14 @@ lemma norm_I_le_of_periodic {f : ℍ → ℂ} {M : ℝ} (f_per : Periodic (f ∘
   simpa using TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (c := 0) one_pos f_per f_hol
     f_zero (by simpa using f_bdd) UpperHalfPlane.I
 
-/-- A peak of a bounded function is a point where its modulus exceeds half of its supremum. -/
-structure IsPeak {X : Type} (F : X → ℂ) (x : X) : Prop where
-  /-- The function is bounded. -/
-  bddAbove : BddAbove (Set.range fun y : X ↦ ‖F y‖)
-  /-- The modulus at `x` exceeds half of the supremum. -/
-  half_lt : (⨆ y : X, ‖F y‖) / 2 < ‖F x‖
-
-namespace IsPeak
-
-variable {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x)
-include hx
-
-/-- At a peak `x` of `F`, every value `‖F y‖` is at most twice `‖F x‖`. -/
-lemma norm_le (y : X) : ‖F y‖ ≤ 2 * ‖F x‖ := by
-  linarith [le_ciSup hx.bddAbove y, hx.half_lt]
-
-/-- A function `F` does not vanish at a peak `x`. -/
-lemma ne_zero : F x ≠ 0 :=
-  norm_pos_iff.1 (by linarith [le_ciSup hx.bddAbove x, hx.half_lt])
-
-/-- Any point `y` where `‖F y‖ ≥ ‖F x‖` for a peak `x` is also a peak of `F`. -/
-lemma of_norm_le {y : X} (hxy : ‖F x‖ ≤ ‖F y‖) : IsPeak F y :=
-  ⟨hx.bddAbove, hx.half_lt.trans_le hxy⟩
-
-end IsPeak
+/-- A peak of a bounded complex-valued function is a point where its modulus exceeds half of its
+supremum. -/
+abbrev IsPeak {X : Type*} (F : X → ℂ) (x : X) : Prop := TauCeti.IsPeak F x
 
 /-- A nonzero bounded function has a peak. -/
 lemma exists_isPeak {X : Type} {F : X → ℂ} {C : ℝ} (hF : ∀ x : X, ‖F x‖ ≤ C)
-    (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x := by
-  obtain ⟨x, hx⟩ := TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
-  exact ⟨x, hx.bddAbove, hx.half_lt⟩
+    (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x :=
+  TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 

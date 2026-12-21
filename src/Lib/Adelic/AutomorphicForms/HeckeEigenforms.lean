@@ -223,13 +223,14 @@ lemma deltaForm_apply (x : G) (v : W) (y : G) :
       if h : x⁻¹ * e γ * y ∈ K then χ ⟨x⁻¹ * e γ * y, h⟩ • ρ γ⁻¹ v else 0 :=
   deltaFun_apply e ρ χ x v y
 
-/-- If every stabiliser `classAut e.range K g = e(Γ) ∩ g K g⁻¹` is trivial (a free level) and `r` is
-a system of representatives of `e(Γ) \ G / K`, the sum over the classes `c` of the forms
-`deltaForm e ρ χ (r c) (f c)` supported on `c` takes the value `f d` at `r d`. -/
-lemma sum_deltaForm_apply_rep (h_free : ∀ g : G, classAut e.range K g = ⊥)
-    {r : DoubleCosets e.range K → G}
+/-- Let `r` be a system of representatives of the double cosets `e(Γ) \ G / K`. If the
+stabiliser `classAut e.range K (r d) = e(Γ) ∩ r d K (r d)⁻¹` of `r d` is trivial, the sum
+over the classes `c` of the forms `deltaForm e ρ χ (r c) (f c)` supported on `c` takes the
+value `f d` at `r d`. -/
+lemma sum_deltaForm_apply_rep {r : DoubleCosets e.range K → G}
     (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c)
-    (f : DoubleCosets e.range K → W) (d : DoubleCosets e.range K) :
+    (f : DoubleCosets e.range K → W) (d : DoubleCosets e.range K)
+    (h_free : classAut e.range K (r d) = ⊥) :
     (∑ c : DoubleCosets e.range K, deltaForm e ρ χ (r c) (f c)).val.val (r d) = f d := by
   -- The value is a sum over the classes `c` and the `γ` with `(r c)⁻¹ * e γ * r d ∈ K`. Only the
   -- term `c = d`, `γ = 1` is there.
@@ -255,9 +256,9 @@ noncomputable def freeLevelEquiv (h_free : ∀ g : G, classAut e.range K g = ⊥
   toLinearMap := evalClassReps e ρ χ r
   invFun f := ∑ c : DoubleCosets e.range K, deltaForm e ρ χ (r c) (f c)
   left_inv φ :=
-    levelSpace_ext_doubleCosets hr (sum_deltaForm_apply_rep e ρ χ h_free hr
-      (evalClassReps e ρ χ r φ))
-  right_inv f := funext (sum_deltaForm_apply_rep e ρ χ h_free hr f)
+    levelSpace_ext_doubleCosets hr fun d ↦
+      sum_deltaForm_apply_rep e ρ χ hr (evalClassReps e ρ χ r φ) d (h_free (r d))
+  right_inv f := funext fun d ↦ sum_deltaForm_apply_rep e ρ χ hr f d (h_free (r d))
 
 variable {e ρ χ}
 
@@ -408,7 +409,7 @@ noncomputable def offPartComap (hw : star w ≠ w) (H : OpenSubgroup (Gf E n)) :
     (MonoidHom.mk' (fun g ↦ g * (ofSplitPlace hw (g.atPlace w))⁻¹) (by
       simp [(commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn _ _) _).inv_left.eq,
         mul_assoc]))
-    (by simp; fun_prop)
+    (by simp only [MonoidHom.mk', MonoidHom.coe_mk, OneHom.coe_mk]; fun_prop)
 
 /-- Let `V` be a definite hermitian space, `κ` a weight, `S` a finite set of finite places and `M` a
 finite-dimensional space of forms of weight `κ` on `V`. Suppose that the integral points trivial at

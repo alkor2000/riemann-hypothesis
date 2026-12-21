@@ -482,9 +482,9 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
         (transposeGL (basicCosetRep U))⁻¹ i j) ≤ 1 := by
     have h_adj : v ((basicCosetRep U).valᵀ.adjugate i j) ≤ 1 :=
       (IsIntMatrix.transpose (R := (LocInt _).toSubring) h_int).adjugate i j
-    have h_pow := pow_le_one'
+    have h_pow := pow_le_one
       (v_uniformizer_inv_mul_le_one_iff.2 (v_uniformizerNorm_lt_one w)) (finrank (ResField w.1) U)
-    simpa [mul_comm (exp _), inv_def, h_det, mul_pow, mul_assoc] using mul_le_one' h_pow h_adj
+    simpa [mul_comm (exp _), inv_def, h_det, mul_pow, mul_assoc] using mul_le_one h_pow h_adj
   refine ⟨mul_mem (mem_GU_centralScalar _) (conjAtSplit_mem_GU _), ?_⟩
   unfold invHeckeIsogeny
   -- write the inverse as the transpose of `singleGL w D * (q ^ dim U • singleGL w D⁻¹)ᴴ`
@@ -611,7 +611,7 @@ lemma asAlgebraHom_tauHecke_comm (h : x ∈ levelSpace π (levelGU n 𝔑)) :
   obtain ⟨⟨w, i⟩, w', j⟩ := s, s'
   have h_comm : tauHeckeOp π w i (tauHeckeOp π w' j x) =
       tauHeckeOp π w' j (tauHeckeOp π w i x) :=
-    heckeSplit_comm w.val.property w'.val.property i j (h_sph w) (h_sph w')
+    heckeSplit_comm w.val.property w'.val.property i j (h_sph w)
   rw [asAlgebraHom_tauHecke_comp h, asAlgebraHom_tauHecke_comp h, h_comm,
     apply_tauHeckeCentral_comm]
 
@@ -884,8 +884,8 @@ lemma ThetaObject.exists_apply_eq_of_torsion
     (p := (· ∈ torsionBySet (𝓞 E) _ (span {(m : 𝓞 E)} : Ideal (𝓞 E))))
     (fun l hl => by simp_all [← map_nsmul, cast_smul_eq_nsmul]) hf).bijective_of_nat_card_le <|
     le_of_eq <| by
-      rw [u.card_torsion hm, card_torsionBySet_adelicTorsion (by simpa), absNorm_span_natCast,
-        finrank_fin_fun, RingOfIntegers.rank, finrank_eq_two_mul_card_infinitePlace, abelianDim]
+      rw [u.card_torsion hm, card_torsionBySet_adelicTorsion (by simpa),
+        absNorm_span_natCast_eq_pow_numInfPlaces, finrank_fin_fun, abelianDim]
       ring).surjective ⟨y, hy⟩).elim fun l hl => ⟨l, congrArg Subtype.val hl⟩
 
 end New

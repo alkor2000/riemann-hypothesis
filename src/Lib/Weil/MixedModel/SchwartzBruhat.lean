@@ -242,18 +242,18 @@ local notation "facIdele" K:arg i:arg =>
 
 /-- Suppose the projection to `T` of the support of `Φ` lies in a compact set, and `Φ` is
 constant on sufficiently small factorial classes about each point. If a subspace contains
-the indicators of sufficiently small classes centred on the support, it contains `Φ`. -/
+indicators of arbitrarily small classes centred on each point of the support, it contains `Φ`. -/
 lemma mem_of_factorial_cosets_on_support {K ι : Type*} [Field K] [NumberField K]
     [Fintype ι] {T : Set (FinPlace K)} {Φ : (ι → 𝔸f K) → ℂ} (P : Submodule ℂ ((ι → 𝔸f K) → ℂ))
     (h_compact : ∃ C : Set (ι → 𝔸f K), IsCompact C ∧ ∀ y, Φ y ≠ 0 → idem T • y ∈ C)
     (h_const : ∀ x, ∀ᶠ i : ℕ in atTop,
       ∀ y, y - x ∈ scaledIntegralBox ι T (facIdele K i) → Φ y = Φ x)
-    (h_small : ∀ x, Φ x ≠ 0 → ∀ᶠ i : ℕ in atTop, cosetIndicator T (facIdele K i) x ∈ P) :
+    (h_small : ∀ x, Φ x ≠ 0 → ∃ᶠ i : ℕ in atTop, cosetIndicator T (facIdele K i) x ∈ P) :
     Φ ∈ P := by
   classical
   have h_level (x : ι → 𝔸f K) : ∃ i : ℕ, (Φ x ≠ 0 → cosetIndicator T (facIdele K i) x ∈ P) ∧
       ∀ y : ι → 𝔸f K, y - x ∈ scaledIntegralBox ι T (facIdele K i) → Φ y = Φ x :=
-    ((eventually_imp_distrib_left.mpr (h_small x)).and (h_const x)).exists
+    ((frequently_imp_distrib_left.mpr (h_small x)).and_eventually (h_const x)).exists
   choose i h_mem h_eq using h_level
   obtain ⟨C, hC, h_supp⟩ := h_compact
   -- The projected support has a finite cover by classes on which `Φ` is constant.
@@ -365,7 +365,7 @@ lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : LocallyIntegrable F (
       C + (stdLattice E n : Set (n → 𝔸f E)) := by
     rintro x ⟨hx_box, hx⟩
     -- `x` is its part at `S`, in `C`, plus its part off `S`, in the lattice.
-    have h_split : idem S • x + idem Sᶜ • x = x := by aesop (add simp idem_apply)
+    have h_split : idem S • x + idem Sᶜ • x = x := idem_smul_add_compl_smul S x
     exact ⟨idem S • x, h_supp x (right_ne_zero_of_mul hx), idem Sᶜ • x, hx_box, h_split⟩
   exact .of_inter_support isOpen_integralBox.measurableSet (h_int.mono_set h_subset)
 
@@ -381,6 +381,7 @@ lemma mem_of_cosets (P : Submodule ℂ ((n → 𝔸f E) → ℂ))
   refine mem_of_factorial_cosets_on_support P hΨ.compact_support
     (eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ)) fun x hx ↦ ?_
   obtain ⟨U, hU, h_mem⟩ := h_small (idem S • x) (by simpa only [hΨ.idem_smul] using hx)
+  apply Filter.Eventually.frequently
   filter_upwards [eventually_projected_factorial_coset x hU] with i hi
   exact h_mem _ x (by change (i.factorial : 𝔸f E) ∈ Ô E; simp) hi
 
@@ -510,10 +511,9 @@ lemma schrodingerAct_boxIndicator {y : n → 𝔸f E} (hy : y ∈ integralBox n 
       boxIndicator n S := by
   -- Translation by `y` preserves the box, and on the box the phase of
   -- `semichar_smul_schrodingerAct` is `selfDualAddChar E` of an integral element.
-  have h_idem : idem S.conjClosure * idem S = idem S := by
-    rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
   have hyS : idem S • y ∈ stdLattice E n := by
-    simpa [smul_smul, mul_comm (idem S), h_idem] using smul_mem_stdLattice (idem_mem_Ô S) hy
+    simpa [smul_smul, mul_comm (idem S), idem_conjClosure_mul_idem] using
+      smul_mem_stdLattice (idem_mem_Ô S) hy
   have h_phase (x : n → 𝔸f E) (hx : idem S • x ∈ stdLattice E n) :
       selfDualAddChar E (star y ⬝ᵥ idem S • (x + (traceOneAdele : 𝔸f E) • y)) = 1 := by
     have h_vec : idem S • (x + (traceOneAdele : 𝔸f E) • y) ∈ stdLattice E n := by
@@ -522,7 +522,7 @@ lemma schrodingerAct_boxIndicator {y : n → 𝔸f E} (hy : y ∈ integralBox n 
     have h_int : star (idem S.conjClosure • y) ⬝ᵥ idem S • (x + (traceOneAdele : 𝔸f E) • y) ∈
         Ô E := star_dotProduct_mem h_vec hy
     rw [star_smul, smul_dotProduct, ← dotProduct_smul, smul_smul, star_idem_conjClosure,
-      h_idem] at h_int
+      idem_conjClosure_mul_idem] at h_int
     exact selfDualAddChar_eq_one_of_mem h_int
   rw [semichar_smul_schrodingerAct hS]
   ext x

@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.CharP.Quotient
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Order.Star.Int
@@ -646,15 +647,14 @@ lemma existsUnique_unramified_char {φ : Γ} (hφ : IsFrob A (residueCard k A) �
   let N : ℕ+ := ⟨residueCard k A ^ addOrderOf r - 1, hN_pos⟩
   -- `N` is a unit of `A`, as `q` lies in the maximal ideal.
   have hN : A N = 1 := by
-    simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one', r.isAddTorsion,
+    simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one, r.isAddTorsion,
       valuation_residueCard_lt_one]
   -- Let `n` be the order of the image of `φ`. Then `φ ^ n`, a `q ^ n`-Frobenius, fixes the `N`-th
   -- roots of unity, so `q ^ m - 1 ∣ q ^ n - 1`, and `m ∣ n`.
   have order_dvd : addOrderOf r ∣ orderOf (cyclotomicCharMod Ω N φ) := by
     have h_mod : residueCard k A ^ orderOf (cyclotomicCharMod Ω N φ) ≡ 1 [MOD N] :=
       ((hφ.pow _).mem_ker_cyclotomicCharMod_iff hN).mp (by simp)
-    simpa [Nat.dvd_iff_mod_eq_zero, Nat.sub_eq_iff_eq_add, NeZero.one_le, N, hq.ne'] using
-      h_mod.symm.dvd'
+    exact (Nat.pow_sub_one_dvd_pow_sub_one_iff hq).mp h_mod.symm.dvd'
   -- So `i ↦ i • r` factors through the powers of the image of `φ`, and it extends to `(ℤ/N)ˣ`
   -- because `ℚ/ℤ` is divisible.
   have h_ker : (zmultiplesHom (Additive (ZMod N)ˣ) (.ofMul (cyclotomicCharMod Ω N φ))).ker ≤

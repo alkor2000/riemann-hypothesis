@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.Analysis.Analytic.ExtractZeros
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 import Lib.General.Groups.CongruenceSubgroups
@@ -104,22 +105,23 @@ translate `−t + Λ`. -/
 @[simp]
 lemma theta_eq_zero_iff : C.θ z = 0 ↔ z + C.t ∈ C.Λ := by simp [θ, thetaShift_apply, t_notMem]
 
+/-- Twisted translation preserves a simple zero since the exponential factor never vanishes. -/
+private lemma deriv_twistedTranslate_ne_zero {f : ℂ → ℂ} {u z : ℂ} (hf : Differentiable ℂ f)
+    (hz : f (z + u) = 0) (hd : deriv f (z + u) ≠ 0) :
+    deriv (C.twistedTranslate 1 u f) z ≠ 0 := by
+  rw [twistedTranslate, one_smul]
+  change deriv (fun w ↦ cexp (-(C.hermitianForm u w + C.hermitianForm u u / 2)) * f (w + u)) z ≠ 0
+  rw [deriv_fun_mul (by fun_prop) (by fun_prop), hz, mul_zero, zero_add, deriv_comp_add_const]
+  exact mul_ne_zero (exp_ne_zero _) hd
+
 /-- The zeros of θ, the twisted translate of the sigma function by t normalised to θ(0) = 1, are
 simple: where z + t lies in the lattice Λ, that is, where θ vanishes, the derivative of θ is not
 zero. -/
 lemma deriv_θ_ne_zero (hz : z + C.t ∈ C.Λ) : deriv C.θ z ≠ 0 := by
-  -- θ is an exponential times w ↦ σ(w + t), divided by a constant, and σ has a simple zero at the
-  -- lattice point z + t.
-  let c : ℂ := C.twistedTranslate 1 C.t C.σ 0
-  let e : ℂ → ℂ := fun w : ℂ ↦ cexp (-(C.hermitianForm C.t w + C.hermitianForm C.t C.t / 2))
-  have h_θ : C.θ = fun w : ℂ ↦ e w * C.σ (w + C.t) / c :=
-    funext fun w ↦ by simp [θ, c, e, thetaShift_apply]
-  have h_deriv : deriv C.θ z = e z * deriv C.σ (z + C.t) / c := by
-    rw [h_θ, deriv_div_const, deriv_fun_mul (by fun_prop) (by fun_prop), deriv_comp_add_const,
-      sigma_eq_zero_iff.mpr hz, mul_zero, zero_add]
-  have hc_ne : c ≠ 0 := by simp [c, thetaShift_apply, t_notMem]
-  rw [h_deriv]
-  exact div_ne_zero (mul_ne_zero (exp_ne_zero _) (deriv_sigma_ne_zero hz)) hc_ne
+  unfold θ
+  rw [deriv_div_const]
+  exact div_ne_zero (C.deriv_twistedTranslate_ne_zero (by fun_prop)
+    (sigma_eq_zero_iff.mpr hz) (deriv_sigma_ne_zero hz)) (by simp [thetaShift_apply, t_notMem])
 
 /-- The twisted translation by a point l of the lattice Λ, θ ↦ (z ↦ exp(−H(l, z) − H(l,
 l)/2)·θ(z + l)), multiplies θ by χ(l), the multiplier of θ at l. -/
@@ -253,13 +255,10 @@ include hz
 y(z) = ½(℘′(z + t) − a₁x(z)) is `translatedY`. -/
 lemma deriv_translatedY_eq :
     deriv C.translatedY z = 1 + 3 * C.translatedX z ^ 2 - C.a₁ * C.translatedY z := by
-  -- Differentiate y(z) = ½(℘′(z + t) − a₁x(z)) by ℘″ = 6℘² − g₂/2.
-  have h_deriv : deriv C.translatedY z = (6 * ℘[C.periodPair] (z + C.t) ^ 2 - C.g₂ / 2 -
-      C.a₁ * ℘'[C.periodPair] (z + C.t)) / 2 := by
-    simp (disch := fun_prop) [translatedY.eq_unfold, translatedX.eq_unfold,
-      deriv_derivWeierstrassP _ hz, deriv_comp_add_const]
-  -- The normalisations `g₂ = 12 ℘(t)² - 4` and `a₁² = 12 ℘(t)` identify the two sides.
-  grind [translatedY, translatedX.eq_1, a₁_sq, g₂_eq]
+  have h_Y : C.periodPair.translatedY C.t C.a₁ = C.translatedY :=
+    funext fun z ↦ by simp [translatedY, translatedX]
+  simpa only [h_Y, PeriodPair.translatedX_apply, translatedX] using
+    (C.periodPair.hasDerivAt_translatedY C.g₂_eq C.a₁_sq hz).deriv
 
 /-- Let ℘ be the Weierstrass function of the lattice `Λ` of `C`, let `t` be its point of order two
 (normalised so that ℘''(t) = 2), and let `a₁` be the chosen square root of 12℘(t). Then the function
@@ -344,8 +343,8 @@ lemma exists_mul_sigma_sq_eq_translatedX_mul_theta_sq :
 lemma isOpen_setOf_add_t_notMem : IsOpen {w : ℂ | w + C.t ∉ C.Λ} :=
   C.isClosed_lattice.isOpen_compl.preimage_of_continuous
 
-/-- The derivative of an identity Kσ² = xθ² that holds off t + Λ, with K a constant: off t + Λ,
-2Kσσ′ = (2y + a₁x)θ² + 2xθθ′. -/
+/-- If `Kσ² = xθ²` holds off `t + Λ` for a constant `K` and `z + t ∉ Λ`, then differentiating it
+at `z` gives `2Kσσ′ = (2y + a₁x)θ² + 2xθθ′`, since `x′ = 2y + a₁x`. -/
 lemma mul_sigma_mul_deriv_sigma_eq_of_mul_sigma_sq_eq {K : ℂ}
     (hK : ∀ w : ℂ, w + C.t ∉ C.Λ → K * C.σ w ^ 2 = C.translatedX w * C.θ w ^ 2)
     {z : ℂ} (hz : z + C.t ∉ C.Λ) :
@@ -696,31 +695,19 @@ twisted translation by u. -/
 lemma deriv_twistedTranslate_theta_comp_mul_ne_zero (u : ℂ) {a z : ℂ} (ha : a ≠ 0)
     (hz : C.twistedTranslate 1 u C.θ (a * z) = 0) :
     deriv (fun w : ℂ ↦ C.twistedTranslate 1 u C.θ (a * w)) z ≠ 0 := by
-  -- `T_u θ` is an exponential times `w ↦ θ (w + u)`, and the zeros of `θ` are simple.
-  let e : ℂ → ℂ := fun w : ℂ ↦ cexp (-(C.hermitianForm u w + C.hermitianForm u u / 2))
-  have hT : C.twistedTranslate 1 u C.θ = fun w : ℂ ↦ e w * C.θ (w + u) :=
-    funext fun w ↦ by simp [e, RealComplexForm.thetaShift_apply]
-  have hθ : C.θ (a * z + u) = 0 := by simpa [hT, e, -theta_eq_zero_iff] using hz
-  rw [deriv_comp_mul_left, hT, deriv_fun_mul (by fun_prop) (by fun_prop), hθ, mul_zero, zero_add,
-    deriv_comp_add_const]
-  exact smul_ne_zero ha (mul_ne_zero (exp_ne_zero _) (C.deriv_θ_ne_zero (C.theta_eq_zero_iff.1 hθ)))
+  have hθ : C.θ (a * z + u) = 0 := by simpa [thetaShift_apply, -theta_eq_zero_iff] using hz
+  rw [deriv_comp_mul_left]
+  exact smul_ne_zero ha (C.deriv_twistedTranslate_ne_zero C.differentiable_theta hθ
+    (C.deriv_θ_ne_zero (C.theta_eq_zero_iff.1 hθ)))
 
 /-- Let f and g be entire functions such that the zeros of g are simple and f vanishes at each of
 them. Then f/g, with the value f′(z)/g′(z) at a zero z of g, is entire. -/
 lemma differentiable_ite_deriv_div_deriv {f g : ℂ → ℂ} (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (h_simple : ∀ z : ℂ, g z = 0 → deriv g z ≠ 0)
     (h_zero : ∀ z : ℂ, g z = 0 → f z = 0) :
-    Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z := by
-  intro z
-  by_cases hz : g z = 0
-  · -- Remove the simple zero at `z` via `differentiableAt_of_eventuallyEq_div`.
-    refine TauCeti.differentiableAt_of_eventuallyEq_div (c := deriv f z / deriv g z)
-      (hf.analyticAt z) (hg.analyticAt z) (h_zero z hz) hz ?_ (hg z).hasDerivAt (h_simple z hz)
-      (ite_eq_left hz)
-      (((hg z).hasDerivAt.eventually_ne (h_simple z hz)).mono fun _ hw ↦ ite_eq_right hw)
-    simpa [div_mul_cancel₀ _ (h_simple z hz)] using (hf z).hasDerivAt
-  · refine ((hf z).div (hg z) hz).congr_of_eventuallyEq ?_
-    filter_upwards [(hg z).continuousAt.eventually_ne hz] with w hw using ite_eq_right hw
+    Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z :=
+  fun z ↦ TauCeti.differentiableAt_ite_deriv_div (hf.analyticAt z) (hg.analyticAt z)
+    (h_simple z) (h_zero z)
 
 /-- Let g be a section of degree m of C of the form g(z) = (T_uθ)(az), where T_u =
 `D.twistedTranslate 1 u`, and θ belongs to an arbitrary CM datum D, not necessarily C. A section f

@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -99,7 +100,7 @@ lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
 /-- If the column span of `y` lies in the kernel of `A`, then `A * y = 0`. -/
 lemma mul_eq_zero_of_colSpan_le_ker [Field k] [Fintype τ] {y : Matrix P τ k} {A : Matrix σ P k}
     (h_le : colSpan y ≤ A.mulVecLin.ker) : A * y = 0 := by
-  simpa [IsConcreteLE.le_iff, ext_iff_mulVec] using h_le
+  simpa [IsMemLE.le_iff_mem_imp_mem, ext_iff_mulVec] using h_le
 
 variable [Fintype σ] [DecidableEq σ] [Field k]
 
@@ -136,18 +137,15 @@ lemma exists_isKernelExtension {A : Matrix σ P k} {x : Matrix P σ k} (h_det : 
   have hCy : C * y = 0 := by simp [C, Matrix.mul_assoc, hAy]
   refine ⟨_, y, {
     hasLeftInv := ⟨_, fromRows_mul_fromCols_eq_one hCx hCy hl⟩
-    colSpan_fromCols := le_antisymm ?_ fun v hv ↦ ?_
+    colSpan_fromCols :=
+      (Matrix.range_mulVecLin_fromCols x y).trans (le_antisymm (sup_le hL hyL) fun v hv ↦ ?_)
     colSpan_le := hyL
     mul_eq_zero := hAy
     eq_zero_of_mulVec_mem := ?_ }⟩
-  · rintro _ ⟨c, rfl⟩
-    rw [mulVecLin_apply, fromCols_mulVec]
-    exact add_mem (hL ⟨c ∘ Sum.inl, rfl⟩) (hyL ⟨c ∘ Sum.inr, rfl⟩)
   · have h_ker : A *ᵥ (v - x *ᵥ C *ᵥ v) = 0 := by simp [C, mulVec_sub, ← A.mul_assoc, h_det]
-    obtain ⟨d, hd⟩ : v - x *ᵥ C *ᵥ v ∈ colSpan y :=
+    have h_rest : v - x *ᵥ C *ᵥ v ∈ colSpan y :=
       hy.ge ⟨sub_mem hv (hL ⟨C *ᵥ v, rfl⟩), h_ker⟩
-    have h_sum : x *ᵥ C *ᵥ v + y *ᵥ d = v := add_eq_of_eq_sub' hd
-    exact ⟨C *ᵥ v ⊕ᵥ d, by rw [mulVecLin_apply, fromCols_mulVec_sumElim, h_sum]⟩
+    exact Submodule.mem_sup.mpr ⟨_, ⟨C *ᵥ v, rfl⟩, _, h_rest, by simp⟩
   · rintro t ⟨r, hr : x *ᵥ r = y *ᵥ t⟩
     have hr0 : r = 0 := by simpa [mulVec_mulVec, hCx, hCy] using congrArg (C *ᵥ ·) hr
     simpa [hr0, mulVec_mulVec, hl] using congrArg (l *ᵥ ·) hr.symm
@@ -402,7 +400,7 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
   have hxy : xᴴ * y = 0 := mul_eq_zero_of_colSpan_le_ker hy.le
   have hyx : yᴴ * x = 0 := by simpa using congrArg conjTranspose hxy
   refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
-  · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
+  · simp [IsMemLE.le_iff_mem_imp_mem, hyx, Matrix.mul_assoc]
   -- Both spaces have codimension equal to the rank of y.
   have h_rank : finrank E (colSpan y) = finrank E xᴴ.mulVecLin.ker :=
     congrArg (fun V : Submodule E (κ → E) ↦ finrank E V) hy
@@ -674,9 +672,8 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         rw [hC, hn, mul_pow, ← pow_mul, ← pow_mul, mul_right_comm _ s]
   calc
     _ ≤ C ^ s / P ^ (2 * n) := by
-      rw [inv_eq_one_div]
-      exact div_le_of_le_mul₀ (by positivity) (by positivity)
-        (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
+      rw [le_div_iff₀' (by positivity)]
+      exact mul_inv_le_of_le_mul₀ (by positivity) (by positivity) h_pow
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
 omit [HasEnoughRootsOfUnity E 5040] in

@@ -23,6 +23,7 @@ unimodular lattice basis lemmas.
 
 ## Main definitions and results
 
+* `New.levelAway`: the points of the finite adelic unitary group that are integral away from `q`.
 * `New.Seesaw.IsAdmissibleCombination`: finite combinations `∑ r(x) v(x)` whose coefficients
   satisfy `New.Seesaw.IsAdmissibleCoeffs`.
 * `New.Seesaw.IsAdmissibleCombination.bind`: substitution; denominators and sizes multiply. The
@@ -52,6 +53,11 @@ noncomputable section
 
 namespace New
 
+/-- The points of the finite adelic unitary group that are integral away from `q`: at every place
+not dividing `q`. -/
+abbrev levelAway (E : Type) [Field E] [CMType E] (n : Type) [Fintype n] [DecidableEq n] (q : ℕ) :
+    Subgroup (Gf E n) := localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal}
+
 variable {E : Type} [Field E] [CMType E] {q l c d k : ℕ} {n : Type} [Fintype n] [DecidableEq n]
   [Fact l.Prime]
 
@@ -59,25 +65,23 @@ variable {E : Type} [Field E] [CMType E] {q l c d k : ℕ} {n : Type} [Fintype n
 `d / c` lies in `integralAway q`. -/
 lemma Seesaw.div_mem_integralAway (h_dvd : c ∣ d * q ^ k) : (d / c : ℂ) ∈ integralAway q := by
   -- If `d * q ^ k = c * m` then `‖d‖ = ‖c‖ * ‖m‖` in `ℂ_[l]`, since `q` is a unit at `l`.
-  -- So `‖d / c‖` is `‖m‖ ≤ 1`, or `0` if `c = 0`.
+  -- Thus `‖d‖ ≤ ‖c‖`, which also bounds the quotient when `c = 0`.
   obtain ⟨m, hm⟩ := h_dvd
   intro l _ hl ι
   have h_norm : ‖(d : ℂ_[l])‖ = ‖(c : ℂ_[l])‖ * ‖(m : ℂ_[l])‖ := by
     simpa only [Nat.cast_mul, Nat.cast_pow, norm_mul, norm_pow, hl.norm_natCast_eq_one,
       one_pow, mul_one] using congrArg (fun a : ℕ ↦ ‖(a : ℂ_[l])‖) hm
-  by_cases hc : c = 0
-  · simp only [hc, Nat.cast_zero, div_zero, map_zero, norm_zero, zero_le_one]
-  · simp only [map_div₀, map_natCast, norm_div, h_norm, ne_eq, norm_eq_zero,
-      Nat.cast_eq_zero, hc, not_false_eq_true, mul_div_cancel_left₀,
-      IsUltrametricDist.norm_natCast_le_one]
+  simp only [map_div₀, map_natCast, norm_div, h_norm]
+  exact div_le_one_of_le₀ (mul_le_of_le_one_right (norm_nonneg _) <|
+    IsUltrametricDist.norm_natCast_le_one _ _) (norm_nonneg _)
 
 omit [Fact l.Prime] in
-/-- If `l` is coprime to `q`, a finite adelic unitary point that is integral at all places not
-dividing `q` is integral at the places above `l`. -/
-lemma Seesaw.localLevel_le_integralAbove_of_coprime (hl : l.Coprime q) :
-    localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal} ≤ integralAbove n l :=
+/-- If `l` is coprime to `q`, a finite adelic unitary point that is integral away from `q` is
+integral at the places above `l`. -/
+lemma Seesaw.levelAway_le_integralAbove_of_coprime (hl : l.Coprime q) :
+    levelAway E n q ≤ integralAbove n l :=
   -- A place above `l` is not above `q`.
-  fun _ hg w hw ↦ hg w (w.isPrime.notMem_of_isCoprime_of_mem hl.cast hw)
+  fun _ hg w hw ↦ hg w (natCast_notMem_of_coprime hl hw)
 
 /-- Let `E` be a CM field with Weil data, of which only the splitting character `υ` (a Hecke
 character of `E`) is used. For `g` in the finite adelic unitary group `New.Gf E n` of matrices
@@ -132,7 +136,7 @@ section AdmissibleComb
 
 open Finsupp Function
 
-variable {α α' Z Z' : Type*} [AddCommGroup Z] [Module ℂ Z] [AddCommGroup Z'] [Module ℂ Z']
+variable {α α' Z Z' : Type*} [AddCommMonoid Z] [Module ℂ Z] [AddCommMonoid Z'] [Module ℂ Z']
   (v : α → Z)
 
 /-- The statement that `z = ∑ r x • v x` for some finitely supported `r` with support in `A`,
@@ -209,7 +213,7 @@ lemma bind {v' : α' → Z} {e : ℕ} {C : ℝ} (hz : IsAdmissibleCombination v 
       v x = linearCombination ℂ v' r := fun x hx ↦ hv x (hc.support_subset x hx)
   choose! r hr hv_eq using h_coeffs
   let t : α' →₀ ℂ := ∑ x ∈ c.support, c x • r x
-  have ht (y : α') : t y = ∑ x ∈ c.support, c x * r x y := finsetSum_apply _ _ _
+  have ht (y : α') : t y = ∑ x ∈ c.support, c x * r x y := sum_apply _ _ _
   refine ⟨t, ⟨fun y hy ↦ ?_, fun y ↦ ?_, fun hp σ ↦ ?_⟩, ?_⟩
   · -- A point `y` of the support lies in the support of some `r x`, so `y ∈ A'`.
     obtain ⟨x, hx, hy_mem⟩ := mem_support_finsetSum y hy
@@ -289,7 +293,7 @@ one of the `v' y`, `y ∈ A'`, with denominator `d'` and size `B'`. For a biline
 `b z z'` is an admissible combination of the `b (v x) (v' y)`, `(x, y) ∈ A × A'`, with denominator
 `d d'` and size `B |B'|`. -/
 lemma map_bilinear {v' : α' → Z'} {d' : ℕ} {B' : ℝ} {z' : Z'}
-    (hz : IsAdmissibleCombination v A n d p B z) {W : Type*} [AddCommGroup W] [Module ℂ W]
+    (hz : IsAdmissibleCombination v A n d p B z) {W : Type*} [AddCommMonoid W] [Module ℂ W]
     (b : Z →ₗ[ℂ] Z' →ₗ[ℂ] W) (hz' : IsAdmissibleCombination v' A' n d' p B' z') :
     IsAdmissibleCombination (fun x : α × α' ↦ b (v x.1) (v' x.2)) (A ×ˢ A') n (d * d') p (B * |B'|)
       (b z z') := by
@@ -323,7 +327,8 @@ lemma normUnit_smul {C : ℂ} (a : ℂ) (hd : d ≠ 0)
   let z₀ : Z := r.sum fun x c ↦ c • v x
   have h_comb : IsAdmissibleCombination v A n 1 p (d * B) ((d : ℂ) • z₀) := by
     refine ⟨d • r, ⟨fun x hx ↦ h_supp x (support_smul hx), fun x ↦ ?_, fun hp σ ↦ ?_⟩, ?_⟩
-    · simpa only [Nat.cast_one, coe_smul, Pi.smul_apply, nsmul_eq_mul, one_mul] using h_int x
+    · simpa only [Nat.cast_one, FunLike.coe_smul, Pi.smul_apply, nsmul_eq_mul, one_mul] using
+        h_int x
     · simpa only [map_zero, norm_zero, implies_true, sum_smul_index', nsmul_eq_mul, map_mul,
         map_natCast, Complex.norm_mul, RCLike.norm_natCast, ← mul_sum, Nat.cast_pos, hd.pos,
         mul_le_mul_iff_right₀] using h_size hp σ
@@ -472,7 +477,22 @@ namespace New.Seesaw
 
 open Ideal Fintype NumberField Modulus
 
+/-- Only the vector of entries of `M` contributes, with mass one under every automorphism. -/
+lemma sum_norm_single_vecToMatrix {m n R : Type} [Fintype m] [Fintype n] [Fintype R]
+    [DecidableEq m] [DecidableEq n] [DecidableEq R] (M : Matrix m n R) (σ : ℂ ≃+* ℂ) :
+    ∑ x : m × n → R, ‖σ ((Pi.single M 1 : Matrix m n R → ℂ) (vecToMatrix x))‖ = 1 := by
+  rw [Fintype.sum_eq_single (matrixToVec M) fun x hx ↦ by
+    have h : vecToMatrix x ≠ M := fun e ↦ hx (congrArg matrixToVec e)
+    simp [h]]
+  simp
+
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+
+/-- If `𝔪 ∣ (x)`, the residue ring order is the norm of `𝔪.ideal`, which divides that of `(x)`. -/
+lemma _root_.New.Modulus.natCard_residueRing_dvd (𝔪 : Modulus E) {x : 𝓞 E} (hx : x ∈ 𝔪.ideal) :
+    Nat.card 𝔪.ResidueRing ∣ absNorm (span {x}) := by
+  rw [ResidueRing, ← absNorm_eq_natCard]
+  exact map_dvd absNorm (dvd_span_singleton.2 hx)
 
 /-- Let `𝔪` be a modulus of `E` (a nonzero ideal of `𝓞 E` prime to its conjugate) that divides
 `g q`, for `g` in `𝓞 E` and a natural number `q`. Then the number of vectors over `𝓞 E / 𝔪` divides
@@ -482,10 +502,8 @@ lemma card_residueRing_pi_dvd {g : 𝓞 E} {q : ℕ} (𝔪 : Modulus E) (hg : g 
       absNorm (span {g}) ^ card n * q ^ (Module.finrank ℤ (𝓞 E) * card n) := by
   have h_norm : absNorm (span {g * q}) = absNorm (span {g}) * q ^ Module.finrank ℤ (𝓞 E) := by
     rw [← span_singleton_mul_span_singleton, map_mul, absNorm_span_natCast]
-  have h_card : card 𝔪.ResidueRing = absNorm 𝔪.ideal := by
-    simp only [absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
-  rw [card_fun, h_card, pow_mul, ← mul_pow, ← h_norm]
-  exact pow_dvd_pow_of_dvd (map_dvd absNorm (dvd_span_singleton.2 hg)) (card n)
+  rw [card_fun, card_eq_nat_card (α := 𝔪.ResidueRing), pow_mul, ← mul_pow, ← h_norm]
+  exact pow_dvd_pow_of_dvd (𝔪.natCard_residueRing_dvd hg) (card n)
 
 omit [Fintype n] [DecidableEq n] in
 /-- Let `𝔪` be a modulus of the CM field `E`, with `𝔪.places` the primes dividing it,

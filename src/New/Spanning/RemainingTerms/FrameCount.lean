@@ -98,18 +98,25 @@ lemma HasCellRank.mulVec_eStar_eq_zero_and_sum_indexX₀_le (h : S.HasCellRank j
           mul_sum_norm_sq_frameImage_mulVec_eq hZ v
       _ ≤ 1 := by simp [mul_nonneg]
 
+/-- If `q` and `q'` are matrices whose columns lie in `Λ ∩ X₀`, for the lattice `Λ` of the class
+`c`, then the hermitian products of their columns, the entries of `qᴴ * q'`, are algebraic
+integers. -/
+lemma isIntegral_conjTranspose_mul {ι : Type} {S : Filling E 𝔰} {c : S.Classes}
+    {q q' : Matrix 𝔰.κ ι E} (hq : q ∈ S.integralColumns ι c) (hq' : q' ∈ S.integralColumns ι c)
+    (l l' : ι) : IsIntegral ℤ ((qᴴ * q') l l') := by
+  simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
+    isIntMatrix_conjTranspose_mul_of_classCoordX₀ hq hq' l l'
+
 /-- Let `l` be a matrix over `E` whose columns are vectors of `X₀` in the lattice of the class `c`
 (their lattice coordinates `S.classCoordX₀ c * l` are integral). If column `i` has squared length
 below `1` at every infinite place, it is zero. -/
 lemma col_eq_zero_of_norm_lt_one {n : Type} {l : Matrix 𝔰.κ n E}
-    (hl_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix l)) {i : n}
+    (hl_int : l ∈ S.integralColumns n c) {i : n}
     (h_short : ∀ v : NumberField.InfinitePlace E, ∑ a : 𝔰.κ, ‖Φ v (l a i)‖ ^ 2 < 1) :
     l.col i = 0 := by
   -- The hermitian norm of column `i` is an algebraic integer whose conjugates all have absolute
   -- value below `1`, so it is `0`; and the form is definite on `X₀`.
-  have h_int : IsIntegral ℤ ((lᴴ * l) i i) := by
-    simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
-      isIntMatrix_conjTranspose_mul_of_classCoordX₀ hl_int hl_int i i
+  have h_int := isIntegral_conjTranspose_mul hl_int hl_int i i
   have h_small (v : NumberField.InfinitePlace E) : ‖Φ v ((lᴴ * l) i i)‖ < 1 :=
     calc _ = ‖∑ k, star (Φ v (l k i)) * Φ v (l k i)‖ := by simp [Matrix.mul_apply]
       _ ≤ ∑ k, ‖star (Φ v (l k i)) * Φ v (l k i)‖ := norm_sum_le _ _
@@ -366,11 +373,7 @@ of the frame `f`, does not change the matrix of products `h(f_i, γ f_l)`. -/
 lemma frameProducts_mul_of_mem_besselU0 {u : S.G E} (hu : u ∈ besselU0)
     (γ : S.G E) : S.frameProducts (u * γ) = S.frameProducts γ := by
   obtain ⟨h_unip, h_fix⟩ : u⁻¹ ∈ besselU ∧ frameMatrix u⁻¹ = 1 := mem_besselU0_iff.1 (inv_mem hu)
-  obtain ⟨h_one_unip, h_one⟩ := mem_besselU0_iff.1 (one_mem (besselU0 : Subgroup (S.G E)))
-  have h_gram : S.frameProducts (u⁻¹⁻¹ * γ * 1) =
-      (frameMatrix u⁻¹)ᴴ * S.frameProducts γ * frameMatrix (1 : S.G E) :=
-    frameGram_inv_mul_mul h_unip h_one_unip
-  simpa [h_fix, h_one] using h_gram
+  simpa [h_fix] using! frameGram_inv_mul (γ := γ) h_unip
 
 /-- Let `γ` have cell rank `j` (`S.HasCellRank j γ`) and let `u` be in `besselU0`, the unipotent
 elements that fix each vector of the frame `f`. Then `u γ` and `γ` have the same shared vectors (the
@@ -545,7 +548,8 @@ lemma frameModulus_ne_zero (h_minor : leadingMinor Z j ≠ 0) : S.frameModulus j
 
 /-- If the entries of `Z` are algebraic integers, then its first `j` rows completed by rows of `1`
 have entries that are integral at every finite place. -/
-lemma isIntMatrix_paddedLeading {𝔰 : Shape} {j : Fin (𝔰.ϱ + 2)}
+lemma isIntMatrix_paddedLeading {E : Type} [Field E] [NumberField E]
+    {𝔰 : Shape} {j : Fin (𝔰.ϱ + 2)}
     {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E}
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (Z a b)) :
     IsIntMatrix ((Ô E).comap (algebraMap E (𝔸f E))) (paddedLeading j Z) := by

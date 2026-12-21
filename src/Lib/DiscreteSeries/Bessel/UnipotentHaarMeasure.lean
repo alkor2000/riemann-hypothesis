@@ -328,6 +328,11 @@ theorem IsUnimodularHaar.of_freeEntries
   -- Right translation acts on the coordinates by a volume preserving map.
   have h_right : ν.IsMulRightInvariant := ⟨fun g ↦ by
     obtain ⟨T, hT, hT_act⟩ := exists_measurePreserving_freeEntries hS hp (h_le g.property)
+    -- (instance search for this times out)
+    have : MeasurableSpace.CountablyGenerated ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) := inferInstance
+    have : MeasurableSpace.SeparatesPoints ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) := inferInstance
+    have : MeasurableSpace.CountablySeparated ((Subtype p → ℂ) × (Fin 𝔰.ϱ → ℝ)) :=
+      MeasurableSpace.countablySeparated_of_separatesPoints
     refine (hν.measurable.measurableEmbedding h_inj).map_injective ?_
     simpa [map_map hν.measurable, measurable_mul_const, hν.map_eq, comp_def, hT_act] using
       (hT.comp hν).map_eq⟩
@@ -434,7 +439,7 @@ lemma exists_measurePreserving_linearEquiv_freeEntries :
       (fun x ↦ ‖rows q x.1 x.2‖ ^ 2) (fun a b ↦ q.2 b a ^ 2) h_pair
   have h_inj : Injective E₀ := (injective_iff_map_eq_zero E₀).2 fun q hq ↦ by
     have h_zero : ∑ a, ∑ i, ‖q.1 a i‖ ^ 2 + ∑ a, ∑ b, q.2 a b ^ 2 = 0 := by simp [← h_isometry, hq]
-    rw [add_eq_zero_iff_of_nonneg (by positivity) (by positivity)] at h_zero
+    rw [add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)] at h_zero
     simpa [Finset.sum_eq_zero_iff_of_nonneg, Finset.sum_nonneg, sq_nonneg, ← Matrix.ext_iff,
       Prod.ext_iff] using h_zero
   -- Each complex coordinate counts twice in the dimension.
@@ -865,9 +870,11 @@ theorem besselHaar₀_homogeneousBall {ρ : ℝ} (hρ : 0 < ρ) :
   rw [h_volume, h_volume, ← h_ball, ← abs_of_pos (pow_pos hρ _), ← h_det,
     ← addHaar_image_linearMap, Set.image_preimage_eq _ h_surj]
 
+/-- Because `eichlerVectors` and `eichlerScalars` vanish at `1` and vary continuously, every
+homogeneous ball of positive radius `ρ` is a neighborhood of `1` and hence has nonzero Haar
+measure. -/
 lemma besselHaar₀_homogeneousBall_ne_zero {ρ : ℝ} (hρ : 0 < ρ) :
     𝔰.besselHaar₀ (homogeneousBall ρ) ≠ 0 := by
-  -- The ball is a neighbourhood of `1`, where ω and μ vanish.
   have h_nhds : homogeneousBall ρ ∈ nhds (1 : (𝔰.middleGram (1 : ℂ)).besselU0) := by
     apply Filter.Eventually.and <;> apply (ContinuousAt.tendsto (by fun_prop)).eventually_le_const
     · simpa [eichlerVectors, inclMatrix_gram_eq_zero]

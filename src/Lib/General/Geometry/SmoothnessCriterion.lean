@@ -213,9 +213,10 @@ lemma New.Variety.eq_inl_comp_fst_of_formallyUnramified {A B K M : Type*} [CommR
     (hθ : ∀ a : A, (θ (algebraMap A B a)).snd = 0) :
     θ = (TrivSqZeroExt.inlHom K M).comp ((TrivSqZeroExt.fstHom K K M).toRingHom.comp θ) := by
   algebraize [θ.comp (algebraMap A B)]
-  let θ₀ : B →ₐ[A] TrivSqZeroExt K M := ⟨(inlHom K M).comp ((fstHom K K M).toRingHom.comp θ),
-    fun a ↦ TrivSqZeroExt.ext rfl (hθ a).symm⟩
-  have θ_eq : θ₀ = ⟨θ, fun _ ↦ rfl⟩ :=
+  let θ₀ : B →ₐ[A] TrivSqZeroExt K M :=
+    { toRingHom := (inlHom K M).comp ((fstHom K K M).toRingHom.comp θ)
+      commutes' a := TrivSqZeroExt.ext rfl (hθ a).symm }
+  have θ_eq : θ₀ = { toRingHom := θ, commutes' := fun _ ↦ rfl } :=
     FormallyUnramified.ext' _ ⟨2, kerIdeal_sq K M⟩ _ _ (fun y ↦ by simp [θ₀])
   exact congrArg AlgHom.toRingHom θ_eq.symm
 
@@ -375,8 +376,7 @@ lemma eq_zero_of_ofSection_eq_zero [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] {
     .pi fun i ↦ (φ_hol (isRegularOn_ofSection (z i)) hb).2
   refine eq_zero_of_eventually_ofSection_eq_zero hW h_imm hb hb_f hu Z_an
     (fun P ↦ by simpa only [hz] using ofSection_eval₂Hom_eventuallyEq hW hρ hs h_near z P) ?_
-  filter_upwards [h_spec] with w hspec
-  exact ofSection_eq_zero_of_specializes hspec hQ
+  filter_upwards [h_spec] with w hspec using ofSection_eq_zero_of_specializes hspec hQ
 
 end ChartEval
 
@@ -423,8 +423,7 @@ private lemma New.Variety.exists_standardEtale_away_of_finrank_cotangent_le {d :
   have unram : IsUnramifiedAt A (PrimeSpectrum.comap (algebraMap B k) ⊥).asIdeal :=
     isUnramifiedAt_of_span_differentials (R := R) MvPolynomial.X
       (by simpa [A, q, algebraMap_toAlgebra] using z_span)
-  obtain ⟨f, hf, C, π, hπ⟩ := unram.exists_hasStandardEtaleSurjectionOn
-  exact ⟨z, f, hf, C, π, hπ⟩
+  exact ⟨z, unram.exists_hasStandardEtaleSurjectionOn⟩
 
 /-- In an affine chart `W` of `X` over `Spec R`, let `A = R[X₁, …, X_d]` act on `Γ(X, W)` by
 `X i ↦ z i` with `Γ(X, W)[1/f]` formally unramified over `A`, and let `β : Γ(X, W)[1/f] ⟶ V` be a

@@ -309,6 +309,14 @@ lemma floorGroup_apply_row (hg : g ∈ floorGroup l) (i j : 𝔰.BesselIndex) (h
   apply row_eq_one_of_inv_col _ _ (by rwa [floorOf_oppositeIndex])
   exact fun x _ ↦ mem_floorGroup.1 (inv_mem hg) x _ (by rwa [floorOf_oppositeIndex])
 
+/-- An element of `floorGroup l` fixes both coordinates in each hyperbolic pair
+below floor `l`. -/
+lemma floorGroup_mulVec_apply (hg : g ∈ floorGroup l) (i : 𝔰.BesselIndex)
+    (hi : floorOf i < l) (hi_pair : floorOf i < 𝔰.ϱ) (v : 𝔰.BesselIndex → A) :
+    (g.val.val *ᵥ v) i = v i := by
+  conv_rhs => rw [← one_mulVec v]
+  exact dotProduct_eq_on_support fun k _ ↦ floorGroup_apply_row hg i k hi hi_pair
+
 /-- An element of `H_l = floorGroup l` agrees with `1` in the rows of floor below both `l` and
 `𝔰.ϱ`, and in the columns of floor below `l`. -/
 lemma apply_eq_one_apply_of_mem_floorGroup (hg : g ∈ floorGroup l) (i j : 𝔰.BesselIndex)
@@ -362,11 +370,11 @@ lemma eq_besselFrame_of_floorOf_eq {i : 𝔰.BesselIndex} (h_floor : floorOf i =
       Fin.is_le', reduceCtorEq, imp_false, not_true_eq_false, elim_inr, inr.injEq,
       Std.le_refl, inl.injEq, forall_const, Nat.add_eq_left, one_ne_zero,
       tsub_le_iff_right, not_le]
-    lia
+    grind
   · simp only [Fin.val_castSucc, level, besselFrame_castSucc, Sum.forall, floorOf, elim_inl,
       Fin.val_fin_le, inl.injEq, elim_inr, reduceCtorEq, imp_false, not_le, Fin.is_lt,
       implies_true, true_and]
-    lia
+    grind
 
 /-- An element `s` of `H_b = floorGroup b` lies in `Q_{b+1} = partialUnitriangularGroup (b + 1)`
 exactly when it fixes the frame vector `f_b = 𝔰.besselFrame b`, that is, when
@@ -634,7 +642,7 @@ then applying `s`. -/
 lemma inclMatrix_mulVec_floor_block (hl : l ≤ 𝔰.ϱ) (hs : s ∈ floorGroup l)
     (u : {i : 𝔰.BesselIndex // l ≤ floorOf i} → A) :
     inclMatrix A Subtype.val *ᵥ
-        s.val.val.toSquareBlockProp (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) *ᵥ u =
+        s.val.val.toBlock (fun i : 𝔰.BesselIndex ↦ l ≤ floorOf i) (l ≤ floorOf ·) *ᵥ u =
       s.val.val *ᵥ inclMatrix A Subtype.val *ᵥ u := by
   rw [mulVec_mulVec, mulVec_mulVec, mul_inclMatrix]
   congr 1

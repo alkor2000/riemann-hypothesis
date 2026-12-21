@@ -1,10 +1,12 @@
 module
 
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import Mathlib.RingTheory.TotallySplit
 public import Lib.Cohomology.Etale.Basic
 public import Lib.PadicHodge.PeriodRings.Ainf
+import TauCeti.RingTheory.Regular.TensorProduct
 
 /-!
 # Divided power ideal, p-adic test rings, tilt, Witt vectors and reduction modulo p
@@ -110,11 +112,13 @@ def pdReduction (r : k →+* B ⧸ pdIdeal B) : CrysTest B ⥤ CommAlg k := by
   refine
     { obj A := .of k (A.obj.carrier ⧸ pdIdeal A.obj.carrier)
       map f :=
-        ConcreteCategory.ofHom ⟨pdQuotientMap f.hom.hom'.toRingHom, fun a ↦ by
-          -- On a representative `b : B` of `r a` this says that `f` is a `B`-algebra map.
-          change pdQuotientMap _ (pdQuotientMap _ (r a)) = pdQuotientMap _ (r a)
-          obtain ⟨b⟩ := r a
-          exact congrArg (pdQuotientMk _) (f.hom.hom'.commutes' b)⟩
+        ConcreteCategory.ofHom
+          { toRingHom := pdQuotientMap f.hom.hom'.toRingHom
+            commutes' a := by
+              -- On a representative `b : B` of `r a` this says that `f` is a `B`-algebra map.
+              change pdQuotientMap _ (pdQuotientMap _ (r a)) = pdQuotientMap _ (r a)
+              obtain ⟨b⟩ := r a
+              exact congrArg (pdQuotientMk _) (f.hom.hom'.commutes' b) }
       map_id _ := ?_
       map_comp _ _ := ?_ }
   -- Both functor laws hold on representatives.
@@ -305,7 +309,7 @@ of p-adic tests that keeps the ring S and precomposes its structure map O_C → 
 g. -/
 def twist (g : Gp p) : PadicTest ⥤ PadicTest where
   obj c := ⟨c.Index, c.Cell, c.structureMap.comp (MulSemiringAction.toRingHom (Gp p) OC g)⟩
-  map f := ⟨f.toRingHom, fun x ↦ f.commutes' (g • x)⟩
+  map f := { toRingHom := f.toRingHom, commutes' := fun x ↦ f.commutes' (g • x) }
 
 /-- The functor from p-adic tests to commutative O_C-algebras sending a test to its product ring
 S with its structure map. -/
@@ -321,11 +325,12 @@ abbrev ringFunctor : PadicTest ⥤ CommRingCat := algFunctor ⋙ forget₂ (Comm
 def tilt : PadicTest ⥤ CommAlg OFlat where
   obj c := CommAlgCat.of OFlat c.TiltRing
   map {c c'} f :=
-    CommAlgCat.ofHom ⟨PreTilt.map p (RingHomClass.toRingHom (F := c.ProdRing →ₐ[OC] c'.ProdRing) f),
-      fun a ↦ by
-        have h_comp : f.toRingHom.comp c.structureMap = c'.structureMap := f.comp_algebraMap
-        exact (RingHom.congr_fun (PreTilt.map_comp p _ c.structureMap) a).symm.trans
-          (congrArg (fun g ↦ PreTilt.map p g a) h_comp)⟩
+    CommAlgCat.ofHom
+      { toRingHom := PreTilt.map p (RingHomClass.toRingHom (F := c.ProdRing →ₐ[OC] c'.ProdRing) f)
+        commutes' a := by
+          have h_comp : f.toRingHom.comp c.structureMap = c'.structureMap := f.comp_algebraMap
+          exact (RingHom.congr_fun (PreTilt.map_comp p _ c.structureMap) a).symm.trans
+            (congrArg (fun g ↦ PreTilt.map p g a) h_comp) }
   map_id _ := CommAlgCat.hom_ext (AlgHom.ext fun a ↦ RingHom.congr_fun (PreTilt.map_id p) a)
   map_comp _ _ :=
     CommAlgCat.hom_ext (AlgHom.ext fun a ↦ RingHom.congr_fun (PreTilt.map_comp p _ _) a)
@@ -340,8 +345,9 @@ open PadicTest Int
 def algCompletion : CommAlg S ⥤ CommAlg S where
   obj A := CommAlgCat.of S (AdicCompletion (span {(p : A)}) A)
   map {A B} f :=
-    CommAlgCat.ofHom ⟨adicMap (I := span {(p : A)}) (J := span {(p : B)}) f.hom.toRingHom
-      (by simp), fun s ↦ ext_evalₐ (by simp [evalₐ_adicMap])⟩
+    CommAlgCat.ofHom
+      { toRingHom := adicMap (I := span {(p : A)}) (J := span {(p : B)}) f.hom.toRingHom (by simp)
+        commutes' := fun s ↦ ext_evalₐ (by simp [evalₐ_adicMap]) }
   -- The functor laws are checked in each quotient by a power of `p`.
   map_id _ := by
     ext x : 2
@@ -367,9 +373,15 @@ def wittFunctor {k : Type} [CommRing k] (S : Type := WittVector p k) [CommRing S
   -- `W(b)` is an `S`-algebra through `S → W(k) → W(b)`.
   obj b := @CommAlgCat.of S _ (WittVector p b) _
     ((WittVector.map (algebraMap k b)).comp (algebraMap S (WittVector p k))).toAlgebra
-  map f := by
+  map {b b'} f := by
     use map f.hom
-    exact fun s ↦ WittVector.ext fun n ↦ f.hom.commutes' _
+    · exact fun s ↦ WittVector.ext fun n ↦ f.hom.commutes' _
+    · -- `s` acts through the structure maps, with which `map f.hom` commutes.
+      intro s x
+      change WittVector.map (f.hom : b →+* b') (_ * x) = _ * WittVector.map (f.hom : b →+* b') x
+      rw [map_mul]
+      congr 1
+      exact WittVector.ext fun n ↦ f.hom.commutes' _
 
 /-- For an A_inf-algebra T, the functor sending an O^♭-algebra b to the p-adic completion of T
 ⊗_{A_inf} W(b). -/
@@ -389,7 +401,7 @@ lemma exists_compatible_roots {S : Type} [CommRing S] [h : IsAbsIntegrallyClosed
   -- The instance from `exists_nsmul_unit` makes `Sˣ` divisible, hence an injective ℤ-module.
   -- Extend `n ↦ n • x` from `ℤ` to `ℚ`.
   obtain ⟨χ, hχ⟩ : ∃ χ : ℚ →+ Additive Sˣ, χ.comp (Int.castAddHom ℚ) = zmultiplesHom _ x :=
-    (Module.Baer.of_divisible _).extension_property_addMonoidHom _ Int.cast_injective _
+    (Module.Baer.of_isDivisibleBy _).extension_property_addMonoidHom _ Int.cast_injective _
   exact ⟨χ, by simpa using DFunLike.congr_fun hχ 1⟩
 
 end PadicTests
@@ -557,7 +569,8 @@ lemma pFlat_ne_zero : pFlat ≠ 0 := constantCoeff_xi_ne_zero
 
 /-- The element `p♭ = ξ mod p` of `O^♭` is not a unit, since `ξ` is prime in `A_inf` and a Witt
 vector is a unit exactly when its zeroth coefficient is. -/
-lemma not_isUnit_pFlat : ¬IsUnit pFlat := prime_xi.not_isUnit ∘ isUnit_iff_isUnit_constantCoeff.mpr
+lemma not_isUnit_pFlat : ¬IsUnit pFlat :=
+  prime_xi.not_isUnit ∘ WittVector.isUnit_iff_isUnit_coeff_zero.mpr
 
 /-- Reduction modulo `m` is kept by tensoring on the left: if `f : M → M'` is reduction modulo `m`
 (`New.Variety.IsReductionMod`: onto, with kernel `m M`), then so is `L ⊗ f`. -/
@@ -571,12 +584,10 @@ lemma IsReductionMod.lTensor (h_red : IsReductionMod m f) : IsReductionMod m (f.
 /-- If `f : M → M'` is reduction modulo `m` (`New.Variety.IsReductionMod`) and `m` kills `L`, then
 `f ⊗ L` is bijective. -/
 lemma IsReductionMod.bijective_rTensor (h_red : IsReductionMod m f) (h_kills : ∀ y : L, m • y = 0) :
-    Bijective (f.rTensor L) := by
-  -- The kernel is the image of `(m • –) ⊗ L`, which vanishes as `m` kills `L`.
-  have h_exact : Exact ((m : End S M).rTensor L) (f.rTensor L) :=
-    rTensor_exact L h_red.exact h_red.surjective
-  have h_zero : (m : End S M).rTensor L = 0 := ext' fun x y ↦ by simp [smul_tmul, h_kills]
-  exact ⟨(injective_iff_eq_zero_of_exact h_exact).mpr h_zero, rTensor_surjective L h_red.surjective⟩
+    Bijective (f.rTensor L) :=
+  f.rTensor_bijective_of_exact_smul (r := (m : S))
+    (by simpa only [Nat.cast_smul_eq_nsmul] using h_red.exact) h_red.surjective
+    (by simpa only [Nat.cast_smul_eq_nsmul] using h_kills)
 
 /-- Two additive maps out of `M ⊗[S] L`, bundled in any type `F` of additive maps, are equal if
 they agree on pure tensors. -/
@@ -608,35 +619,11 @@ lemma isSMulRegular_tensor_of_flat_mod {O : Type} [CommRing O] [Algebra S O] [Mo
     [IsScalarTower S O M'] [Flat O M'] (hO_red : IsReductionMod m (Algebra.linearMap S O))
     (hf_red : IsReductionMod m f) (hM_reg : IsSMulRegular M m) (hL_reg : IsSMulRegular L m) :
     IsSMulRegular (L ⊗[S] M) m := by
-  -- Present `L` as a quotient `π` of a free module, with `ι` the inclusion of its kernel. The lemma
-  -- `lTensor_injective_of_exact_of_exact_of_rTensor_injective` is the balancing of `Tor₁`:
-  -- it is used to get `Tor₁(O, L) = 0`, and then to pass from `Tor₁(L, M') = 0` to the claim.
   obtain ⟨hO_surj, hO_exact⟩ := hO_red
   obtain ⟨hf_surj, hf_exact⟩ := hf_red
   simp only [← cast_smul_eq_nsmul S, IsSMulRegular] at hO_exact hf_exact hM_reg hL_reg ⊢
-  let π : (L →₀ S) →ₗ[S] L := Finsupp.linearCombination S _root_.id
-  let ι : LinearMap.ker π →ₗ[S] L →₀ S := (LinearMap.ker π).subtype
-  have hπ : Surjective π := Finsupp.linearCombination_id_surjective S L
-  have h_exact : Exact ι π := exact_subtype_ker_map π
-  -- `O = S / m` and `L` has no `m`-torsion.
-  have hO_inj : Function.Injective (ι.lTensor O) :=
-    lTensor_injective_of_exact_of_exact_of_rTensor_injective (f₁ := .mul S S m) hO_exact hO_surj
-      h_exact hπ (IsSMulRegular.lTensor _ hL_reg) (by simp [ι])
-  -- `M' ⊗ – = M' ⊗[O] (O ⊗ –)` by `cancelBaseChange`, and `M'` is flat over `O`.
-  have hM'_inj : Function.Injective (ι.lTensor M') := by
-    have h_comp : Function.Injective
-        ((cancelBaseChange S O O M' _).toLinearMap ∘ₗ
-          AlgebraTensorModule.lTensor O M' (AlgebraTensorModule.lTensor O O ι)) :=
-      (cancelBaseChange S O O M' _).injective.comp
-        (lTensor_preserves_injective_linearMap (ι.baseChange O) hO_inj)
-    rwa [← lTensor_comp_cancelBaseChange, coe_comp, LinearEquiv.coe_coe,
-      EquivLike.injective_comp] at h_comp
-  -- `M' = M / m`, `M` has no `m`-torsion, and free modules are flat.
-  have h_smul_inj : Function.Injective ((DistribSMul.toLinearMap S M (m : S)).lTensor L) :=
-    lTensor_injective_of_exact_of_exact_of_rTensor_injective h_exact hπ hf_exact hf_surj
-      ((lTensor_inj_iff_rTensor_inj M' ι).mp hM'_inj)
-      (lTensor_preserves_injective_linearMap _ hM_reg)
-  rwa [lTensor_smul_action] at h_smul_inj
+  exact IsSMulRegular.tensorProduct_of_flat_quotient hO_exact hO_surj hf_exact hf_surj
+    hM_reg hL_reg
 
 end ReductionModP
 

@@ -80,11 +80,9 @@ lemma isContPeriodic_along_k (y : n₀ → 𝔸 E) :
   refine ⟨by fun_prop, fun γ hγ x ↦ ?_⟩
   -- The vector `k γ` is rational, so `f` is quasi-periodic under it; at `z = ι y + k x` the factor
   -- `β (k γ) z` is 1, as `k` is orthogonal to itself and to `ι`.
-  have quasi (z : n → 𝔸 E) : (adelicHeisenberg E s).β (D.kAdelic *ᵥ γ) z * f (D.kAdelic *ᵥ γ + z) =
-    f z :=
-    calc _ = V.ϱ z f (D.kAdelic *ᵥ γ) := (V.rho_apply ..).symm
-      _ = f z := V.isThetaFunctional_rawTheta.left _ (D.kAdelic_mulVec_mem_ratVectors hγ) _
-  simpa [D.beta_eq_coords, add_left_comm, mulVec_add] using quasi (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
+  obtain ⟨δ, hδ : V.vecAtPoint δ = D.kAdelic *ᵥ γ⟩ := D.kAdelic_mulVec_mem_ratVectors hγ
+  simpa [hδ, D.beta_eq_coords, add_left_comm, mulVec_add] using
+    V.apply_vecAtPoint_add f δ (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
 
 /-- If a continuous functional `ℓ : 𝒮 V →L[ℂ] ℂ` computes the quotient mean along `D.kAdelic` after
 `V.ω g` (`hℓ`) and shifts along `D.iAdelic` under `V.ϱ ((0 ⊕ᵥ y) ∘ e.symm)` (`h_shift`), then on
@@ -402,7 +400,7 @@ omit [WeilData E] in
 lemma star_dot_finFrameVector (a' : p → 𝔸f E) (w' : n₀ → 𝔸f E) (b' : p → 𝔸f E) :
     star (D.finFrameVector g t a w b) ⬝ᵥ D.finFrameVector g t a' w' b' =
       star a ⬝ᵥ b' + star b ⬝ᵥ a' + star w ⬝ᵥ w' := by
-  rw [finFrameVector, star_mulVec_dotProduct, adjoint_mulVec_finFrameVector]
+  rw [finFrameVector, Matrix.star_mulVec_dotProduct, adjoint_mulVec_finFrameVector]
   simp [dotProduct]
 
 omit [WeilData E] in
@@ -582,12 +580,10 @@ private lemma IsAdapted.sliceDatum_schrodingerAct_boxIndicator
       D.finFrameVector g t x y b' + D.finFrameVector g t a w b =
         D.finFrameVector g t (x + a) (y + w) (b' + b) := by
     simp [finFrameVector, ← Sum.elim_add_add, ← mulVec_add]
-  have h_idem : idem S * idem S.conjClosure = idem S := by
-    rw [idem_mul_idem, Set.inter_eq_left.2 Set.subset_union_left]
   -- By `finFrameVector_mem_integralBox` the two integrands have the same support.
   simp [schrodingerAct, h_add, h.finFrameVector_mem_integralBox, ite_and, mul_add,
     ← mul_assoc, idem_mul_self, ← AddChar.map_add_eq_mul]
-  simp [h_idem, integralBox, smul_smul]
+  simp [integralBox, smul_smul, mul_comm (idem S) (idem S.conjClosure), idem_conjClosure_mul_idem]
   congr! 3
   -- The phases differ by a trace `τ + star τ`, which `selfDualAddChar` does not see.
   apply selfDualAddChar_congr (half * idem S * star (x + x + a) ⬝ᵥ b) (zero_mem _)
@@ -694,7 +690,7 @@ lemma exists_tsum_slice_le :
     simp [← ofReal_norm, norm_smul, mulVec_add, Heisenberg.norm_eq_one, Heisenberg.Rep.norm_map]
   -- `( :)`: `V.ϱ` is by definition the Heisenberg operator of the model.
   exact (wiener_bound D.zeroTerm (right_ne_zero_of_mul_eq_one (conj_delta_mul_weilRep_vacElem _ g))
-    κ h_int D.lCoord.mulVec (by simpa [κ, vacElem] using! h_norm) :)
+    κ.toContinuousAddMonoidHom h_int D.lCoord.mulVec (by simpa [κ, vacElem] using! h_norm) :)
 
 /-- There is M such that ∑_{ξ ∈ E^p} ‖f[ξ]‖ ≤ M‖f‖ for all f in 𝒮(V). -/
 lemma tsum_enorm_slice_le :
@@ -729,14 +725,9 @@ lemma hasSum_theta_slice :
     change D.zeroTerm (V.ϱ (D.lAdelic *ᵥ (toAdele ∘ ξ)) f) 0 = _
     rw [zeroTerm_apply]
     congr! with b
-    -- Commute ϱ(l ξ) past ϱ(k b); the commutator is the character, and θ absorbs ϱ(l ξ).
-    rw [← theta_rho, theta_eq_rawTheta, rho_swap, map_smul]
-    have h_inv (v : 𝒮 V) : V.rawTheta (V.ϱ (D.lAdelic *ᵥ (toAdele ∘ ξ)) v) = V.rawTheta v :=
-      V.isThetaFunctional_rawTheta.left _ (D.symm.kAdelic_mulVec_mem_ratVectors ⟨ξ, rfl⟩) v
-    rw [h_inv]
+    rw [V.rho_apply_of_mem_ratVectors f (y := D.lAdelic *ᵥ (toAdele ∘ ξ))
+      (D.symm.kAdelic_mulVec_mem_ratVectors ⟨ξ, rfl⟩)]
     simp [D.beta_eq_coords, vecAtPoint]
-    -- The rest is the definition of evaluation: `θ (ϱ(k b) f) = f (k b)`.
-    rfl
   simpa using fourier_inversion (D.isContPeriodic_along_k f 0)
     (V₀.θ.summable (D.summable_norm_slice f).of_norm) h_coeff 0
 

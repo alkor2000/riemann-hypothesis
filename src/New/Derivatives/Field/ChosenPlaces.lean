@@ -63,7 +63,7 @@ open TauCeti.OneSidedBound (towerDeg)
 
 namespace New.Data
 
-open Ideal NumberField Finset MulChar Parameters NeZero AutChar Nat
+open Ideal NumberField Finset MulChar Parameters AutChar Nat
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -304,7 +304,7 @@ a given weight and tame part (`New.AutChar.finite_setOf_hasWeight`).
 
 section FinitePairs
 
-open Set New AutChar Data CriticalPair
+open Set New AutChar Data
 
 /-- There are finitely many pairs for the data `D`: an integer `z ∈ [1, t]` with a character of
 `U(1)(𝔸)` of weight `-c`, `z ≤ c v ≤ 4 b`, whose tame part is trivial off the chosen places. -/
@@ -343,7 +343,7 @@ end FinitePairs
 
 namespace New.Parameters
 
-open Real Polynomial NeZero Finset NumberField
+open Real Polynomial
 
 variable {P : Parameters} {s : ℕ}
 
@@ -370,7 +370,7 @@ end New.Parameters
 
 namespace New.Data
 
-open Real Polynomial NeZero Parameters Finset
+open Real Parameters
 
 variable {P : Parameters} (D : Data P)
 
@@ -397,8 +397,7 @@ lemma rootDisc_mem_Icc : D.rootDisc ∈ Set.Icc (D.x ^ 10) (D.x ^ 12) := by
   intro v
   constructor
   · simpa [← exp_natCast_mul] using D.hasLogLower_iff.1 (D.hasLogBound_deltaE v false)
-  · simpa [← exp_natCast_mul] using
-      le_of_abs_le (D.hasLogUpper_iff.1 (D.hasLogBound_deltaE v true))
+  · simpa [← exp_natCast_mul] using HasLogBound.le_exp D (h := D.hasLogBound_deltaE v true)
 
 /-- The root discriminant of `E` has the upper exponent `12 log x` (`u = true`) and the lower
 exponent `10 log x` (`u = false`), where `log x = D.logX`. -/

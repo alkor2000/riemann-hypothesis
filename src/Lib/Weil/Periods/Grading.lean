@@ -558,6 +558,10 @@ lemma submatrix_inl_map_J :
       stdForm E (1 : X → ℤˣ) := by
   simp [← ext_iff, Y.gram_eq, gradedGram, Matrix.one_apply]
 
+/-- An element of `Y.besselGroup` agrees with the identity at every entry `(i, k)` with `i` or
+`k` on the string and the weight of `i` at most that of `k`. The basis vector `inl x` of `X` has
+weight `0`, so its image under `g`, the column `inl x`, has no component along a string vector
+`inr a` of weight `≤ 0`. -/
 private lemma ratCoordMatrix_inr_inl_eq_zero {g : G E ε} (hg : g ∈ Y.besselGroup)
     (a : Fin s) (x : X) (ha : Y.gradeOf (Y.indexEquiv (Sum.inr a)) ≤ 0) :
     V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by
@@ -646,22 +650,18 @@ lemma mem_unipotent_iff_besselProj_eq_one (r : Y.besselGroup) :
   -- Off the `X`-block, the conditions for the unipotent and the Bessel group are the same.
   have hr := Y.mem_besselGroup_iff.1 r.property
   rw [← (stdSpace E X).isEmbedding_ratCoordMatrix.injective.eq_iff, ratCoordMatrix_stdSpace,
-    map_one, adeleMatrix_besselProj]
+    map_one, adeleMatrix_besselProj, ← Matrix.submatrix_one (Y.indexEquiv ∘ Sum.inl)
+      (Y.indexEquiv.injective.comp Sum.inl_injective), ← Matrix.ext_iff]
   constructor
-  · intro h
-    refine Matrix.ext fun x y ↦ ?_
+  · intro h x y
     have hxy := Y.mem_unipotent.1 h (Y.indexEquiv (.inl x)) (Y.indexEquiv (.inl y))
       (by simp only [gradeOf_inl]; omega)
-    rw [Matrix.sub_apply, sub_eq_zero] at hxy
-    simpa only [submatrix_apply, Function.comp_apply, Matrix.one_apply,
-      Equiv.apply_eq_iff_eq, Sum.inl.injEq] using hxy
+    exact sub_eq_zero.1 hxy
   · intro h
     refine Y.mem_unipotent.2 fun i k hlt ↦ sub_eq_zero.2 ?_
     obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;>
       obtain ⟨y | b, rfl⟩ := Y.indexEquiv.surjective k
-    · have hxy := congr_fun (congr_fun h x) y
-      simpa only [submatrix_apply, Function.comp_apply, Matrix.one_apply,
-        Equiv.apply_eq_iff_eq, Sum.inl.injEq] using hxy
+    · exact h x y
     all_goals exact hr _ _ (by omega) (by simp)
 
 /-- An element `r` of the Bessel group agrees with the embedding of its projection to U(X) up to a
@@ -790,13 +790,18 @@ lemma ratCoordMatrixFin_inclXFin (h : Gf E X) :
   ext (by simp [reindex_equiv Y.indexEquiv, apply_ite, inclXFin, ratCoordMatrixFin_snd,
     ratCoordMatrix_inclX, Matrix.one_apply])
 
-/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
-lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) := by
+/-- The inclusion `Y.inclX` of `U(X)` commutes with taking the finite component. It sends
+the finite part `(1, a_fin)` of `a` to the finite part of `Y.inclX a`. -/
+lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.inclX a).2) := by
   -- Compare the matrices in rational coordinates, block by block along `Y.indexEquiv`.
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
-  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, inclXFin, ratCoordMatrix_inr,
+  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, ratCoordMatrix_inr,
     Matrix.one_apply, ratCoordMatrixFin_snd]
   aesop
+
+/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
+lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) :=
+  Y.inclX_mk_one_snd (1, h)
 
 omit [Fintype X] in
 /-- The finite component of an element of the Bessel group lies in `Y.besselFin`. -/
@@ -887,7 +892,8 @@ theorem isIdempotentKernel_dsCoeffInFrame [Nonempty n] (hl_gap : l.HasLargeGap A
       integrable := measurePreserving_frameEquiv.integrable_comp_of_integrable h_kernel.integrable
       apply_inv g := by simp [← h_kernel.apply_inv]
       apply_one_ne_zero := by simp [h_kernel.apply_one_ne_zero]
-      convolution_eq x y := by simp [← h_kernel.convolution_eq, ← integral_comp_frameEquiv] }
+      integral_mul_mul_inv_mul x y := by
+        simp [← h_kernel.convolution_eq, ← integral_comp_frameEquiv] }
   simpa [dsKernel, HCParam.formalDegree, HCParam.dsCoeffInFrame] using h_pullback
 
 /-- A large-gap discrete-series coefficient is integrable in any frame. -/

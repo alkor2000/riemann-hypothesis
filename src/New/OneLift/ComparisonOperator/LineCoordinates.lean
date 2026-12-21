@@ -5,6 +5,7 @@ import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 public import New.OneLift.ComparisonOperator.DeterminantProducts
 public import New.OneLift.ComparisonOperator.ExchangeData
 public import New.OneLift.ComparisonOperator.GluedLattices
@@ -85,7 +86,7 @@ lemma New.HasWeightNormSqLe.one :
   have h_kernel : weylKernel (fun _ : Φ ↦ n) 0 (0 : (Σ _ : Φ, n) × ℕ → ℂ) = 1 := by
     simp [weylKernel, highestPoly, tableauPoly]
   refine ⟨weylEval (fun _ ↦ n) 0 0, by rw [toPoly_weylEval, h_kernel], ?_⟩
-  simp [weylNormSq, GL.star_weylEval, h_kernel]
+  simp [GL.weylNormSq_weylEval, h_kernel]
 
 /-- If `F` is the polynomial of a vector of the Weyl module of weight `κ` with squared norm for the
 Gram matrix at most `b` (`HasWeightNormSqLe`), and likewise `G` for `κ'` and `c`, then `F * G` has
@@ -207,7 +208,7 @@ private lemma det_fromCols_fromRows_eq_mul {a N r c : Type}
   let Q := Uᴴ.submatrix e.symm id
   have h₁ : Q.toRows₁ * Z = 0 := congrArg Matrix.toRows₁ h_fixed
   have h₂ : Q.toRows₂ * Z = C := congrArg Matrix.toRows₂ h_fixed
-  have h_det := New.det_mul_det_fromCols e Uᴴ (fromRows 0 X) Z h₁
+  have h_det := Matrix.det_mul_det_fromCols_submatrix e Uᴴ (fromRows 0 X) Z h₁
   rw [h₂, ← fromCols_toCols Q.toRows₁, fromCols_mul_fromRows, Matrix.mul_zero, zero_add] at h_det
   have hUU := congrArg Matrix.det (mem_unitaryGroup_iff.mp hU)
   rw [det_mul, det_one] at hUU
@@ -329,7 +330,7 @@ lemma New.exists_toPoly_eq_det_and_weylNormSq_le {a N c : Type} [Fintype a] [Dec
   · change (toPoly _ κ (d • weylEval _ κ y)).eval x = _
     rw [map_smul, MvPolynomial.smul_eval, toPoly_weylEval, h_y, h_det]
   · have h_weyl : weylNormSq (weylEval (fun _ ↦ N) κ y) = (A * Aᴴ).det.re := by
-      rw [weylNormSq, GL.star_weylEval, ← GL.eval_toPoly, toPoly_weylEval, h_y]
+      rw [GL.weylNormSq_weylEval, h_y]
       congr 3
       ext i j
       simp [y, Pi.star_apply]
@@ -606,9 +607,9 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
       ↓ inclMatrix, fromCols_map] at h_height ⊢
     simp +contextual [colSplit, splitDetColumns, inFirstCols, h_height, Fin.cast, h_single]
   · -- an upper row vanishes in the first `h` columns
-    lia
+    grind
   · -- if `h = posRank j` there is no cleared column
-    lia
+    grind
 
 /-- Let `l` be a column of μ⁺ and `h` its height. The factor `stackedDet` for `l` is the determinant
 of the constant rows `constantRows j i Y τ l` stacked over rows of variables, with `posEquiv j`

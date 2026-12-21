@@ -10,6 +10,7 @@ public import Lib.General.NumberTheory.ImaginaryQuadraticField
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # Polar functions and logarithmic derivatives of Dirichlet L-functions
@@ -70,15 +71,13 @@ variable {E : ℝ → ℝ} [NeZero N] {s : ℂ}
 lemma integrableOn_laplace_of_abs_le {C : ℝ} (hE : Measurable E)
     (hE_growth : ∀ v ≥ (0 : ℝ), |E v| ≤ C * Real.exp v) (hs : 2 < s.re) :
     IntegrableOn (fun v : ℝ ↦ E v * Complex.exp ((1 - s) * v)) (Ioi 0) := by
-  -- The integrand is bounded by `C * exp ((2 - re s) * v)`, whose exponent is negative.
-  refine ((integrableOn_exp_mul_Ioi (sub_neg.2 hs) 0).const_mul C).mono' (by fun_prop)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun v hv ↦ ?_)
-  calc
-    ‖E v * cexp ((1 - s) * v)‖ = |E v| * ((1 - s.re) * v).exp := by simp [norm_exp]
-    _ ≤ C * v.exp * ((1 - s.re) * v).exp := by grw [hE_growth v hv.le]
-    _ = C * ((2 - s.re) * v).exp := by
-      rw [mul_assoc, ← Real.exp_add]
-      ring_nf
+  have h_growth : ∀ᵐ v ∂volume.restrict (Ioi 0), ‖(E v : ℂ)‖ ≤ C * Real.exp (1 * v) :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun v hv ↦ by
+      simpa [Real.norm_eq_abs] using hE_growth v hv.le
+  have h_decay : 1 < (s - 1).re := by simp; linarith
+  simpa [IntegrableOn, neg_sub, smul_eq_mul, mul_comm] using
+    TauCeti.integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (s := s - 1)
+      (Complex.continuous_ofReal.measurable.comp hE).aestronglyMeasurable h_growth h_decay
 
 /-- Let `Φ` be meromorphic on `re s > 0`. If its value at `s` is the Laplace transform of `E`
 at `s - 1` for `re s > 2`, and `(z - ρ) Φ(z) → r ρ` at every `ρ` with positive real part, then
@@ -104,7 +103,7 @@ lemma isPolar_of_tendsto {r Φ : ℂ → ℂ} (hΦ : MeromorphicOn Φ {s | 0 < s
     have h_cover : (-1 : WithTop ℤ) ⋖ 0 := WithTop.coe_covBy_coe.2 (Order.covBy_succ (-1 : ℤ))
     have h_one : meromorphicOrderAt Φ ρ = (-1 : ℤ) := (h_cover.le_of_lt h_neg).antisymm h_order
     exact TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one h_one
-  · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (not_lt.1 h_neg)
+  · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hΦ ρ hρ) (not_lt.1 h_neg)
 
 /-- If the summands indexed by the characters modulo `q` have norm at most `C`, then subtracting
 `1` from their sum and dividing by `q.totient` gives norm at most `C + 1`. -/
@@ -151,6 +150,7 @@ lemma entireL_ne_zero (hs : 1 ≤ s.re) : entireL χ s ≠ 0 := by
     · exact LFunction_ne_zero_of_one_le_re χ (.inl hχ) hs
   · exact (entireL_ne_zero_iff χ hs_ne).2 (LFunction_ne_zero_of_one_le_re χ (.inr hs_ne) hs)
 
+open scoped Classical in
 /-- For `re s > 1`, the series `∑ χ(n) Λ(n) n^{-s}` has the sum `-L'/L(s, χ)`, written through
 `entireL χ`, which is `L(s, χ)`, or `(s - 1) L(s, χ)` for principal `χ`. The term `1 / (s - 1)` is
 present only for `χ = 1`.

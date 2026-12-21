@@ -4,6 +4,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import Mathlib.Order.Interval.Finset.Box
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.Avatar.HeckeBaseChange
 public import Lib.SiegelWeil.Tower.RealConeIntegral
@@ -211,11 +212,9 @@ lemma lineFinFactor_congr {a a' : 𝔸f E} (ha : a ∈ Ô E) (ha' : a' ∈ Ô E)
     h_eq w (by simp)
   have h_eval_star : evalPlaces 𝔠.ramifiedPlaces (star a') = evalPlaces 𝔠.ramifiedPlaces (star a) :=
     funext fun w ↦ by simp [evalPlaces, evalAt_apply, finAdele_star_apply, h_eq]
-  have h_int {x : 𝔸f E} (hx : x ∈ Ô E) :
-      idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ * x ∈ Ô E :=
-    idem_mul_mem_Ô.2 fun w _ ↦ mem_Ô.1 hx w
-  rw [lineFinFactor, lineFinFactor, ite_eq_left (h_int ha), ite_eq_left (h_int ha'), h_eval,
-    h_eval_star]
+  have h_int : idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ ∈ Ô E := idem_mem_Ô _
+  rw [lineFinFactor, lineFinFactor, ite_eq_left (mul_mem h_int ha), ite_eq_left (mul_mem h_int ha'),
+    h_eval, h_eval_star]
 
 /-- The integrand of Tate's integral over the finite ideles: the finite factor times the base change
 of `𝔠.character` times the `x`-th power of the module. -/
@@ -224,14 +223,15 @@ def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
 
 section FinTateHaar
 
-variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
-
 /-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
 whose components at all places are units. -/
-lemma measureReal_idelesUnitOff_empty_pos :
-    0 < ρ.real (idelesUnitOff (K := E) ∅) :=
+lemma measureReal_idelesUnitOff_empty_pos {F : Type} [Field F] [NumberField F]
+    (ρ : Measure (𝔸f F)ˣ) [IsHaarMeasure ρ] :
+    0 < ρ.real (idelesUnitOff (K := F) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
     isCompact_idelesUnitOff_empty.measure_ne_top
+
+variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
 
 /-- For `x > 1` and a Haar measure `ρ`, Tate's integrand `finTateIntegrand 𝔠 x` over the finite
 ideles is integrable. It is the finite factor times the base change of `ν = 𝔠.character` times the
@@ -366,15 +366,12 @@ lemma measurePreserving_prod_parameters {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : Type} [
       (fun ((((x₁, y₁), y₂), x₂) : ((X₁ × Y₁) × Y₂) × X₂) ↦
         ((y₁, y₂, (φ (x₁, x₂)).1), (φ (x₁, x₂)).2))
       (((ξ₁.prod m₁).prod m₂).prod ξ₂) ((m₁.prod (m₂.prod ζ₁)).prod ζ₂) := by
-  have h_source : MeasurePreserving (fun (((x₁, y₁), y₂), x₂) ↦ ((y₁, y₂), x₁, x₂))
-      (((ξ₁.prod m₁).prod m₂).prod ξ₂) ((m₁.prod m₂).prod (ξ₁.prod ξ₂)) :=
-    (measurePreserving_prodAssoc (m₁.prod m₂) ξ₁ ξ₂).comp
-      ((measurePreserving_swap.comp (measurePreserving_prodAssoc ξ₁ m₁ m₂)).prod (.id ξ₂))
+  have h_source := (measurePreserving_prodAssoc ξ₁ m₁ m₂).prod (.id ξ₂)
   have h_target : MeasurePreserving (fun ((y₁, y₂), z₁, z₂) ↦ ((y₁, y₂, z₁), z₂))
       ((m₁.prod m₂).prod (ζ₁.prod ζ₂)) ((m₁.prod (m₂.prod ζ₁)).prod ζ₂) :=
     ((measurePreserving_prodAssoc m₁ m₂ ζ₁).prod (.id ζ₂)).comp
       (measurePreserving_prodAssoc (m₁.prod m₂) ζ₁ ζ₂).symm
-  exact h_target.comp (((MeasurePreserving.id (m₁.prod m₂)).prod hφ).comp h_source)
+  exact h_target.comp ((hφ.prod_param (m₁.prod m₂)).comp h_source)
 
 /-- Unfolding a sum over `Eˣ` against the integral over the idele classes (computed by the
 measure `quotMeasure` on the ideles), with parameters in two further measure spaces `Y₁` and `Y₂`.

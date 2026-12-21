@@ -4,7 +4,7 @@ public import New.Derivatives.Divisibility.NullFrames
 public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 
@@ -786,11 +786,8 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
   calc
     minorProd i' (fun τ a k ↦ y (⟨τ, a⟩, k))
       = eval (C ∘ y) (rowSubst z (nablaBasis _ (fun _ : Φ ↦ n') κ i')) := by
-      simp only [minorProd, nablaBasis, tableauPoly, minor, map_prod, AlgHom.map_det,
-        RingHom.map_det]
-      congr! 4
-      ext b k : 1
-      simp [z, rowSubst, smul_eq_C_mul, mul_comm]
+      simp [GL.eval_rowSubst, minorProd, nablaBasis, tableauPoly, minor, z, RingHom.map_det,
+        Matrix.map, smul_eq_C_mul, mul_comm]
     _ = _ := by
       rw [← sum_schur_smul_nablaBasis hκ z i', map_sum]
       refine sum_congr rfl fun i _ ↦ ?_

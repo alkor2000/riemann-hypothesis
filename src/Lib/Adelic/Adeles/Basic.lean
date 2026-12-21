@@ -13,6 +13,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
@@ -127,6 +128,10 @@ variable [NumberField E]
 instance search is too slow to find it. -/
 instance isIntegral_rat : Algebra.IsIntegral ℚ E := .of_finite ℚ E
 
+/-- `E` is the fraction field of its ring of integers. Mathlib derives this from
+`Algebra.IsAlgebraic ℚ E`, a slow search that is repeated for every completion `LocField w`. -/
+instance isFractionRing_ringOfIntegers : IsFractionRing (𝓞 E) E := inferInstance
+
 /-- The set of finite places of E, that is, nonzero prime ideals of its ring of integers. -/
 abbrev FinPlace : Type _ := HeightOneSpectrum (𝓞 E)
 
@@ -167,7 +172,7 @@ def ResField : Type _ := IsLocalRing.ResidueField (LocInt w)
 /-- The absolute norm of the prime ideal w, that is, the order of its residue field. -/
 abbrev FinPlace.q : ℕ := w.asIdeal.absNorm
 
-@[simp] lemma FinPlace.one_lt_q : 1 < w.q := NumberField.HeightOneSpectrum.one_lt_absNorm w
+@[simp] lemma FinPlace.one_lt_q : 1 < w.q := Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
 
 /-- For any finite place `w`, `w.q - 1` is strictly positive. -/
 lemma FinPlace.q_sub_one_pos : 0 < w.q - 1 := Nat.sub_pos_of_lt w.one_lt_q
@@ -352,8 +357,8 @@ lemma exists_v_locMap_eq_pow (hw : w.comap f = u) :
   have : w.asIdeal.LiesOver u.asIdeal := .mk (congrArg HeightOneSpectrum.asIdeal hw).symm
   -- Take for `e` the ramification index of `w` over `u` in Tau Ceti's valuation formula
   -- (`valued_adicCompletionExtension`), which is nonzero since `w` lies over the prime `u`.
-  exact ⟨u.asIdeal.ramificationIdx' w.asIdeal,
-    IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal u.ne_bot,
+  exact ⟨w.asIdeal.ramificationIdx (𝓞 K),
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal u.ne_bot).ne',
     u.valued_adicCompletionExtension K L w⟩
 
 attribute [irreducible] locMap
@@ -439,9 +444,8 @@ conjugate of φ x. -/
 
 /-- An embedding f : K → L of CM fields commutes with complex conjugation. -/
 lemma map_star_CM [IsCMField K] [IsCMField L] (x : K) : f (star x) = star (f x) := by
-  -- apply a complex embedding `φ` of `L`; `map_star_complex` holds for `φ ∘ f` and for `φ`
-  let φ : L →+* ℂ := Φ Classical.ofNonempty
-  exact φ.injective ((map_star_complex (φ.comp f) x).trans (map_star_complex φ (f x)).symm)
+  let : Algebra K L := f.toAlgebra
+  exact (complexConj_algebraMap K L x).symm
 
 instance : InvolutiveStar (FinPlace E) where
   star := comap (starRingEnd (𝓞 E)) star_involutive.surjective
@@ -483,11 +487,8 @@ A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conj
 number field `E`. -/
 lemma star_mul_self_of_isPrimitiveRoot {n : ℕ} {y : 𝓞 E} (hn : n ≠ 0)
     (hy : IsPrimitiveRoot y n) : star y * y = 1 := by
-  let u : (𝓞 E)ˣ := (hy.isUnit hn).unit
-  have hu : IsOfFinOrder u := (hy.isUnit_unit hn).isOfFinOrder hn
-  have h_conj : unitsComplexConj E u = u⁻¹ := unitsComplexConj_torsion E ⟨u, hu⟩
-  calc star y * y = (unitsComplexConj E u * u : (𝓞 E)ˣ) := rfl
-    _ = 1 := by rw [h_conj, inv_mul_cancel, Units.val_one]
+  exact (mul_comm (star y) y).trans
+    (mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one hn hy.pow_eq_one)
 
 omit [NumberField E] [IsCMField E] in
 /-- If the field `E` contains a primitive 5040-th root of unity, then its integers contain a
@@ -794,11 +795,9 @@ norm of (a). -/
 lemma card_Ô_quot_span (ha_ne : a ≠ 0) :
     Nat.card (Ô E ⧸ span {algebraMap (𝓞 E) (Ô E) a}) = absNorm (span {a}) := by
   have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
-  rw [Ideal.absNorm_eq_natCard]
-  have e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal (K := E) hI
-  have h := Nat.card_congr e.toEquiv.symm
+  have h := FiniteAdeleRing.cardQuot_completedIdeal E hI
   simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton] at h
-  exact h
+  exact h.trans (absNorm_apply _).symm
 
 end IdealQuotients
 
@@ -919,6 +918,11 @@ lemma idem_mul_idem (T : Set (FinPlace E)) : idem S * idem T = idem (S ∩ T) :=
 lemma idem_mul_self : idem S * idem S = idem S := by rw [idem_mul_idem, Set.inter_self]
 
 lemma idem_compl : idem Sᶜ = 1 - idem S := by aesop
+
+/-- The projections to a set of finite places and to its complement reconstruct the vector. -/
+lemma idem_smul_add_compl_smul {ι : Type*} (z : ι → 𝔸f E) :
+    idem S • z + idem Sᶜ • z = z := by
+  rw [← add_smul, idem_compl, add_sub_cancel, one_smul]
 
 /-- For a finitely supported family of integers `d` on the finite places of `E` there is a finite
 idele (a unit of the finite adeles `𝔸f E`) whose component at each place `w` is the chosen
@@ -1105,7 +1109,7 @@ lemma below_star [Algebra K L] (u : FinPlace L) : (star u).below K = star (u.bel
 /-- For CM fields, the map of finite adeles induced by an embedding commutes with complex
 conjugation. -/
 lemma adeleMap_star : ∀ x : 𝔸f K, adeleMap f (star x) = star (adeleMap f x) :=
-  denseRange_algebraMap_finAdele.eq (by simp [map_star_CM])
+  denseRange_algebraMap_finAdele.eq (by simp [map_star_CM, -IsCMField.star_eq_complexConj])
 
 end New
 
